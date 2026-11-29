@@ -20,14 +20,15 @@ const owHK=(H,j)=>200000+H.id*32+j;
 
 /* ---------------- world generation: after the wild's monsters are placed, with its own dice so a saved world keeps everything else where it was ---------------- */
 function owGenX3(G,F){const{open,wall,tid,prop,wp,trail,bioAt,at,FENCE,RUIN,lvlAt}=F,n=G.n,ct=G.ct,r=mul((G.sd^0x2c1b3a6f)>>>0),ri=(a,b)=>a+Math.floor(r()*(b-a+1)),pk_=a=>a[Math.floor(r()*a.length)],om=(x,y,m,o)=>prop(x,y,6000+m,o);
+ if(typeof owWaterGen=='function')owWaterGen(G,F);const WT=G.wet||new Uint8Array(1);
  G.ranches=[];G.hides=[];G.keep=G.keep||new Set();G.nogo=G.nogo||[];G.flats=G.flats||[];G.geo=G.geo||[];G.xch=G.xch||[];
  const freeAt=(x,y,d)=>x>50&&y>50&&x<n-50&&y<n-50&&!G.towns.some(T=>x>T.x0-d&&x<T.x1+d&&y>T.y0-d&&y<T.y1+d)&&!G.ents.some(U=>Math.hypot(U.cx-x,U.cy-y)<d||Math.hypot(U.ax-x,U.ay-y)<d*.6)&&!G.nogo.some(o=>Math.hypot(o[0]-x,o[1]-y)<o[2]+d*.7);
  const isRoad=i=>(ct[i]==1||ct[i]==23||ct[i]==24)&&!G.g[i];
- const rectOK=(x0,y0,x1,y1)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=at(x,y);if(G.CMASK[i]||isRoad(i)||G.keep.has(i))return false}for(const c of G.xch)if(c.x>x0-1&&c.x<x1+2&&c.y>y0-1&&c.y<y1+2)return false;
+ const rectOK=(x0,y0,x1,y1)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=at(x,y);if(G.CMASK[i]||isRoad(i)||G.keep.has(i)||WT[i])return false}for(const c of G.xch)if(c.x>x0-1&&c.x<x1+2&&c.y>y0-1&&c.y<y1+2)return false;
   for(const c of G.chests.values())if(c.x>x0-1&&c.x<x1+2&&c.y>y0-1&&c.y<y1+2)return false;return true};
  const roadNear=(x,y,R)=>{for(let dy=-R;dy<=R;dy+=2)for(let dx=-R;dx<=R;dx+=2){const X=x+dx,Y=y+dy;if(X<2||Y<2||X>=n-2||Y>=n-2)continue;if(ct[at(X,Y)]==23&&!G.g[at(X,Y)])return true}return false};
  const toRoad=(x,y,k)=>{let best=null;for(let rad=4;rad<240&&!best;rad+=3)for(let q=0;q<rad*4&&!best;q++){const a=q/(rad*4)*6.2832,X=Math.round(x+Math.cos(a)*rad),Y=Math.round(y+Math.sin(a)*rad);if(X<3||Y<3||X>=n-3||Y>=n-3)continue;const i=at(X,Y);if((ct[i]==1||ct[i]==23)&&!G.g[i])best=[X,Y]}if(best)trail(x,y,best[0],best[1],k)};
- const freeC=i=>!G.g[i]&&!G.blk[i]&&!G.CMASK[i];
+ const freeC=i=>!G.g[i]&&!G.blk[i]&&!G.CMASK[i]&&!WT[i];
  /* clear the ground: walls of trees and rock go, the wild's props go, its monsters are moved out (a ranch) or kept (a hideout) */
  const clear=(x0,y0,x1,y1,cx,cy,keepSp)=>{const S=new Set();for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=at(x,y);S.add(i);open(x,y);G.blk[i]=0}
   const sps=[];for(let ky=(y0/OWCS)|0;ky<=((y1/OWCS)|0);ky++)for(let kx=(x0/OWCS)|0;kx<=((x1/OWCS)|0);kx++){const ck=ky*OWNC+kx,L=G.props.get(ck);if(L)G.props.set(ck,L.filter(p=>!S.has(p.cell)));const SL=G.spawn.get(ck);if(SL)for(const s of SL)if(S.has(at(s.x|0,s.y|0)))sps.push(s)}
@@ -106,7 +107,7 @@ function owHorseMesh(b,ph,g,rv){const fr=g?Math.floor((((ph%1)+1)%1)*16):0,key=b
   const lw=vmBox(sx*.095,.13+y0,sz+ZO,.065,.24,.075,dk(.82),{rx:sw,pv}),hf=vmBox(sx*.095,.02+y0,sz+ZO,.075,.05,.09,[40,34,30],{rx:sw,pv});if(kn){vmTurn(lw,kp,kn,0,0);vmTurn(hf,kp,kn,0,0)}F.push(...lw,...hf)}
  return OWHMC[key]=F}
 const OWHS={come:0,stuck:0,lx:0,ly:0,clop:0,spd:0,lp:null,hint:0};
-const owRideK=()=>OW&&OW.horse&&OW.horse.rid&&OWA&&OWA.k=='world'?OWBREED[OW.horse.b].sp:1;
+function owRideK(){return OW&&OW.horse&&OW.horse.rid&&OWA&&OWA.k=='world'?OWBREED[OW.horse.b].sp:1}
 const owHFree=(x,y)=>{if(x<2||y<2||x>=OWWS-2||y>=OWWS-2)return false;const i=(y|0)*OWWS+(x|0);return !OWG.g[i]&&!OWG.blk[i]&&!OWG.CMASK[i]};
 function owHorseSpot(dmin,dmax,behind){for(let t=0;t<80;t++){const a=(behind?P.a+Math.PI:0)+(behind?(Math.random()-.5)*2.2:Math.random()*6.2832),d=dmin+Math.random()*(dmax-dmin),x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;if(owHFree(x,y)&&owHFree(x+.3,y)&&owHFree(x-.3,y)&&owHFree(x,y+.3)&&owHFree(x,y-.3))return{x:(x|0)+.5,y:(y|0)+.5}}return null}
 function owMount(){const H=OW.horse;H.rid=1;OWHS.come=0;P.x=H.x;P.y=H.y;OWHS.lx=H.x;OWHS.ly=H.y;snd(220,.15,'triangle',.06,120);if(OWHS.hint<2){OWHS.hint++;owMsg('RIDING '+H.nm.toUpperCase()+'  -  ['+kbName(KBC('use'))+'] GET OFF',2.6)}}

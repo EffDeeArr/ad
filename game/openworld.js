@@ -202,11 +202,12 @@ function owWorldGen(sd){const n=OWWS,NN=n*n,at=(x,y)=>y*n+x;
   /* a building's floor and the ground at its doors stay level: every corner of a roofed cell and its neighbours is pulled to the lowest of them */
   for(let i=0;i<NN;i++){if(!G.CMASK[i])continue;const x=i%n,y=(i/n)|0;let lo=99;for(let p_=0;p_<2;p_++)for(let dy=-1;dy<=2;dy++)for(let dx=-1;dx<=2;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<=n&&Y<=n){if(p_)VH[Y*vk+X]=lo;else lo=Math.min(lo,VH[Y*vk+X])}}}
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x,o=y*vk+x,a=VH[o],b=VH[o+1],c=VH[o+vk],d=VH[o+vk+1];if(g_[i])WH[i]+=Math.max(a,b,c,d);else G.FH[i]+=(a+b+c+d)/4}}
+ if(typeof owGenX4=='function')owGenX4(G);
  /* the picture of the world (minimap and map) */
  const WC={blight:[40,24,28],bog:[44,58,36],mesa:[150,90,66],stone:[92,88,84],ruin:[150,128,92],fence:[150,120,84],woods:[38,78,46],pines:[28,62,44],rock:[110,108,112],srock:[200,206,218],hedge:[70,110,56]},FC={1:[176,146,100],2:[216,186,132],3:[138,100,64],11:[204,176,124],13:[96,72,56],14:[110,106,100],15:[118,168,86],16:[92,138,70],17:[150,146,140],18:[236,240,246],19:[140,180,96],20:[196,180,104],21:[84,92,58],22:[70,58,56],23:[168,138,96],24:[138,132,86]};
  const wcol=G.td.map(d=>WC[d.k]||[124,96,70]),img=new Uint8ClampedArray(NN*4);
  for(let i=0;i<NN;i++){let c;if(g_[i]){c=wcol[g_[i]-1];if(G.td[g_[i]-1].k=='mesa'||G.td[g_[i]-1].k=='rock'){const h=WH[i];c=[c[0]+h*6,c[1]+h*4,c[2]+h*3]}}else if(G.CMASK[i])c=[122,90,58];else{c=FC[ct_[i]]||[200,170,120];const x=i%n,y=(i/n)|0,o=y*(n+1)+x,V=G.VH,h=G.FH[i],sl=(V[o]+V[o+n+1]-V[o+1]-V[o+n+2])*1.6+(V[o]+V[o+1]-V[o+n+1]-V[o+n+2])*.8,k=1+h*.05+sl;c=[c[0]*k,c[1]*k,c[2]*k]}const o=i*4;img[o]=c[0];img[o+1]=c[1];img[o+2]=c[2];img[o+3]=255}
- G.img=img;return G}
+ G.img=img;if(typeof owWaterImg=='function')owWaterImg(G);return G}
 /* one settlement: its streets (one, two crossing, or a city's grid) with buildings along both sides of each; the layout, which buildings, their size, storeys,
    walls (planks, brick, stone, adobe, logs, whitewash), colours, signs and porches are all rolled */
 const OWBN2={saloon:['SALOON','LUCKY STAR','RED DOG'],hotel:['HOTEL','GRAND HOTEL','TRAIL INN'],store:['GENERAL STORE','MERCANTILE','TRADING POST'],sheriff:['SHERIFF','JAIL','MARSHAL'],smith:['GUNSMITH','GUNS & AMMO','ARMS'],
