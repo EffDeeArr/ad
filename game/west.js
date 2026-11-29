@@ -591,9 +591,9 @@ const W_PM_PRICE=100;
 function westNear(){const W=WEST;if(!W||state!='play'||W.duel||W.inRace)return null;const px=P.x,py=P.y;
  const j=W.jack;if(j&&j.pac&&!j.dead&&!W.duelDone&&!W.duelOn&&!(DM&&!CO())&&Math.hypot(j.x-px,j.y-py)<1.7)return westDuelOk()?{k:'duel',t:'CHALLENGE '+wNm('MCCASSIDY')+' TO A DUEL'}:{k:'noduel',t:wNm('MCCASSIDY')+' ONLY DUELS SOMEONE WITH A GUN'};
  if(W.robbed){const near=(e,r)=>e&&!e.dead&&e.pac&&Math.hypot(e.x-px,e.y-py)<r;if(near(W.smithE,2.4)||near(W.storeE,2.4)||near(W.darts,1.8)||(W.roul&&Math.hypot(W.roul.x-px,W.roul.y-py)<1.4))return{k:'robbed',t:'NOBODY IN THIS TOWN WILL DEAL WITH A BANK ROBBER'}}
- const sm=W.smithE;if(sm&&sm.pac&&!sm.dead&&W.smithC&&Math.hypot(W.smithC.x-px,W.smithC.y-py)<1.6)return{k:'smith',t:W.pmSold?'THE GUNSMITH: "ENJOY IT, PARTNER"':'BUY THE PEACEMAKER  -  $'+W_PM_PRICE};
+ const sm=W.smithE;if(sm&&sm.pac&&!sm.dead&&W.smithC&&Math.hypot(W.smithC.x-px,W.smithC.y-py)<1.6)return{k:'smith',t:W.pmSold?'THE GUNSMITH: "ENJOY IT, PARTNER"':'BUY THE PEACEMAKER  -  $'+RMC(W_PM_PRICE)};
  if(W.roul&&W.roul.bets&&Math.hypot(W.roul.x-px,W.roul.y-py)<1.6&&!(DM&&!CO())&&roulTotal()>0&&!roulBusy())return{k:'roul',t:'SPIN THE WHEEL'};
- const rd=W.rider;if(rd&&rd.pac&&!rd.dead&&!W.raceWon&&!W.raceOn&&Math.hypot(rd.x-px,rd.y-py)<2)return{k:'race',t:'TALK TO '+wNm(RIDER_NM.toUpperCase())};const dp=W.darts;if(dp&&dp.pac&&!dp.dead&&!(DM&&!CO())&&Math.hypot(dp.x-px,dp.y-py)<1.6)return{k:'hire',t:ALLY?'YOU ALREADY HAVE A PARTNER':'HIRE '+wNm(ALLY_NAME.toUpperCase())+'  -  $'+ALLY_PRICE};
+ const rd=W.rider;if(rd&&rd.pac&&!rd.dead&&!W.raceWon&&!W.raceOn&&Math.hypot(rd.x-px,rd.y-py)<2)return{k:'race',t:'TALK TO '+wNm(RIDER_NM.toUpperCase())};const dp=W.darts;if(dp&&dp.pac&&!dp.dead&&!(DM&&!CO())&&Math.hypot(dp.x-px,dp.y-py)<1.6)return{k:'hire',t:ALLY?'YOU ALREADY HAVE A PARTNER':'HIRE '+wNm(ALLY_NAME.toUpperCase())+'  -  $'+RMC(ALLY_PRICE)};
  const st=W.storeE;if(st&&st.pac&&!st.dead&&W.storeC&&Math.hypot(W.storeC.x-px,W.storeC.y-py)<1.6)return{k:'store',t:'BROWSE THE GENERAL STORE'};
  if(W.ledC&&Math.hypot(W.ledC.x-px,W.ledC.y-py)<1.3)return{k:'ledger',t:'READ THE LEDGER'};
  return null}
@@ -606,15 +606,15 @@ function westUse(){const W=WEST;if(!W||state!='play')return false;const q=westNe
  if(q.k=='smith'){if(W.pmSold){wMsg('"Take good care of her."',2);return true}
   const cur=Wp&&Wp.name||'your gun';snd(620,.12,'triangle',.06,200);
   WEST.live=1;choose('Gunsmith','"A Peacemaker. Hardest-hitting iron in the territory." You have $'+(P.money|0)+'.',
-   [{n:'Peacemaker  —  $'+W_PM_PRICE,d:'Hits harder than the Hand cannon. A shot after a short pause does 60% more and never misses. Replaces the '+cur+' you are holding.'},{n:'Leave',d:'Keep your money.'}],
-   k=>{state='play';if(k!==0)return;if((P.money|0)<W_PM_PRICE){wMsg('"Come back when you have the money."',2.4);snd(160,.2,'square',.06,-60);return}
-    P.money-=W_PM_PRICE;try{moneySync()}catch(er){}const w=westPeacemaker();Wp=w;P.ammo=MG();P.reload=0;P.cd=0;W.pmSold=1;wMsg('THE PEACEMAKER',2.6);snd(520,.12,'triangle',.08,300);setTimeout(()=>snd(180,.08,'square',.06,-60),180);setTimeout(()=>snd(240,.06,'square',.05,-60),300)});return true}
+   [{n:'Peacemaker  —  $'+RMC(W_PM_PRICE),d:'Hits harder than the Hand cannon. A shot after a short pause does 60% more and never misses. Replaces the '+cur+' you are holding.'},{n:'Leave',d:'Keep your money.'}],
+   k=>{state='play';if(k!==0)return;if((P.money|0)<RMC(W_PM_PRICE)){wMsg('"Come back when you have the money."',2.4);snd(160,.2,'square',.06,-60);return}
+    P.money-=RMC(W_PM_PRICE);try{moneySync()}catch(er){}const w=westPeacemaker();Wp=w;P.ammo=MG();P.reload=0;P.cd=0;W.pmSold=1;wMsg('THE PEACEMAKER',2.6);snd(520,.12,'triangle',.08,300);setTimeout(()=>snd(180,.08,'square',.06,-60),180);setTimeout(()=>snd(240,.06,'square',.05,-60),300)});return true}
   if(q.k=='store'){westStore();return true}
  if(q.k=='roul'){roulSpin();return true}
  if(q.k=='race'){raceTalk();return true}
  if(q.k=='hire'){if(ALLY){wMsg('"One partner\'s plenty, friend."',2);return true}snd(620,.12,'triangle',.06,200);
-  choose(wNm(ALLY_NAME),'"Tired of darts. For $'+ALLY_PRICE+' I\'ll ride with you, wherever you\'re headed." You have $'+(P.money|0)+'.',[{n:'Hire '+wNm(ALLY_NAME)+'  —  $'+ALLY_PRICE,d:'A rifleman who follows you floor to floor. 200 health, healed each floor. If he dies, he is gone.'},{n:'Leave',d:'Keep your money.'}],
-   k=>{state='play';if(k!==0)return;if((P.money|0)<ALLY_PRICE){wMsg('"Money first, partner."',2.4);snd(160,.2,'square',.06,-60);return}P.money-=ALLY_PRICE;try{moneySync()}catch(er){}const dd=W.darts;allyHire(dd);wNet('wal',{});wMsg('"Let\'s ride."',2.4);snd(520,.12,'triangle',.08,300)});return true}
+  choose(wNm(ALLY_NAME),'"Tired of darts. For $'+RMC(ALLY_PRICE)+' I\'ll ride with you, wherever you\'re headed." You have $'+(P.money|0)+'.',[{n:'Hire '+wNm(ALLY_NAME)+'  —  $'+RMC(ALLY_PRICE),d:'A rifleman who follows you floor to floor. 200 health, healed each floor. If he dies, he is gone.'},{n:'Leave',d:'Keep your money.'}],
+   k=>{state='play';if(k!==0)return;if((P.money|0)<RMC(ALLY_PRICE)){wMsg('"Money first, partner."',2.4);snd(160,.2,'square',.06,-60);return}P.money-=RMC(ALLY_PRICE);try{moneySync()}catch(er){}const dd=W.darts;allyHire(dd);wNet('wal',{});wMsg('"Let\'s ride."',2.4);snd(520,.12,'triangle',.08,300)});return true}
  return false}
 /* the general store's stock: frontier clothes (yours to keep) and Quickdraw */
 const W_QD_PRICE=90;
@@ -623,8 +623,8 @@ function westStore(){const W=WEST,items=[];snd(620,.12,'triangle',.06,200);
  const qd=P.pw.qdraw|0,qdOk=qd<2&&!W.qdSold;items.push({n:'Quickdraw  —  '+(qdOk?'$'+W_QD_PRICE:qd>=2?'maxed':'sold out'),d:'Power: +20% fire and swing rate. One per Frontier Town. Max: 2. You have '+qd+'.',buy:qdOk?()=>{give(POW.find(p=>p.id=='qdraw'));W.qdSold=1;wMsg('QUICKDRAW x'+(P.pw.qdraw|0),2.6)}:null,pr:W_QD_PRICE});
  items.push({n:'Leave',d:'Keep your money.'});
  WEST.live=1;choose('General Store','"Howdy! Finest goods west of the river." You have $'+(P.money|0)+'.',items,k=>{state='play';const it=items[k];if(!it||!it.buy)return;
-  if((P.money|0)<it.pr){wMsg('"Come back when you have the money."',2.4);snd(160,.2,'square',.06,-60);return}
-  P.money-=it.pr;try{moneySync()}catch(er){}it.buy();snd(520,.12,'triangle',.08,300);setTimeout(()=>snd(780,.2,'triangle',.08,200),110)})}
+  if((P.money|0)<RMC(it.pr)){wMsg('"Come back when you have the money."',2.4);snd(160,.2,'square',.06,-60);return}
+  P.money-=RMC(it.pr);try{moneySync()}catch(er){}it.buy();snd(520,.12,'triangle',.08,300);setTimeout(()=>snd(780,.2,'triangle',.08,200),110)})}
 /* the Peacemaker: a Hand cannon underneath (its sounds, its reload), with its own look and numbers */
 function westPeacemaker(){const b=WT.find(x=>x.t=='Hand cannon');const w=genW(b);w.pm=1;w.perk=undefined;w.dmg=Math.round(rr(70,92));w.rate=rr(1.55,1.85);w.spr=.012;w.mag=6;w.rt=WM['Hand cannon'][1]*.8;w.pi=1;w.hue=38;w.name='Peacemaker';return w}
 /* Dead Eye: the Peacemaker's first shot after .7 s */

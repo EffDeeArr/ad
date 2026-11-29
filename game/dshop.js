@@ -48,10 +48,10 @@ function dshNear(){return DSH&&!SHOPF&&state=='play'&&Math.hypot(P.x-DSH.t.x,P.y
 function dshUse(){if(!DSH||!dshNear())return false;const D=DSH,left=D.items.filter(i=>!i.sold);keys={};
 if(!left.length){D.msg='Sold out!';D.mt=2.2;snd(200,.12,'square',.05,-60);return true}
 snd(620,.12,'triangle',.06,200);
-const cards=left.map(i=>Object.assign({},i.p,{n:i.p.n+'  —  $'+DSH_PRICE}));cards.push({n:'Leave',d:'Keep your money.'});
-choose('Shop','You have $'+(P.money|0)+'. Each power costs $'+DSH_PRICE+'.',cards,k=>{state='play';if(k>=left.length)return;
-if((P.money|0)<DSH_PRICE){D.msg='Not enough money.';D.mt=2.2;snd(160,.2,'square',.06,-60);return}
-P.money-=DSH_PRICE;give(left[k].p);left[k].sold=1;D.msg="It's dangerous to go alone! Take this";D.mt=4.2;snd(520,.12,'triangle',.08,300);setTimeout(()=>snd(780,.2,'triangle',.08,200),110)});return true}
+const cards=left.map(i=>Object.assign({},i.p,{n:i.p.n+'  —  $'+RMC(DSH_PRICE)}));cards.push({n:'Leave',d:'Keep your money.'});
+choose('Shop','You have $'+(P.money|0)+'. Each power costs $'+RMC(DSH_PRICE)+'.',cards,k=>{state='play';if(k>=left.length)return;
+if((P.money|0)<RMC(DSH_PRICE)){D.msg='Not enough money.';D.mt=2.2;snd(160,.2,'square',.06,-60);return}
+P.money-=RMC(DSH_PRICE);give(left[k].p);left[k].sold=1;D.msg="It's dangerous to go alone! Take this";D.mt=4.2;snd(520,.12,'triangle',.08,300);setTimeout(()=>snd(780,.2,'triangle',.08,200),110)});return true}
 function dshHud(){const D=DSH;if(!D||SHOPF||state!='play')return;if(D.mt>0)D.mt-=1/60;const c=ctx;c.save();c.textAlign='center';c.font='8px "DotGothic16",monospace';
 if(D.mt>0&&D.msg&&Math.hypot(P.x-D.k.x,P.y-D.k.y)<9){c.globalAlpha=Math.min(1,D.mt*1.5);c.fillStyle='#000';c.fillText(D.msg,LW/2+1,LH*.3+1);c.fillStyle='#ffe9b0';c.fillText(D.msg,LW/2,LH*.3)}
-else if(dshNear()){c.fillStyle='#000';c.fillText('[F] SHOP  -  $'+DSH_PRICE+' EACH',LW/2+1,LH*.3+1);c.fillStyle='#ffe9b0';c.fillText('[F] SHOP  -  $'+DSH_PRICE+' EACH',LW/2,LH*.3)}c.restore()}
+else if(dshNear()){c.fillStyle='#000';c.fillText('[F] SHOP  -  $'+RMC(DSH_PRICE)+' EACH',LW/2+1,LH*.3+1);c.fillStyle='#ffe9b0';c.fillText('[F] SHOP  -  $'+RMC(DSH_PRICE)+' EACH',LW/2,LH*.3)}c.restore()}

@@ -361,13 +361,14 @@ for(const f of ids){const fl=S.FFl[f],cls=S.FCls[f];if(cls==6&&!(fl&4)){const tx
 const out={op:[],wa:[],mv:[],S};for(const[tx,v]of by)out.op.push(mkB(v,tx));for(const[tx,v]of water)out.wa.push(mkB(v,tx));
 if(S.mv)for(const M of S.mv){const by2=new Map();for(const f of M.faces){const tx=texFor(f);let e=by2.get(tx);if(!e)by2.set(tx,e=[]);emit(e,f)}const bs=[];for(const[tx,v]of by2)bs.push(mkB(v,tx));out.mv.push({M,bs})}
 return out}
+window.__vxBuf=arr=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW);return b};window.__vxDel=b=>{try{gl.deleteBuffer(b)}catch(e){}};
 function bspDrop(){if(!BS)return;for(const b of BS.op.concat(BS.wa))gl.deleteBuffer(b.buf);for(const m of BS.mv)for(const b of m.bs)gl.deleteBuffer(b.buf);BS=null}
 function bspDraw(dX,dY,plX,plY,ps){const S=SW;if(!BS||BS.S!==S){bspDrop();BS=bspBuild(S)}
 const pr=P_.bsp;setCam(pr,dX,dY,ps);gl.uniform1f(pr.u.uFK,FKU);gl.uniform1f(pr.u.uWash,animeOn()&&!(typeof SHOPF!='undefined'&&SHOPF)?1:0);gl.uniform1i(pr.u.uTex,0);gl.uniform1f(pr.u.uAl,1);gl.uniform3f(pr.u.uEye,P.x,P.y,EZ);
 const fc=!!S.FCP;gl.uniform1f(pr.u.uCuOn,S.bfc?1:0);gl.uniform2f(pr.u.uCu,fc?(S.FSg||1):1,fc?-.02:1e-6);
 gl.uniform1f(pr.u.uMOn,0);gl.activeTexture(gl.TEXTURE0);
 const dr=bs=>{for(const b of bs){{const bt=animeOn()&&!b.tex.__ap&&(b.tex.length==65536||b.tex.length==4096||b.tex.length==16384)?ANIME.cel(b.tex):b.tex,tz=bt.length==65536?256:bt.length==4096?64:128;gl.bindTexture(gl.TEXTURE_2D,texOf(bt,tz,tz))}gl.bindBuffer(gl.ARRAY_BUFFER,b.buf);bindAttr(pr,'aPos',3,12,0);bindAttr(pr,'aUV',2,12,3);bindAttr(pr,'aF',3,12,5);bindAttr(pr,'aN',4,12,8);gl.drawArrays(gl.TRIANGLES,0,b.n)}};
-dr(BS.op);
+dr(BS.op);if(typeof VXGL!="undefined"){try{if(typeof VX!="undefined"&&VX)vxUpload()}catch(e){}if(VXGL.n)dr(VXGL.list)}
 for(const m of BS.mv){const M=m.M,rt=M.rot&&M.ra;gl.uniform1f(pr.u.uMOn,1);gl.uniform3f(pr.u.uMO,M.x,M.y,M.z);if(rt){const R=M.R,pv=M.rot.pv;gl.uniformMatrix3fv(pr.u.uMR,false,[R[0],R[3],R[6],R[1],R[4],R[7],R[2],R[5],R[8]]);gl.uniform3f(pr.u.uMP,pv[0],pv[1],pv[2])}else{gl.uniformMatrix3fv(pr.u.uMR,false,[1,0,0,0,1,0,0,0,1]);gl.uniform3f(pr.u.uMP,0,0,0)}dr(m.bs)}
 gl.uniform1f(pr.u.uMOn,0);
 if(BS.wa.length){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(pr.u.uAl,.25);dr(BS.wa);gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(pr.u.uAl,1)}}
