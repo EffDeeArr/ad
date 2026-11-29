@@ -157,3 +157,43 @@ owDie=function(){if(!OW)return false;if(OW.ko)return true;OW.ko=1;try{localStora
  const n=Object.keys(OW.bossDone||{}).length,txt='One life, and it is spent. '+(OW.days|0)+' days in the territory, '+(OW.done|0)+' jobs done, '+n+' of 6 lords slain, '+(kills|0)+' kills. This world is gone.';
  setTimeout(()=>{choose('You died',txt,[{n:'A new world',d:'Start over: fists, $40, 200 health.'},{n:'Main menu',d:''}],k=>{OW=null;OWA=null;OWBA=null;if(k===0)owStart();else title()})},900);return true};
 {const _st=owStart;owStart=function(){_st()}}
+/* ---------------- 0.9.380 dialogue: a box along the bottom of the screen instead of the full-screen card menu ----------------
+   The speaker's name and what they say sit at the top of the box, your answers listed under it (number keys, arrows + Enter/E, or the mouse; Esc backs out).
+   The world stays on screen behind it. Power picks, the boss prize and the death screen keep their cards. */
+let OWDLG=null;
+function owDlgCss(){if(document.getElementById('owdlgcss'))return;const st=document.createElement('style');st.id='owdlgcss';st.textContent=`
+#owdlg{position:fixed;left:50%;bottom:3.4vh;transform:translateX(-50%) rotate(-.5deg);width:min(940px,90vw);z-index:60;font-family:"DotGothic16",monospace;color:#1a1424;user-select:none;
+ background:linear-gradient(158deg,transparent 0 66%,#6b58a03d 66% 100%),linear-gradient(#e9e0cc 0 3px,transparent 3px),#d8ccb4;
+ border:2.5px solid #1a1424;border-radius:255px 16px 225px 16px/16px 225px 16px 255px;box-shadow:6px 7px 0 #5e4f86;padding:2.6vmin 3vmin 1.6vmin}
+#owdlg::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,#6c5c8a 0 .9px,transparent 1.2px) 0 0/5px 5px;-webkit-mask:linear-gradient(135deg,transparent 62%,#000 100%);mask:linear-gradient(135deg,transparent 62%,#000 100%);opacity:.45}
+#owdlg .nm{position:absolute;left:2.4vmin;top:-2.1vmin;display:inline-block;color:#1a1424;background:linear-gradient(transparent 0 58%,#c8741a59 58%),#d9ac34;padding:.4vmin 1.5vmin .5vmin;border:2px solid #1a1424;
+ border-radius:10px 3px 12px 3px/3px 11px 3px 10px;transform:rotate(-2deg);box-shadow:3px 3px 0 #1a1424;font-size:min(2.9vmin,19px);font-weight:bold}
+#owdlg .say{font-size:min(2.6vmin,18px);line-height:1.45;margin:.8vmin .4vmin 1.2vmin;color:#1a1424}
+#owdlg .ops{border-top:2px dashed #1a142455;padding-top:1vmin;display:flex;flex-direction:column;gap:.6vmin}
+#owdlg .op{display:flex;gap:1.4vmin;align-items:center;padding:.7vmin 1.4vmin;border:2px solid transparent;border-radius:12px 4px 14px 4px/4px 12px 4px 14px;cursor:pointer;font-size:min(2.4vmin,16px);color:#3a3150;transition:transform .1s,box-shadow .1s}
+#owdlg .op .k{display:inline-block;min-width:2.6vmin;text-align:center;color:#1a1424;background:#e9e0cc;border:2px solid #1a1424;border-radius:6px 2px 7px 2px;font-size:.85em;padding:0 .5vmin}
+#owdlg .op .d{color:#5b4f78;font-size:.8em;margin-left:auto;text-align:right;max-width:46%}
+#owdlg .op.sel{background:#fffaf0;border-color:#1a1424;color:#1a1424;box-shadow:4px 4px 0 #5e4f86;transform:rotate(-.4deg) translateX(.4vmin)}
+#owdlg .op.sel .k{background:#d9ac34}
+#owdlg .hint{font-size:min(1.6vmin,11px);color:#5b4f78;text-align:right;margin-top:.8vmin}`;document.head.appendChild(st)}
+function owDlgClose(){if(!OWDLG)return;removeEventListener('keydown',OWDLG.kh,true);OWDLG.el.remove();OWDLG=null}
+function owDlg(title,sub,opts,cb,skip){owDlgClose();owDlgCss();state='pick';document.exitPointerLock?.();ov.style.display='none';keys={};mdown=0;
+ const el=document.createElement('div');el.id='owdlg';const esc=s=>String(s==null?'':s);
+ const items=opts.map((o,i)=>({o,i})),all=skip?items.concat([{o:{n:skip,d:''},i:-1}]):items;
+ el.innerHTML=`<div class="nm">${esc(title)}</div><div class="say">${esc(sub)}</div><div class="ops"></div><div class="hint">1-${Math.min(9,all.length)} / arrows + Enter${skip?' / Esc':''}</div>`;
+ const box=el.querySelector('.ops'),t0=performance.now();let sel=0;
+ const rows=all.map((it,k)=>{const r=document.createElement('div');r.className='op';const o=it.o,w=o.w;const d=w?(Math.round(w.dmg)+(w.pel>1?'x'+w.pel:'')+' dmg  '+w.rate.toFixed(1)+'/s'+(w.perk?'  '+w.perk:'')):(o.d||'');
+  r.innerHTML=`<span class="k">${k+1}.</span><span class="t">${esc(o.n)}</span><span class="d">${esc(d)}</span>`;r.onmouseenter=()=>{sel=k;paint()};r.onclick=()=>pick(k);box.appendChild(r);return r});
+ const paint=()=>rows.forEach((r,k)=>r.classList.toggle('sel',k==sel));
+ const pick=k=>{if(performance.now()-t0<250||!OWDLG||OWDLG.el!==el)return;const it=all[k];if(!it)return;owDlgClose();lockPtr();cb(it.i)};
+ const kh=e=>{if(!OWDLG||OWDLG.el!==el)return;const c=e.code;let used=1;
+  if(/^Digit[1-9]$/.test(c)){const k=+c.slice(5)-1;if(k<all.length)pick(k)}else if(c=='ArrowDown'||c=='KeyS'){sel=(sel+1)%all.length;paint()}else if(c=='ArrowUp'||c=='KeyW'){sel=(sel+all.length-1)%all.length;paint()}
+  else if(c=='Enter'||c=='Space'||c=='KeyE'||c=='KeyF')pick(sel);else if(c=='Escape'){if(skip)pick(all.length-1);else{const L=items.findIndex(it=>/^(leave|not now|thanks|just passing|not today|alright|amen|sure)/i.test(it.o.n));if(L>=0)pick(L)}}else used=0;
+  if(used){e.preventDefault();e.stopPropagation()}};
+ addEventListener('keydown',kh,true);document.body.appendChild(el);OWDLG={el,kh};paint();owDlgFace()}
+/* face whoever is talking, and redraw the frozen frame without the [use] prompt or banners under the box */
+function owDlgFace(){try{if(!OWA||OWA.k!='world'&&OWA.k!='under')return;let sp=null,bd=3.2;for(const e of E){if(!e.owc||e.dead)continue;const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<bd){bd=d;sp=e}}
+ if(sp){P.a=Math.atan2(sp.y-P.y,sp.x-P.x);P.pt=-.3;sp.fa=Math.atan2(P.y-sp.y,P.x-sp.x)}OWA.near=null;if(OWA.ban)OWA.ban.t=0;OWA.msgT=0;OWA.dlg=1;render();OWA.dlg=0}catch(er){}}
+addEventListener('load',()=>{{const _ch=choose;choose=function(title,sub,opts,cb,skip){const ow=typeof OW!='undefined'&&OW&&OWA&&!OW.ko;
+ if(ow&&Array.isArray(opts)&&opts.length&&!opts.some(o=>o&&o.id)&&!/ falls$|^You died$|^A tonic$/.test(title||''))return owDlg(title,sub,opts,cb,skip);owDlgClose();return _ch(title,sub,opts,cb,skip)}}
+{const _tt=title;title=function(...a){owDlgClose();return _tt(...a)}}});
