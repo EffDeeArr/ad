@@ -711,9 +711,19 @@ function quitForUpdate() {
   setTimeout(() => { try { app.exit(0); } catch (e) {} process.exit(0); }, 1500).unref();
   try { app.exit(0); } catch (e) { process.exit(0); }
 }
+// 0.9.383: asks on the game's own updating card (game/index.html updAsk); a system message box only if the game page cannot show it
+async function askUpdate(win, o, box) {
+  try {
+    if (win && !win.isDestroyed()) {
+      const k = await win.webContents.executeJavaScript('window.updAsk?updAsk(' + JSON.stringify(o) + '):null', true);
+      if (typeof k === 'number') return { response: k };
+    }
+  } catch (e) {}
+  return dialog.showMessageBox(win, box);
+}
 async function checkForUpdate() {
   try {
-    if (fs.existsSync(UPDATE_LOG)) { const msg = fs.readFileSync(UPDATE_LOG, 'utf8'); try { fs.unlinkSync(UPDATE_LOG); } catch (e) {} if (msg) { try { await dialog.showMessageBox(BrowserWindow.getAllWindows()[0], { type: 'error', buttons: ['OK'], title: 'Update failed', message: 'The last update could not be installed.', detail: msg }); } catch (e) {} } }
+    if (fs.existsSync(UPDATE_LOG)) { const msg = fs.readFileSync(UPDATE_LOG, 'utf8'); try { fs.unlinkSync(UPDATE_LOG); } catch (e) {} if (msg) { try { await askUpdate(BrowserWindow.getAllWindows()[0], { t: 'UPDATE FAILED', v: 'The last update could not be installed.', m: msg, b: ['OK'] }, { type: 'error', buttons: ['OK'], title: 'Update failed', message: 'The last update could not be installed.', detail: msg }); } catch (e) {} } }
     if (process.env.ARBERIA_NO_UPDATE === '1' || readSettings().autoUpdate === false) return;
     const appDir = app.getAppPath();
     const packed = /\.asar$/i.test(appDir) || !fs.existsSync(path.join(appDir, 'game', 'index.html'));
@@ -722,12 +732,12 @@ async function checkForUpdate() {
     if (!rel || rel.version === cur || !/^\d+(\.\d+)*$/.test(rel.version)) return;
     const win = BrowserWindow.getAllWindows()[0];
     if (packed) {   // single-file builds (AppImage, portable .exe) are read-only: tell the player instead of installing
-      const q = await dialog.showMessageBox(win, { type: 'info', buttons: ['Open download page', 'Later'], defaultId: 0, cancelId: 1, title: 'Update available',
+      const q = await askUpdate(win, { t: 'UPDATE AVAILABLE', v: 'Arberia Deathmatch ' + rel.version + '   (you have ' + cur + ')', m: 'This build is a single packed file, so it cannot update itself. Download the new version from the releases page.', d: 'On Linux, ./BUILD.sh makes a folder build that updates itself.', b: ['Open download page', 'Later'] }, { type: 'info', buttons: ['Open download page', 'Later'], defaultId: 0, cancelId: 1, title: 'Update available',
         message: 'Arberia Deathmatch ' + rel.version + ' is available (you have ' + cur + ').', detail: 'This build is a single packed file, so it cannot update itself. Download the new version from the releases page. (On Linux, ./BUILD.sh now makes a folder build that updates itself.)' });
       if (q.response === 0) shell.openExternal('https://github.com/EffDeeArr/ad/releases/latest');
       return;
     }
-    const r = await dialog.showMessageBox(win, { type: 'question', buttons: ['Update and restart', 'Later'], defaultId: 0, cancelId: 1, title: 'Update available',
+    const r = await askUpdate(win, { t: 'UPDATE AVAILABLE', v: 'Arberia Deathmatch ' + rel.version + '   (you have ' + cur + ')', m: 'Update now? The new files are downloaded and checked, then the game closes, installs them and opens again.', d: 'Your old files are backed up. Downloaded from github.com/EffDeeArr/ad.', b: ['Update and restart', 'Later'] }, { type: 'question', buttons: ['Update and restart', 'Later'], defaultId: 0, cancelId: 1, title: 'Update available',
       message: 'Arberia Deathmatch ' + rel.version + ' is available (you have ' + cur + ').', detail: 'The new files are downloaded from github.com/EffDeeArr/ad and checked now. The game then closes, installs them once it is fully closed (your old files are backed up), and opens again.' });
     if (r.response !== 0) return;
     // the updating screen in the game window (game/index.html updScreen): what is happening, and how far the download has got
@@ -738,14 +748,14 @@ async function checkForUpdate() {
     for (;;) {   // the download already retries several times; if it still fails, the player can try again or carry on playing
       ui({ st: 'dl', v: rel.version, got: 0, total: 0 }, true);
       try { buf = await up.download(f, rel, prog); break; }
-      catch (x) { ui(null, true); let q = { response: 1 }; try { q = await dialog.showMessageBox(win, { type: 'error', buttons: ['Try again', 'Play without updating'], defaultId: 0, cancelId: 1, title: 'Update failed', message: 'The update could not be downloaded.', detail: String(x && x.message || x) + '\n\nGitHub\'s download servers may be busy for a moment. Your game was left as it was.' }); } catch (e) {} if (q.response !== 0) return; }
+      catch (x) { ui(null, true); let q = { response: 1 }; try { q = await askUpdate(win, { t: 'UPDATE FAILED', v: 'Arberia Deathmatch ' + rel.version, m: 'The update could not be downloaded.', d: String(x && x.message || x) + '\nGitHub\'s download servers may be busy for a moment. Your game was left as it was.', b: ['Try again', 'Play without updating'] }, { type: 'error', buttons: ['Try again', 'Play without updating'], defaultId: 0, cancelId: 1, title: 'Update failed', message: 'The update could not be downloaded.', detail: String(x && x.message || x) + '\n\nGitHub\'s download servers may be busy for a moment. Your game was left as it was.' }); } catch (e) {} if (q.response !== 0) return; }
     }
     try {
       const tmp = os.tmpdir(), zip = path.join(tmp, 'arberia-update-' + rel.version + '.zip'), script = path.join(tmp, 'arberia-apply-update.js'), jobf = path.join(tmp, 'arberia-update-job.json');
       fs.writeFileSync(zip, buf); fs.copyFileSync(path.join(__dirname, 'update.js'), script);
       fs.writeFileSync(jobf, JSON.stringify({ pid: process.pid, zip, appDir, rel: { version: rel.version }, cur, exe: process.execPath, args: process.argv.slice(1).filter(a => a !== '--enable-gpu'), log: UPDATE_LOG }));
       require('child_process').spawn(process.execPath, [script, '--apply', jobf], { detached: true, stdio: 'ignore', env: Object.assign({}, process.env, { ELECTRON_RUN_AS_NODE: '1' }) }).unref();
-    } catch (x) { ui(null, true); try { await dialog.showMessageBox(win, { type: 'error', buttons: ['OK'], title: 'Update failed', message: 'The update could not be prepared.', detail: String(x && x.message || x) + '\n\nYour game was left as it was.' }); } catch (e) {} return; }
+    } catch (x) { ui(null, true); try { await askUpdate(win, { t: 'UPDATE FAILED', v: 'Arberia Deathmatch ' + rel.version, m: 'The update could not be prepared.', d: String(x && x.message || x) + '\nYour game was left as it was.', b: ['OK'] }, { type: 'error', buttons: ['OK'], title: 'Update failed', message: 'The update could not be prepared.', detail: String(x && x.message || x) + '\n\nYour game was left as it was.' }); } catch (e) {} return; }
     ui({ st: 'install', v: rel.version }, true);
     await new Promise(res => setTimeout(res, 1600));   // long enough to read that the game is about to close and come back
     quitForUpdate();

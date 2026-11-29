@@ -3,17 +3,17 @@
    functions (wrapped below) and index.html (owBossAI from aiRun, e.owm bodies are not drawn as sprites, e.owinv shrugs off hits, prop meshes 6000+ are owMeshes). */
 let OWBA=null,OWHZ=[],OWCAVE=null,OWCAVET=null;
 const OWBK={
- thorn:{nm:'The Thornwarden',sub:'Lord of the deep wood',act:'LEAVE BREAD AT THE HOLLOW STUMP',zn:['The Greenwood','The Old Wood','The Wildwood','Thornwood Vale'],fl:16,
+ thorn:{nm:'The Thornwarden',sub:'Lord of the deep wood',act:'LEAVE BREAD AT THE HOLLOW STUMP',zn:['The Tangle Country','Hartshorn Wood','The Old Growth','Kessler\'s Wood'],fl:16,
   lore:'They say the Thornwarden sleeps under a hollow stump in {Z}, {D}. Lay bread on the stump and it wakes. The ones who tried say: hit it, then run.'},
- wyrm:{nm:'The Dune Wyrm',sub:'It swims under the sand',act:'STRIKE THE BONE GONG',zn:['The Sandsea','The Bone Wastes','The Red Expanse'],fl:2,
+ wyrm:{nm:'The Dune Wyrm',sub:'It swims under the sand',act:'STRIKE THE BONE GONG',zn:['The Dry Sea','Saltpan Country','The Long Scald','The Jornada'],fl:2,
   lore:'Out in {Z}, {D}, there is a gong hung in an old ribcage. Strike it and the Dune Wyrm comes up under you. Keep moving.'},
- colossus:{nm:'The Frost Colossus',sub:'The mountain that walks',act:'BREAK THE FROZEN SEAL',zn:['The Frostreach','The High Cold','The White Teeth'],fl:18,
+ colossus:{nm:'The Frost Colossus',sub:'The mountain that walks',act:'BREAK THE FROZEN SEAL',zn:['The Shoulders','Cold Teeth Range','The White Notch','The High Lonesome'],fl:18,
   lore:'Something huge is sealed in ice up in {Z}, {D}. Break the seal and it throws mountains at you. Jump its quakes.'},
- bog:{nm:'The Bog Mother',sub:'Old, wet and always hungry',act:'SHAKE THE BONE RATTLE',zn:['The Drowned Lands','The Mirelands','The Sunken Reach'],fl:21,
+ bog:{nm:'The Bog Mother',sub:'Old, wet and always hungry',act:'SHAKE THE BONE RATTLE',zn:['Thibodeaux Bottoms','The Drowned Parish','Gar Slough Country'],fl:21,
   lore:'In {Z}, {D}, a rattle of bones hangs on a totem. Shake it and the Bog Mother leaps. Do not stand where her shadow falls.'},
- scarecrow:{nm:'The Straw King',sub:'Keeper of the last harvest',act:'WAKE THE SCARECROW',zn:['The Harvest Plains','The Golden Reach','The Long Fields'],fl:19,
+ scarecrow:{nm:'The Straw King',sub:'Keeper of the last harvest',act:'WAKE THE SCARECROW',zn:['Section Country','The Long Furrow','Poor Farm Plains'],fl:19,
   lore:'Farmers in {Z}, {D}, will not go near the scarecrow in the stone ring. It walks between its posts, and the crows come with it.'},
- cinder:{nm:'The Cinder Lord',sub:'Ruler of the Blight',act:'TOUCH THE BLACK SPIRE',zn:['The Ashlands','The Scorch','The Burning Reach'],fl:22,
+ cinder:{nm:'The Cinder Lord',sub:'Ruler of the Blight',act:'TOUCH THE BLACK SPIRE',zn:['The Scald','Slag Country','The Burnt Parish'],fl:22,
   lore:'Past the Black Citadel in {Z}, {D}, a black spire stands in a ring of ash. Touch it and the sky starts falling.'}};
 const OWBKS=['thorn','wyrm','colossus','bog','scarecrow','cinder'];
 const OWBAFF={thorn:{forest:1,pine:.45,swamp:.25},wyrm:{canyon:1,mesa:1,flats:1,bone:1,grave:1,savanna:.5},colossus:{mount:1,snow:1.1,pine:.5},bog:{swamp:1.6,forest:.3,fields:.15},scarecrow:{fields:1,savanna:.7},cinder:{blight:3}};
@@ -71,14 +71,14 @@ function owGenX(G,F){const{open,wall,tid,prop,wp,trail,r,ri_,pk_,bioAt,rgAt,at,M
  /* ---- the six zones: six far-apart regions seed them; every region joins the nearest seed ---- */
  const RG=G.regs,seeds=[Math.floor(r()*RG.length)];
  while(seeds.length<6){let b=-1,bd=-1;RG.forEach((R_,k)=>{if(seeds.includes(k))return;const d=Math.min(...seeds.map(s=>Math.hypot(RG[s].x-R_.x,RG[s].y-R_.y)))+r()*30;if(d>bd){bd=d;b=k}});seeds.push(b)}
- G.zones=seeds.map((s,z)=>({id:z,x:RG[s].x,y:RG[s].y,regs:[]}));RG.forEach((R_,k)=>{let b=0,bd=1e18;G.zones.forEach((Z,z)=>{const d=(Z.x-R_.x)**2+(Z.y-R_.y)**2;if(d<bd){bd=d;b=z}});R_.z=b;G.zones[b].regs.push(k)});
+ const nr=G.nr||r;G.zones=seeds.map((s,z)=>({id:z,x:RG[s].x,y:RG[s].y,regs:[]}));RG.forEach((R_,k)=>{let b=0,bd=1e18;G.zones.forEach((Z,z)=>{const d=(Z.x-R_.x)**2+(Z.y-R_.y)**2;if(d<bd){bd=d;b=z}});R_.z=b;G.zones[b].regs.push(k)});
  for(const Z of G.zones){let sx=0,sy=0;for(const k of Z.regs){sx+=RG[k].x;sy+=RG[k].y}Z.cx=sx/Z.regs.length;Z.cy=sy/Z.regs.length}
  /* which lord rules which zone: the Blight's zone gets the Cinder Lord, the most wooded the Thornwarden, the rest go where the land suits them best */
  const sc=(z,k)=>G.zones[z].regs.reduce((a,q)=>a+((OWBAFF[k]||{})[RG[q].bio]||0),0)/Math.max(1,G.zones[z].regs.length)+r()*.02,left=new Set([0,1,2,3,4,5]),asg={};
  {const bz=G.blight?RG[rgAt(G.blight.x|0,G.blight.y|0)].z:0;asg.cinder=bz;left.delete(bz)}
  {let b=-1,bv=-1;for(const z of left){const v=sc(z,'thorn');if(v>bv){bv=v;b=z}}asg.thorn=b;left.delete(b)}
  const rest=['wyrm','colossus','bog','scarecrow'];while(rest.length){let bk=null,bz=-1,bv=-1e9;for(const k of rest)for(const z of left){const v=sc(z,k);if(v>bv){bv=v;bk=k;bz=z}}asg[bk]=bz;left.delete(bz);rest.splice(rest.indexOf(bk),1)}
- for(const k of OWBKS){const Z=G.zones[asg[k]];Z.boss=k;Z.nm=pk_(OWBK[k].zn)}
+ for(const k of OWBKS){const Z=G.zones[asg[k]];Z.boss=k;Z.nm=(r(),OWBK[k].zn[Math.floor(nr()*OWBK[k].zn.length)])}
  /* ---- the lairs: a ring of standing stones in open ground, flat, a trail to the nearest road ---- */
  for(const Z of G.zones){const k=Z.boss,aff=OWBAFF[k];let best=null,bv=-1e9;
   for(let t=0;t<900;t++){const q=Z.regs[Math.floor(r()*Z.regs.length)],R_=RG[q],x=Math.round(R_.x+ri_(-50,50)),y=Math.round(R_.y+ri_(-50,50));if(x<50||y<50||x>=n-50||y>=n-50)continue;if(RG[rgAt(x,y)].z!==Z.id)continue;if(!freeAt(x,y,44))continue;
@@ -116,7 +116,7 @@ function owGenX(G,F){const{open,wall,tid,prop,wp,trail,r,ri_,pk_,bioAt,rgAt,at,M
  for(const T of G.towns)for(const b of T.b){if(b.k!='chapel')continue;const d=b.doors[0];if(!d)continue;const ix=-b.out[0],iy=-b.out[1],tx=d[0]+ix*1.6,ty=d[1]+iy*1.6;
   G.geo.push({k:'tower',x0:tx-1,x1:tx+1,y0:ty-1,y1:ty+1,z0:1.8,z1:b.fh+2.4,sp:2.2,tex:'cstone',roof:'slate'});const C2=b.C((b.u0+b.u1)>>1,b.D-1);G.altars.push({x:C2.x,y:C2.y,ch:-1})}
  /* ---- caves: a mound of rock with a winding tunnel to a glowing chamber; monsters and a chest inside ---- */
- const NCV=ri_(5,9),CVT=tid({k:'caverock'});
+ const NCV=ri_(5,9),CVT=tid({k:'caverock'}),CVN=['Drip Rock','Lamp Black','Tooth','Kettle','Sixpence','Swallow','Bone Pile','Skillet','Hatband','Coal Oil','Wasp Nest','Doubloon'];for(let i=CVN.length-1;i>0;i--){const j=Math.floor(nr()*(i+1));[CVN[i],CVN[j]]=[CVN[j],CVN[i]]}
  for(let t=0;t<4000&&G.caves.length<NCV;t++){const cx=ri_(60,n-60),cy=ri_(60,n-60),bio=bioAt(cx,cy);if(!['mount','snow','pine','forest','canyon','mesa','bone','flats','savanna'].includes(bio))continue;if(!freeAt(cx,cy,36))continue;
   const Rm=ri_(9,12);let ok=1;for(let y=cy-Rm-3;y<=cy+Rm+3&&ok;y++)for(let x=cx-Rm-3;x<=cx+Rm+3;x++){const i=at(x,y);if(G.CMASK[i]||(ct[i]==1||ct[i]==23)&&!G.g[i])ok=0}if(!ok)continue;
   const rk=bio=='snow'?SROCK:MESA[bio]||ROCK,rad=a=>Rm*(.78+.38*owVN(Math.cos(a)*2+cx*.1,Math.sin(a)*2+cy*.1,93));
@@ -124,7 +124,7 @@ function owGenX(G,F){const{open,wall,tid,prop,wp,trail,r,ri_,pk_,bioAt,rgAt,at,M
   const a0=r()*6.2832,mx=cx+Math.cos(a0)*(Rm+4),my=cy+Math.sin(a0)*(Rm+4),RF=4.2,cell=(x,y)=>{const i=at(x,y);open(x,y,13);G.blk[i]=0;if(ms.has(i)){G.CMASK[i]=1;G.RFH[i]=RF;G.cave.add(i)}};
   let px=mx,py=my;const steps=Math.ceil(Rm+4);for(let s=0;s<=steps;s++){const u=s/steps,bx=mx+(cx-mx)*u,by=my+(cy-my)*u,w=Math.sin(u*Math.PI*1.6)*2.6*(r()<.5?1:1);px=bx+(-Math.sin(a0))*w;py=by+Math.cos(a0)*w;const X=Math.round(px),Y=Math.round(py);for(let dy=0;dy<=1;dy++)for(let dx=0;dx<=1;dx++)cell(X+dx,Y+dy)}
   const CR=ri_(3,4);for(let dy=-CR;dy<=CR;dy++)for(let dx=-CR;dx<=CR;dx++)if(Math.hypot(dx,dy)<=CR+.3)cell(cx+dx,cy+dy);
-  const cv={x:cx+.5,y:cy+.5,mx,my,nm:pk_(['Echo','Glowworm','Bat','Hollow','Deep','Old Wolf','Whisper','Crystal'])+' Cave'};G.caves.push(cv);
+  const cv={x:cx+.5,y:cy+.5,mx,my,nm:(r(),CVN.pop()||OWSUR[Math.floor(nr()*OWSUR.length)])+' Cave'};G.caves.push(cv);
   /* inside: glowing crystals and mushrooms, a chest, monsters */
   for(let i=0;i<6;i++){const a=i*1.05+r(),x=Math.round(cx+Math.cos(a)*(CR-.6)),y=Math.round(cy+Math.sin(a)*(CR-.6));if(G.blk[at(x,y)]||G.g[at(x,y)])continue;om(x,y,i%2?7:16,{yaw:a,h:.6,pr:.2,nb:i%2?0:1});G.clamps.push([x+.5,y+.5,i%2?0:1])}
   {const x=cx+(r()<.5?-1:1),y=cy-CR+1;G.xch.push({x:x+.5,y:y+.5,i:at(x,y),bl:0});G.blk[at(x,y)]=1}
@@ -291,7 +291,7 @@ function owBossLoot(k,lv){const D=OWBREW[k],rn=(a,b)=>a+Math.random()*(b-a),t=D.
 /* ---------------- hooks into the open world ---------------- */
 function owZoneAt(x,y){if(!OWG||!OWG.zones)return null;const R_=OWG.regs[OWG.rgAt(x|0,y|0)];return R_&&R_.z!==undefined?OWG.zones[R_.z]:null}
 function owDir(x,y){const dx=x-P.x,dy=y-P.y,a=Math.atan2(dy,dx),d=Math.hypot(dx,dy),N8=['east','south-east','south','south-west','west','north-west','north','north-east'];return d<40?'close by':N8[((Math.round(a/(Math.PI/4))%8)+8)%8]+' of here'}
-function owLore(L){const Z=OWG.zones[L.z];return OWBK[L.k].lore.replace('{Z}',Z.nm).replace('{D}',owDir(L.x,L.y))}
+function owLore(L){const Z=OWG.zones[L.z];return OWBK[L.k].lore.replace('{Z}',Z.nm.replace(/^The /,'the ')).replace('{D}',owDir(L.x,L.y))}
 function owRumour(T){const left=OWG.lairs.filter(L=>!OW.bossDone[L.z]);let L=left.find(q=>q.k=='thorn');if(!L||Math.random()<.35&&left.length>1){L=left.slice().sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[Math.random()<.6?0:Math.floor(Math.random()*left.length)]}
  if(!L){choose('Innkeeper','"Quiet lately. Folk say every lord of the land is dead, and they say you did it."',[{n:'Thanks',d:''}],()=>{state='play'});return}
  OW.lk[L.z]=1;choose('Innkeeper','"'+owLore(L)+'"',[{n:'Thanks',d:'It is marked on your map.'}],()=>{state='play'});owSave()}
