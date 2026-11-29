@@ -343,6 +343,8 @@ let BS=null;
 function bspBuild(S){
 if(S.bfc===2&&!S.FCP&&window.swCullInit)swCullInit(S);
 if(!BWT.length)for(let i=0;i<BWBASE.length;i++)BWT.push(bwMkTex(i));
+/* 0.9.373: the open world packs its window's vertices ahead of time (a few faces per frame), so swapping the window in only uploads them */
+if(S.__pre){const out={op:[],wa:[],mv:[],S};for(const[mi,A]of S.__pre){const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,A.a,gl.STATIC_DRAW);out.op.push({tex:mi===65535?BWT[0]:S.MT[mi],n:A.a.length/12,buf})}S.__pre=null;return out}
 const FCP=S.FCP,GN=S.FGn,sg=S.FSg||1,TPo=S.TPo,TUv=S.TUv,FNx=S.FNx,nF=S.FT0.length,mvf=new Set();
 if(S.mv)for(const M of S.mv)for(const f of M.faces)mvf.add(f);
 const seen=new Uint8Array(nF),ids=[];

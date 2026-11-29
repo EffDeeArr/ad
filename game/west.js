@@ -203,16 +203,16 @@ function wPoster(g,o){/* the wanted poster: the outlaw's face from his own model
  g.fillStyle='#bca478';g.fillRect(-12,-hh+11,24,20);if(o.face)try{g.drawImage(o.face,-12,-hh+11,24,20)}catch(e){}g.strokeStyle='#2a1a12';g.lineWidth=.7;g.strokeRect(-12,-hh+11,24,20);g.fillStyle='#2a1a12';
  if(AL){alnGlyphs(g,-hw+5,-hh+32,PW-10,5,23,'#2a1a12');alnGlyphs(g,-hw+4,-hh+39,PW-8,5,(o.name||'').length*97+5,'#2a1a12');alnGlyphs(g,-hw+7,-hh+46,PW-14,6,41,'#2a1a12')}else{fit('DEAD OR ALIVE',-hh+35,4.6,PW-6);const nm=(o.name||'').toUpperCase().replace(/"/g,'');fit(nm,-hh+41.5,4.4,PW-5);fit('$'+(o.reward||25)+' REWARD',-hh+48.5,6,PW-6)}
  g.fillStyle='#6a5a44';g.fillRect(-1,-hh,2,2);g.restore()}
-function wFront(d,up,face){/* one cell of a building's street front: the first storey (windows, lamps, the poster) or the false front above it (the sign) */
- const b=WBD.find(x=>x.k==d.b),s0=Math.max(1,Math.floor((d.w-Math.min(d.w-2,7))/2)),s1=d.w-1-s0,inS=d.i>=s0&&d.i<=s1,sd=up&&!inS?d.b.length*3:d.i*17+d.b.length*3;
+function wFront(d,up,face){const K=d.bk||d.b;/* 0.9.374: the open world's building variants name their kind in bk *//* one cell of a building's street front: the first storey (windows, lamps, the poster) or the false front above it (the sign) */
+ const b=WBD.find(x=>x.k==d.b)||d/* 0.9.373: the open world's towns have buildings of their own */,s0=Math.max(1,Math.floor((d.w-Math.min(d.w-2,7))/2)),s1=d.w-1-s0,inS=d.i>=s0&&d.i<=s1,sd=up&&!inS?d.b.length*3:d.i*17+d.b.length*3;
  if(!up)return mkT(g=>{wSiding(g,b,sd);if(d.pst){wPoster(g,{face,name:WEST.out.name,reward:WEST.out.reward});return}
   if(d.dr){/* beside the door: a lantern on a bracket */g.fillStyle='#2a2420';g.fillRect(28,12,8,2);g.fillRect(31,12,2,6);g.fillStyle='#3a3430';g.fillRect(28,18,8,12);g.fillStyle='#ffcc66';g.fillRect(29.5,19.5,5,9);g.fillStyle='#3a3430';g.fillRect(27,17,10,2);g.fillRect(27,29,10,2);return}
-  const wide=d.b=='store'||d.b=='smith'||d.b=='bank'||d.b=='livery';if(d.i==0||d.i==d.w-1)return;
-  if(d.b=='livery'){g.fillStyle='#e8e0cc';g.fillRect(4,10,56,3);g.fillRect(4,10,3,46);g.fillRect(57,10,3,46);g.beginPath();g.moveTo(7,13);g.lineTo(57,53);g.lineTo(57,56);g.lineTo(7,16);g.fill();return}
-  if(wide)wWin(g,8,10,48,34,b.tc,{six:1,lit:d.b!='bank'&&(d.i%2==0)});else wWin(g,16,10,32,30,b.tc,{curt:d.b=='saloon'?[150,30,40]:d.b=='hotel'?[230,220,190]:null,lit:d.b=='saloon'})});
+  const wide=K=='store'||K=='smith'||K=='bank'||K=='livery';if(d.i==0||d.i==d.w-1)return;
+  if(K=='livery'){g.fillStyle='#e8e0cc';g.fillRect(4,10,56,3);g.fillRect(4,10,3,46);g.fillRect(57,10,3,46);g.beginPath();g.moveTo(7,13);g.lineTo(57,53);g.lineTo(57,56);g.lineTo(7,16);g.fill();return}
+  if(wide)wWin(g,8,10,48,34,b.tc,{six:1,lit:K!='bank'&&(d.i%2==0)});else wWin(g,16,10,32,30,b.tc,{curt:K=='saloon'?[150,30,40]:K=='hotel'?[230,220,190]:null,lit:K=='saloon'})});
  return mkT(g=>{wPlanks(g,0,64,b.sc,sd+5,{nails:1});/* the cornice along the top of the false front */g.fillStyle=wcss(b.tc);g.fillRect(0,0,64,7);g.fillStyle=wcss(wdk(b.tc,.6));for(let x=2;x<64;x+=6)g.fillRect(x,7,3,3);g.fillRect(0,10,64,1.2);
   if(inS){g.save();g.translate(-(d.i-s0)*64,0);wSignBoard(g,(s1-s0+1)*64,b);g.restore()}
-  else if(d.i>0&&d.i<d.w-1&&d.b!='livery')wWin(g,22,22,20,24,b.tc,{});
+  else if(d.i>0&&d.i<d.w-1&&K!='livery')wWin(g,22,22,20,24,b.tc,{});
   g.fillStyle=wcss(wdk(b.sc,.7));if(d.i==0)g.fillRect(0,0,3,64);if(d.i==d.w-1)g.fillRect(61,0,3,64)})}
 function wFloorTex(){const rn=wRng(77),F={};
  const dirt=(g,c,sd,o)=>{o=o||{};const r=wRng(sd);g.fillStyle=wcss(c);g.fillRect(0,0,64,64);for(let i=0;i<22;i++){g.fillStyle=wcss(wdk(c,.86+r()*.22),.6);g.beginPath();g.ellipse(r()*64,r()*64,4+r()*9,2+r()*5,r()*3,0,7);g.fill()}
@@ -442,7 +442,9 @@ function westSpawn(){const W=WEST;if(!W)return;const n=WTN,ok=(x,y)=>!g[(y|0)*N+
  /* hostile gunmen round the town: on the street behind cover, in the alleys, the back lots, the sheriff's office, the store, the livery and the undertaker's */
  const SP=[[13,23.5],[24.5,26.6],[29,22.8],[36.5,25.3],[44.5,23.4],[12.6,17],[28.6,15],[23.6,33],[36.6,35],[8,8.5],[22,7.5],[38,8],[20,42],[32,43],[44,41],[6.5,18.5],[10.4,18.6],[6.5,33.6],[48,33],[39.6,34.5],[44.8,16.5],[2.6,40.5],[14,10]];
  const sh=SP.slice();for(let i=sh.length-1;i>0;i--){const j=ri(0,i);[sh[i],sh[j]]=[sh[j],sh[i]]}
- const cnt=Math.min(sh.length,Math.max(7,7+Math.floor(fl/2))-(CO()?0:P.pw.thin|0));let k=0;for(const[x,y]of sh){if(k>=cnt)break;if(!ok(x,y))continue;E.push(westHuman(x,y));k++}
+ const cnt=typeof WOWT!='undefined'&&WOWT?0:Math.min(sh.length,Math.max(7,7+Math.floor(fl/2))-(CO()?0:P.pw.thin|0));let k=0;for(const[x,y]of sh){if(k>=cnt)break;if(!ok(x,y))continue;E.push(westHuman(x,y));k++}
+ /* 0.9.372: an open world town is peaceful: townsfolk stand about where the gunmen would be */
+ if(typeof WOWT!='undefined'&&WOWT){let k2=0;for(const[x,y]of sh){if(k2>=9)break;if(!ok(x,y))continue;const e=westHuman(x,y,{pas:1});e.pac=1;e.grp='tf'+k2;e.aggro=0;e.fa=R()*6.2832;W.pac.push(e);E.push(e);k2++}}
  /* the hotel: a guard in the lobby, the wanted man in one of the rooms */
  {const h=W.hotel;E.push(westHuman(h.ix0+2.5,h.iy1-.5,{gun:'shotgun'}));const rm=h.rm[ri(0,h.rm.length-1)];
   const o=westHuman(rm.x0+(rm.x1-rm.x0+1)/2,rm.y0+.8,{gun:'pistol',hat:101,hatc:[34,30,32],cl:[70,40,36],pn:[44,40,44],band:[150,30,34],nm:W.out.name});o.hp*=1.9;o.mhp=o.hp;o.dmg*=1.2;o.sc=.9;o.bty=1;o.fa=Math.PI/2;W.outlaw=o;W.outRoom=rm;E.push(o)}

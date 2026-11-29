@@ -13,22 +13,33 @@ function g3dTex(t){
   if(t instanceof Uint32Array)return t;
   if(t&&t.getContext){const w=t.width,h=t.height,d=t.getContext('2d').getImageData(0,0,w,h);return new Uint32Array(d.data.buffer.slice(0))}
   return null}
-function g3dBuild(){
-  const n=N,ZB=-8,ZT=40,top=WHT,G=(x,y)=>x<0||y<0||x>=n||y>=n?1:g[y*n+x];
+/* 0.9.373: the open world is far too big to build whole: G3DWIN = {x0,y0,x1,y1} builds only that window of the grid (the cells outside it are not drawn and
+   nothing can walk into them), and g3dBuildG is a generator that hands control back every few rows so the next window can be built over several frames */
+let G3DWIN=null;
+function g3dBuild(){const it=g3dBuildG(0);let r;while(!(r=it.next()).done);return r.value}
+function*g3dBuildG(SLICE){
+  const n=N,ZB=-8,ZT=40,top=WHT,WIN=G3DWIN&&typeof OWBIG!='undefined'&&OWBIG?G3DWIN:null,WX0=WIN?Math.max(0,WIN.x0):0,WY0=WIN?Math.max(0,WIN.y0):0,WX1=WIN?Math.min(n,WIN.x1):n,WY1=WIN?Math.min(n,WIN.y1):n,G=(x,y)=>x<WX0||y<WY0||x>=WX1||y>=WY1?1:g[y*n+x];let YK=0;
   /* 0.9.270 the railway floor: only the tunnel has a roof (CMASK), every wall has its own height (WHM) and the rock over the tunnel its own (RFH) */
   /* 0.9.275: on city floors the shop-front storey (doors, windows, signs) is 1.5 units tall instead of 1, so doors are 50% taller */
   const SPL=typeof GR!='undefined'&&GR&&GR.city&&top>=2?1.5:1;
   const WST=typeof GR!='undefined'&&GR&&GR.west,RLM=typeof GR!='undefined'&&GR&&(GR.rail||GR.west)&&typeof CMASK!='undefined'&&CMASK&&WHM&&RFH&&CMASK.length==n*n;
   const MT=[],mi=new Map();
   const mat=t=>{if(!t)t=RT;let k=mi.get(t);if(k===undefined){const u=g3dTex(t)||g3dTex(RT);k=MT.length;MT.push(u);mi.set(t,k)}return k};
-  const TPo=[],TUv=[],TFc=[],FCls=[],FSh=[],FNx=[],FT0=[],FTn=[],FFl=[],FMt=[];let nTri=0;
-  /* one flat quad. p: 4 points, u: 4 uv, nrm: the way it faces (the winding is fixed to match) */
-  const quad=(p,u,m,sh,nrm)=>{
+  const TPo=[],TUv=[],TFc=[],FCls=[],FSh=[],FNx=[],FT0=[],FTn=[],FFl=[],FMt=[],CTa=[];let nTri=0;
+  /* 0.9.377 the open world's smooth hills: a height at every cell corner (OWVH); a cell's corners are those plus its own offset (a boardwalk sits .08 up) */
+  const OCV=WIN&&typeof OWCAVE!='undefined'&&OWCAVE?OWCAVE:null,VH=WIN&&typeof OWVH!='undefined'&&OWVH&&OWVH.length==(n+1)*(n+1)?OWVH:null,vk=n+1;
+  const cav=i=>{const x=i%n,y=(i/n)|0,o=y*vk+x;return(VH[o]+VH[o+1]+VH[o+vk]+VH[o+vk+1])/4};
+  const cor=(i,x,y,a,b)=>VH[(y+b)*vk+x+a]+FH[i]-cav(i);
+  const flatC=i=>{const x=i%n,y=(i/n)|0,o=y*vk+x,h=VH[o];return VH[o+1]===h&&VH[o+vk]===h&&VH[o+vk+1]===h};
+  /* the two corners of cell i on its side d (0:-x 1:+x 2:-y 3:+y) */
+  const edg=(i,d)=>{const x=i%n,y=(i/n)|0;return d==0?[cor(i,x,y,0,0),cor(i,x,y,0,1)]:d==1?[cor(i,x,y,1,0),cor(i,x,y,1,1)]:d==2?[cor(i,x,y,0,0),cor(i,x,y,1,0)]:[cor(i,x,y,0,1),cor(i,x,y,1,1)]};
+  /* one flat quad. p: 4 points, u: 4 uv, nrm: the way it faces (the winding is fixed to match); solid: its triangles are ground bodies stand on; nc: never culled */
+  const quad=(p,u,m,sh,nrm,solid,nc)=>{
     const e1=[p[1][0]-p[0][0],p[1][1]-p[0][1],p[1][2]-p[0][2]],e2=[p[2][0]-p[0][0],p[2][1]-p[0][1],p[2][2]-p[0][2]];
     const cx=e1[1]*e2[2]-e1[2]*e2[1],cy=e1[2]*e2[0]-e1[0]*e2[2],cz=e1[0]*e2[1]-e1[1]*e2[0];
     if(cx*nrm[0]+cy*nrm[1]+cz*nrm[2]<0){p=[p[0],p[3],p[2],p[1]];u=[u[0],u[3],u[2],u[1]]}
-    const fid=FCls.length;FCls.push(0);FSh.push(Math.max(0,Math.min(255,Math.round(sh*255))));FNx.push(nrm[0],nrm[1],nrm[2]);FT0.push(nTri);FTn.push(2);FFl.push(0);FMt.push(m);
-    for(const t of[[0,1,2],[0,2,3]]){for(const k of t)TPo.push(p[k][0],p[k][1],p[k][2]);for(const k of t)TUv.push(u[k][0],u[k][1]);TFc.push(fid);nTri++}};
+    const fid=FCls.length;FCls.push(0);FSh.push(Math.max(0,Math.min(255,Math.round(sh*255))));FNx.push(nrm[0],nrm[1],nrm[2]);FT0.push(nTri);FTn.push(2);FFl.push(nc?16:0);FMt.push(m);
+    for(const t of[[0,1,2],[0,2,3]]){for(const k of t)TPo.push(p[k][0],p[k][1],p[k][2]);for(const k of t)TUv.push(u[k][0],u[k][1]);TFc.push(fid);nTri++;if(solid)for(const k of t)CTa.push(p[k][0],p[k][1],p[k][2])}};
   /* the face on the boundary of cell (x,y) towards dir (0:-x 1:+x 2:-y 3:+y), from z0 to z1; same texture mapping the grid renderer used */
   const bnd=(x,y,d,z0,z1,tv0,tv1,flip)=>{let a,b;if(d==0){a=[x,y];b=[x,y+1]}else if(d==1){a=[x+1,y];b=[x+1,y+1]}else if(d==2){a=[x,y];b=[x+1,y]}else{a=[x,y+1];b=[x+1,y+1]}
     const u0=flip?1:0,u1=flip?0:1;return{p:[[a[0],a[1],z0],[b[0],b[1],z0],[b[0],b[1],z1],[a[0],a[1],z1]],u:[[u0,tv0],[u1,tv0],[u1,tv1],[u0,tv1]]}};
@@ -55,57 +66,70 @@ function g3dBuild(){
   /* 0.9.350: cells whose floor another file draws (the race track's smooth hill), and the bridge deck (no solid riser under it) */
   const GX=WST&&typeof WEST!='undefined'&&WEST&&WEST.g3dx||null,GXs=i=>!!(GX&&GX.fl.has(i));
   /* ---- floors (merged along x) and the slabs under them ---- */
-  for(let y=0;y<n;y++){let x=0;while(x<n){const i=y*n+x;if(g[i]){x++;continue}
+  for(let y=WY0;y<WY1;y++){if(SLICE)yield;let x=WX0;while(x<WX1){const i=y*n+x;if(g[i]){x++;continue}
     const fh=FH[i],tx=ct[i]&&CT[ct[i]]?CT[ct[i]]:brg[i]?BT:FT,pf=pit[i]?(fh<-1?.1:.28):1,tm=mat(tx);let x1=x+1;
-    while(x1<n){const j=y*n+x1;if(g[j]||GXs(j)!==GXs(i)||FH[j]!==fh||pf!==(pit[j]?(FH[j]<-1?.1:.28):1)||(ct[j]&&CT[ct[j]]?CT[ct[j]]:brg[j]?BT:FT)!==tx||CZ[j]<.99!==CZ[i]<.99)break;x1++}
+    if(VH&&!flatC(i)){const h00=cor(i,x,y,0,0),h10=cor(i,x,y,1,0),h11=cor(i,x,y,1,1),h01=cor(i,x,y,0,1);
+      /* a slope: shaded by which way it faces the sun, never culled (its stored normal is only "up") */
+      const sx=(h10+h11-h00-h01)/2,sy=(h01+h11-h00-h10)/2,lit=Math.max(.62,Math.min(1,1-sx*1.4-sy*.7));
+      quad([[x,y,h00],[x+1,y,h10],[x+1,y+1,h11],[x,y+1,h01]],[[x,y],[x+1,y],[x+1,y+1],[x,y+1]],tm,pf*lit,[0,0,1],1,1);
+      const lo=Math.min(h00,h10,h11,h01);box(x,y,ZB,x+1,y+1,lo-.02);zlo=Math.min(zlo,lo);zhi=Math.max(zhi,Math.max(h00,h10,h11,h01));x++;continue}
+    while(x1<WX1){const j=y*n+x1;if(VH&&!flatC(j))break;if(g[j]||GXs(j)!==GXs(i)||FH[j]!==fh||pf!==(pit[j]?(FH[j]<-1?.1:.28):1)||(ct[j]&&CT[ct[j]]?CT[ct[j]]:brg[j]?BT:FT)!==tx||CZ[j]<.99!==CZ[i]<.99)break;x1++}
     if(!GXs(i))quad([[x,y,fh],[x1,y,fh],[x1,y+1,fh],[x,y+1,fh]],[[x,y],[x1,y],[x1,y+1],[x,y+1]],tm,pf,[0,0,1]);
     box(x,y,ZB,x1,y+1,fh);zlo=Math.min(zlo,fh);zhi=Math.max(zhi,fh);x=x1}}
   /* ---- ceiling of the ordinary floors: a textured slab over every open cell (and solid, so you cannot jump through it) ---- */
   if((RLM||typeof CEILON!='undefined'&&CEILON)&&typeof CEIL!='undefined'&&CEIL&&top>1&&top<2){
-    for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x;if(g[i]||CZ[i]<.99||CRS.has(i)||RLM&&!CMASK[i])continue;
-      quad([[x,y,top],[x+1,y,top],[x+1,y+1,top],[x,y+1,top]],[[x,y],[x+1,y],[x+1,y+1],[x,y+1]],mat(WST&&WEST&&WEST.caveSet&&WEST.caveSet.has(i)?TX[0]:((x*7+y*13)%4==0)?CEIL[1]:CEIL[0]),.8,[0,0,-1]);
+    for(let y=WY0;y<WY1;y++)for(let x=WX0;x<WX1;x++){const i=y*n+x;if(g[i]||CZ[i]<.99||CRS.has(i)||RLM&&!CMASK[i])continue;
+      quad([[x,y,top],[x+1,y,top],[x+1,y+1,top],[x,y+1,top]],[[x,y],[x+1,y],[x+1,y+1],[x,y+1]],mat(OCV&&OCV.has(i)?(OWCAVET||TX[0]):WST&&WEST&&WEST.caveSet&&WEST.caveSet.has(i)?TX[0]:((x*7+y*13)%4==0)?CEIL[1]:CEIL[0]),.8,[0,0,-1]);
       box(x,y,top,x+1,y+1,ZT)}}
   /* ---- cells: low arches, risers between floor heights, walls ---- */
-  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x;
+  for(let y=WY0;y<WY1;y++){if(SLICE)yield;for(let x=WX0;x<WX1;x++){const i=y*n+x;
     if(!g[i]){const fh=FH[i],cz=CZ[i];
       if(!CRS.has(i)&&(cz<.99||(cz>1&&cz<top-.01))){const tp=top;
         for(let d=0;d<4;d++){const f=bnd(x,y,d,cz,tp,1,1-(tp-cz),flipOf(d));quad(f.p,f.u,mat(PT||RT),sideX(d)?1:.7,[DX[d],DY[d],0])}
         quad([[x,y,cz],[x+1,y,cz],[x+1,y+1,cz],[x,y+1,cz]],[[x,y],[x+1,y],[x+1,y+1],[x,y+1]],mat(PT||RT),.6,[0,0,-1]);
         quad([[x,y,tp],[x+1,y,tp],[x+1,y+1,tp],[x,y+1,tp]],[[x,y],[x+1,y],[x+1,y+1],[x,y+1]],mat(PT||RT),1,[0,0,1]);
         box(x,y,cz,x+1,y+1,ZT)}
-      for(let d=0;d<4;d++){const nx=x+DX[d],ny=y+DY[d];if(G(nx,ny))continue;const fn=FH[ny*n+nx];
+      if(VH){for(let d=0;d<4;d++){const nx=x+DX[d],ny=y+DY[d];if(G(nx,ny))continue;const j=ny*n+nx,a=edg(i,d),b=edg(j,d^1);
+        if(b[0]+b[1]>a[0]+a[1]+.004){const A=d==0?[x,y]:d==1?[x+1,y]:d==2?[x,y]:[x,y+1],B2=d==0?[x,y+1]:d==1?[x+1,y+1]:d==2?[x+1,y]:[x+1,y+1],fl=!flipOf(d),u0=fl?1:0,u1=fl?0:1;
+          quad([[A[0],A[1],a[0]],[B2[0],B2[1],a[1]],[B2[0],B2[1],b[1]],[A[0],A[1],b[0]]],[[u0,1-a[0]],[u1,1-a[1]],[u1,1-b[1]],[u0,1-b[0]]],mat((RTS&&RTS[Math.round(FH[j]*100)])||RT),sideX(d)?.85:.6,[-DX[d],-DY[d],0])}}}
+      else for(let d=0;d<4;d++){const nx=x+DX[d],ny=y+DY[d];if(G(nx,ny))continue;const fn=FH[ny*n+nx];
         if(fn>fh+.001&&!(GX&&(GX.fl.has(ny*n+nx)||GX.br.has(ny*n+nx)))){const f=bnd(x,y,d,fh,fn,1-fh,1-fn,!flipOf(d));const rt=(RTS&&RTS[Math.round(fn*100)])||RT;quad(f.p,f.u,mat(rt),sideX(d)?.85:.6,[-DX[d],-DY[d],0])}}
     }else{
       const t0=TX[g[i]-1],t1=TU?TU[g[i]-1]:t0,tw=RLM?WHM[i]:top;let open=0;
-      for(let d=0;d<4;d++){const nx=x+DX[d],ny=y+DY[d];if(G(nx,ny))continue;open=1;const z0=FH[ny*n+nx],tq=RLM&&CMASK[ny*n+nx]?top:tw;
+      for(let d=0;d<4;d++){const nx=x+DX[d],ny=y+DY[d];if(G(nx,ny))continue;open=1;const z0=VH?Math.min(...edg(ny*n+nx,d^1))-.03:FH[ny*n+nx],tq=RLM&&CMASK[ny*n+nx]?top:tw;
         /* 0.9.308 the frontier town: the side of a wall that faces into a building is one wallpapered face, floor to ceiling */
         if(WST&&CMASK[ny*n+nx]&&typeof TIN!='undefined'&&TIN&&TIN[g[i]-1]){const f=bnd(x,y,d,z0,tq,1-z0/tq,0,flipOf(d));quad(f.p,f.u,mat(TIN[g[i]-1]),sideX(d)?.95:.72,[DX[d],DY[d],0]);continue}
         if(z0<SPL||tq<=SPL){const zt=Math.min(SPL,tq);const f=bnd(x,y,d,z0,zt,(SPL-z0)/SPL,(SPL-zt)/SPL,flipOf(d));quad(f.p,f.u,mat(t0),sideX(d)?1:.7,[DX[d],DY[d],0])}
-        if(tq>SPL){const za=Math.max(SPL,z0);const f=bnd(x,y,d,za,tq,1-za,1-tq,flipOf(d));quad(f.p,f.u,mat(t1),sideX(d)?1:.7,[DX[d],DY[d],0])}
+        /* 0.9.375: the open world's taller buildings: the ground storey (TX), the storeys above it (TUM, a window per storey) and the sign or cornice at the top (TU) */
+        const tm=WIN&&typeof TUM!='undefined'&&TUM?TUM[g[i]-1]:null;
+        if(tq>SPL&&tm&&tq-SPL>1.3){const za=Math.max(SPL,z0),zb=tq-1;let f=bnd(x,y,d,za,zb,zb-za,0,flipOf(d));quad(f.p,f.u,mat(tm),sideX(d)?1:.7,[DX[d],DY[d],0]);f=bnd(x,y,d,zb,tq,1,0,flipOf(d));quad(f.p,f.u,mat(t1),sideX(d)?1:.7,[DX[d],DY[d],0])}
+        else if(tq>SPL){const za=Math.max(SPL,z0);const f=bnd(x,y,d,za,tq,1-za,1-tq,flipOf(d));quad(f.p,f.u,mat(t1),sideX(d)?1:.7,[DX[d],DY[d],0])}
         /* tall pointed gables over each building face (the alien levels) */
         if(typeof ROOFH!='undefined'&&ROOFH>0&&typeof BLD!='undefined'&&BLD){const sp=roofSpan(i,d>=2?1:0);if(sp){const c0=d<2?y:x,xf=d==1?x+1:x,yf=d==3?y+1:y,fp=flipOf(d),bp=[c0,c0+1],m=(sp[0]+sp[1])/2;if(m>c0&&m<c0+1)bp.splice(1,0,m);
           for(let k=0;k<bp.length-1;k++){const s0=bp[k],s1=bp[k+1],h0=roofH(sp[0],sp[1],s0),h1=roofH(sp[0],sp[1],s1);if(h0+h1<.01)continue;const P3=(s,z)=>d<2?[xf,s,z]:[s,yf,z],u0=fp?1-(s0-c0):s0-c0,u1=fp?1-(s1-c0):s1-c0;
             quad([P3(s0,top),P3(s1,top),P3(s1,top+h1),P3(s0,top+h0)],[[u0,1-top],[u1,1-top],[u1,1-top-h1],[u0,1-top-h0]],mat(t1),sideX(d)?1:.7,[DX[d],DY[d],0])}}}}
-      if(open&&!RLM)quad([[x,y,top],[x+1,y,top],[x+1,y+1,top],[x,y+1,top]],[[x,y],[x+1,y],[x+1,y+1],[x,y+1]],mat(t1),1,[0,0,1])}}
+      if(open&&!RLM)quad([[x,y,top],[x+1,y,top],[x+1,y+1,top],[x,y+1,top]],[[x,y],[x+1,y],[x+1,y+1],[x,y+1]],mat(t1),1,[0,0,1])}}}
   /* the railway: the mountain above the walls and over the tunnel (steps where one column of rock is higher than the next, and the tops), the stone face over each
      mouth of the tunnel, and the tunnel's vault: a slope where every wall meets the roof, closed off where it ends */
   if(RLM){const TOP=j=>g[j]?WHM[j]:CMASK[j]?RFH[j]:-1,rv=typeof RAILV!='undefined'&&RAILV?RAILV:{rock:TX[0],portal:TX[1]||TX[0],vault:CEIL?CEIL[0]:TX[0]},zc=top-.36,ins=.3;
-    for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x,Ha=TOP(i);if(Ha<0)continue;const cav=WST&&WEST&&WEST.caveSet&&WEST.caveSet.has(i),tt=g[i]?(WST&&TU?TU[g[i]-1]:TX[g[i]-1]):cav?TX[0]:rv.rock;let show=0;
-      for(let d=0;d<4;d++){const nx=x+DX[d],ny=y+DY[d];if(nx<0||ny<0||nx>=n||ny>=n)continue;const j=ny*n+nx,Hb=TOP(j);
-        if(Hb<0){show=1;if(!g[i]&&!(WST&&WEST&&WEST.doors.some(q=>q.i==i))){const f=bnd(x,y,d,top,Ha,1-top,1-Ha,flipOf(d));quad(f.p,f.u,mat(cav?TX[0]:rv.portal),sideX(d)?1:.7,[DX[d],DY[d],0])}continue}
+    for(let y=WY0;y<WY1;y++){if(SLICE)yield;for(let x=WX0;x<WX1;x++){const i=y*n+x,Ha=TOP(i);if(Ha<0)continue;const ocv=!!(OCV&&OCV.has(i)),cav=ocv||WST&&WEST&&WEST.caveSet&&WEST.caveSet.has(i),tt=g[i]?(WST&&TU?TU[g[i]-1]:TX[g[i]-1]):cav?(ocv&&OWCAVET||TX[0]):rv.rock;let show=0;
+      for(let d=0;d<4;d++){const nx=x+DX[d],ny=y+DY[d];if(nx<WX0||ny<WY0||nx>=WX1||ny>=WY1)continue;const j=ny*n+nx,Hb=TOP(j);
+        if(Hb<0){show=1;if(!g[i]&&!(WST&&WEST&&WEST.doors.some(q=>q.i==i))&&!(WIN&&typeof OWDOORS!='undefined'&&OWDOORS&&OWDOORS.has(i))){const f=bnd(x,y,d,top,Ha,1-top,1-Ha,flipOf(d));quad(f.p,f.u,mat(cav?(ocv&&OWCAVET||TX[0]):rv.portal),sideX(d)?1:.7,[DX[d],DY[d],0])}continue}
         if(Hb<Ha-.001){show=1;const f=bnd(x,y,d,Hb,Ha,1-Hb,1-Ha,flipOf(d));quad(f.p,f.u,mat(tt),sideX(d)?.95:.66,[DX[d],DY[d],0])}}
       if(show)quad([[x,y,Ha],[x+1,y,Ha],[x+1,y+1,Ha],[x,y+1,Ha]],[[x,y],[x+1,y],[x+1,y+1],[x,y+1]],mat(tt),1,[0,0,1]);
       if(!g[i]&&CMASK[i]&&!WST){/* the vault */
         for(let d=0;d<4;d++){if(!G(x+DX[d],y+DY[d]))continue;const ix=-DX[d],iy=-DY[d],A=d==0?[x,y]:d==1?[x+1,y]:d==2?[x,y]:[x,y+1],B=d==0?[x,y+1]:d==1?[x+1,y+1]:d==2?[x+1,y]:[x+1,y+1],ex=B[0]-A[0],ey=B[1]-A[1];
           quad([[A[0],A[1],zc],[B[0],B[1],zc],[B[0]+ix*ins,B[1]+iy*ins,top],[A[0]+ix*ins,A[1]+iy*ins,top]],[[0,0],[1,0],[1,ins*1.6],[0,ins*1.6]],mat(rv.vault),.72,[ix*.7,iy*.7,-.7]);
           for(const[P0,sx,sy]of[[A,-ex,-ey],[B,ex,ey]]){const ax=x+sx,ay=y+sy;if(G(ax,ay))continue;const k=ay*n+ax;if(CMASK[k]&&G(ax+DX[d],ay+DY[d]))continue;
-            quad([[P0[0],P0[1],zc],[P0[0],P0[1],top],[P0[0]+ix*ins,P0[1]+iy*ins,top],[P0[0]+ix*ins*.5,P0[1]+iy*ins*.5,top-.18]],[[0,1-zc],[0,1-top],[ins,1-top],[ins*.5,1-top+.18]],mat(CMASK[k]?TX[2]||rv.portal:rv.portal),.8,[sx,sy,0])}}}}}
+            quad([[P0[0],P0[1],zc],[P0[0],P0[1],top],[P0[0]+ix*ins,P0[1]+iy*ins,top],[P0[0]+ix*ins*.5,P0[1]+iy*ins*.5,top-.18]],[[0,1-zc],[0,1-top],[ins,1-top],[ins*.5,1-top+.18]],mat(CMASK[k]?TX[2]||rv.portal:rv.portal),.8,[sx,sy,0])}}}}}}
   if(WST&&typeof westG3d=='function')westG3d({quad,box,mat,bnd,flipOf,DX,DY,top});
+  if(WIN&&typeof owG3d=='function')owG3d({quad,box,mat,bnd,flipOf,DX,DY,top,WX0,WY0,WX1,WY1});
   /* walls as collision boxes: runs along x, solid all the way up so nothing can fly over a wall the old grid kept it behind */
-  for(let y=0;y<n;y++){let x=0;while(x<n){if(!g[y*n+x]){x++;continue}let x1=x+1;while(x1<n&&g[y*n+x1])x1++;box(x,y,ZB,x1,y+1,ZT);x=x1}}
+  for(let y=WY0;y<WY1;y++){let x=WX0;while(x<WX1){if(!g[y*n+x]){x++;continue}let x1=x+1;while(x1<WX1&&g[y*n+x1])x1++;box(x,y,ZB,x1,y+1,ZT);x=x1}}
   /* props, chests and other blocked cells stop bodies but not bullets (class 1 is skipped by rays; bullets meet props through propHit) */
-  const chb={};for(let i=0;i<n*n;i++)if(!g[i]&&blk[i]&&!pit[i]){const x=i%n,y=(i/n)|0;const pbx=propBoxes(i,FH[i],1);if(pbx){chb[i]=pbx;continue}chb[i]=BCls.length;box(x,y,FH[i],x+1,y+1,FH[i]+1.4,1)}
-  box(-3,-3,ZB,n+3,0,ZT);box(-3,n,ZB,n+3,n+3,ZT);box(-3,0,ZB,0,n,ZT);box(n,0,ZB,n+3,n,ZT);
+  const chb={};for(let y=WY0;y<WY1;y++){if(SLICE)yield;for(let x=WX0;x<WX1;x++){const i=y*n+x;if(g[i]||!blk[i]||pit[i])continue;const fz=VH?(px,py)=>{const u=Math.min(1,Math.max(0,px-x)),v=Math.min(1,Math.max(0,py-y));return(cor(i,x,y,0,0)*(1-u)+cor(i,x,y,1,0)*u)*(1-v)+(cor(i,x,y,0,1)*(1-u)+cor(i,x,y,1,1)*u)*v}:FH[i];
+    const pbx=propBoxes(i,fz,1);if(pbx){chb[i]=pbx;continue}chb[i]=BCls.length;box(x,y,VH?FH[i]-.15:FH[i],x+1,y+1,FH[i]+1.4,1)}}
+  box(WX0-3,WY0-3,ZB,WX1+3,WY0,ZT);box(WX0-3,WY1,ZB,WX1+3,WY1+3,ZT);box(WX0-3,WY0,ZB,WX0,WY1,ZT);box(WX1,WY0,ZB,WX1+3,WY1,ZT);
   /* shops are indoors: a tiled ceiling over every open cell */
   if(typeof GR!='undefined'&&GR&&GR.shop&&typeof CEIL!='undefined'&&CEIL){for(let y=0;y<n;y++)for(let x=0;x<n;x++){if(g[y*n+x])continue;const ct2=((x*7+y*13)%4==0)?CEIL[1]:CEIL[0];
     quad([[x,y,WHT],[x,y+1,WHT],[x+1,y+1,WHT],[x+1,y,WHT]],[[x,y],[x,y+1],[x+1,y+1],[x+1,y]],mat(ct2),.92,[0,0,-1]);box(x,y,WHT,x+1,y+1,ZT)}}
@@ -129,24 +153,29 @@ function g3dBuild(){
     MOV.push({k:'crush',ci:i,rest,name:'gate'+i,b0,b1:BBb.length/6,faces,fbb:[0,0,0,0,0,0],ns:0})}
   for(const d of MOV)for(let b=d.b0;b<d.b1;b++)MVB.add(b);
   /* ---- the 3D map structure ---- */
-  const nB=B0.length-1,GS=2,gw=Math.ceil(n/GS)+1,gh=gw,BP=Float32Array.from(BPl),BB=Float32Array.from(BBb),B0a=Int32Array.from(B0);
-  const csB=new Int32Array(gw*gh+1),csT=new Int32Array(gw*gh+1),GT=.5,gtw=Math.ceil(n/GT)+1,gth=gtw,csF=new Int32Array(gtw*gth+1);
+  if(SLICE)yield;const nB=B0.length-1,GS=2,gw=Math.ceil(n/GS)+1,gh=gw,BP=Float32Array.from(BPl),BB=Float32Array.from(BBb),B0a=Int32Array.from(B0);
+  const csB=new Int32Array(gw*gh+1),csT=new Int32Array(gw*gh+1),GT=n>256?(VH?2:8):.5,gtw=Math.ceil(n/GT)+1,gth=gtw,csF=new Int32Array(gtw*gth+1);
   const cr=(a,b,c,d)=>[Math.max(0,Math.floor(a/GS)),Math.min(gw-1,Math.floor(c/GS)),Math.max(0,Math.floor(b/GS)),Math.min(gh-1,Math.floor(d/GS))];
-  let gB;for(let pass=0;pass<2;pass++){const lst=pass?new Int32Array(csB[gw*gh]):null,pb=pass?csB.slice():null;
+  const CTf=Float32Array.from(CTa),nCT=CTf.length/9|0,TB=new Float32Array(nCT*6);
+  for(let q=0;q<nCT;q++){const o=q*9;for(let k=0;k<3;k++){TB[q*6+k]=Math.min(CTf[o+k],CTf[o+3+k],CTf[o+6+k]);TB[q*6+3+k]=Math.max(CTf[o+k],CTf[o+3+k],CTf[o+6+k])}}
+  const rg=(a,b,c,d,G_,w,h)=>[Math.max(0,Math.floor(a/G_)),Math.min(w-1,Math.floor(c/G_)),Math.max(0,Math.floor(b/G_)),Math.min(h-1,Math.floor(d/G_))];
+  let gB,gT=new Int32Array(0),gF=new Int32Array(0);for(let pass=0;pass<2;pass++){const lst=pass?new Int32Array(csB[gw*gh]):null,pb=pass?csB.slice():null,lT=pass?new Int32Array(csT[gw*gh]):null,lF=pass?new Int32Array(csF[gtw*gth]):null,pt=pass?csT.slice():null,pf=pass?csF.slice():null;
     for(let b=0;b<nB;b++){if(MVB.has(b))continue;const r=cr(BB[b*6],BB[b*6+1],BB[b*6+3],BB[b*6+4]);for(let cy=r[2];cy<=r[3];cy++)for(let cx=r[0];cx<=r[1];cx++){const ci=cy*gw+cx;if(pass)lst[pb[ci]++]=b;else csB[ci+1]++}}
-    if(!pass){for(let i=0;i<gw*gh;i++){csB[i+1]+=csB[i];csT[i+1]+=csT[i]}for(let i=0;i<gtw*gth;i++)csF[i+1]+=csF[i]}else gB=lst}
+    for(let q=0;q<nCT;q++){const r=rg(TB[q*6],TB[q*6+1],TB[q*6+3],TB[q*6+4],GS,gw,gh);for(let cy=r[2];cy<=r[3];cy++)for(let cx=r[0];cx<=r[1];cx++){const ci=cy*gw+cx;if(pass)lT[pt[ci]++]=q;else csT[ci+1]++}
+      const r2=rg(TB[q*6],TB[q*6+1],TB[q*6+3],TB[q*6+4],GT,gtw,gth);for(let cy=r2[2];cy<=r2[3];cy++)for(let cx=r2[0];cx<=r2[1];cx++){const ci=cy*gtw+cx;if(pass)lF[pf[ci]++]=q;else csF[ci+1]++}}
+    if(!pass){for(let i=0;i<gw*gh;i++){csB[i+1]+=csB[i];csT[i+1]+=csT[i]}for(let i=0;i<gtw*gth;i++)csF[i+1]+=csF[i]}else{gB=lst;if(nCT){gT=lT;gF=lF}}}
   const FRe=[],FRs=[];for(let id=0;id<FCls.length;id++){let a=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let t=FT0[id];t<FT0[id]+FTn[id];t++)for(let v=0;v<3;v++)for(let q=0;q<3;q++){const w=TPo[t*9+v*3+q];a[q]=Math.min(a[q],w);a[3+q]=Math.max(a[3+q],w)}FRe.push(id);FRs.push((a[0]+a[3])/2,(a[1]+a[4])/2,(a[2]+a[5])/2,Math.hypot(a[3]-a[0],a[4]-a[1],a[5]-a[2])/2)}
   /* where a body can stand: one floor per open cell (pits are floors the player can fall to, but monsters never walk into) */
   const so=new Int32Array(n*n+1),Fa=[],Ga=[],qu=[];
-  for(let i=0;i<n*n;i++){so[i]=Fa.length;if(g[i])continue;const z=FH[i];Fa.push(z);Ga.push(pit[i]||blk[i]?0:1);if(!pit[i]&&!blk[i])qu.push([(i%n)+.5,((i/n)|0)+.5,z])}
+  for(let i=0;i<n*n;i++){if(SLICE&&(i&65535)==0)yield;so[i]=Fa.length;if(g[i])continue;if(WIN){const x=i%n,y=(i/n)|0;if(x<WX0||x>=WX1||y<WY0||y>=WY1)continue}const z=FH[i];Fa.push(z);Ga.push(pit[i]||blk[i]?0:1);if(!pit[i]&&!blk[i])qu.push([(i%n)+.5,((i/n)|0)+.5,z])}
   so[n*n]=Fa.length;
-  const sw={BCl:Uint8Array.from(BCls),C:64,UN:1/64,SC:1,wx:n,wy:n,wz0:ZB,GS,gw,gh,BP,B0:B0a,BB,gB,csB,CT:new Float32Array(0),gT:new Int32Array(0),csT,TB:new Float32Array(0),gF:new Int32Array(0),csF,GT,gtw,gth,WBP:new Float32Array(0),WB0:new Int32Array([0]),WBB:new Float32Array(0),nB,nWB:0,
-    EYE:.7,HH:.66,STEP:.22,G:8.9,JV:3.0,VT:28,PR:.22,SPD:5,SS:1,FKS:FK,hz:0,hk:3,lim:1e9,stamp:0,stampB:new Int32Array(Math.max(1,nB)),stampT:new Int32Array(1),nx:0,ny:0,nz:1,
+  const sw={BCl:Uint8Array.from(BCls),C:64,UN:1/64,SC:1,wx:n,wy:n,wz0:ZB,GS,gw,gh,BP,B0:B0a,BB,gB,csB,CT:CTf,gT,csT,TB,gF,csF,GT,gtw,gth,WBP:new Float32Array(0),WB0:new Int32Array([0]),WBB:new Float32Array(0),nB,nWB:0,
+    EYE:.7,HH:.66,STEP:VH?.3:.22,G:8.9,JV:3.0,VT:28,PR:.22,SPD:5,SS:1,FKS:FK,hz:0,hk:3,lim:1e9,stamp:0,stampB:new Int32Array(Math.max(1,nB)),stampT:new Int32Array(Math.max(1,nCT)),nx:0,ny:0,nz:1,
     TPo:Float32Array.from(TPo),TUv:Float32Array.from(TUv),TFc:Int32Array.from(TFc),FCls:Uint8Array.from(FCls),FSh:Uint8Array.from(FSh),FNx:Float32Array.from(FNx),FT0:Int32Array.from(FT0),FTn:Int32Array.from(FTn),FFl:Uint8Array.from(FFl),
     FMat:Uint16Array.from(FMt),mats:MT.map((_,i)=>'g3d#'+i),MT,noTex:1,bfc:1,ftb:1,sky:1,
     nTri,nFace:FCls.length,PRo:[],FRe:Int32Array.from(FRe),FRs:Float32Array.from(FRs),LFo:new Int32Array(1),LFl:new Int32Array(0),LBB:new Float32Array(0),LCl:new Int16Array(0),nl:0,nClu:0,visOfs:null,visU:new Uint8Array(0),isWorld:new Uint8Array(0),NP:new Int32Array(0),NC:new Int32Array(0),PL:new Float32Array(0),nn:0,OX:0,OY:0,head:0,fstamp:new Int32Array(FCls.length),visCache:new Map(),lastClu:-1,ox:0,oy:0,
     so,f:Float32Array.from(Fa),fl:Uint8Array.from(Ga),c:Float32Array.from(Fa,z=>z+.66),n,zmin:(zlo<1e8?zlo:0)+7,zmax:zhi,reach:null,mv:null};
-  sw.g3d=1;sw.chb=chb;sw.mv=bwMoversInit(MOV,BBb);sw.trg=[];sw.rel={};sw.q3={pads:[],tele:[]};
+  sw.g3d=1;sw.chb=chb;if(WIN)sw.win={x0:WX0,y0:WY0,x1:WX1,y1:WY1};sw.mv=bwMoversInit(MOV,BBb);sw.trg=[];sw.rel={};sw.q3={pads:[],tele:[]};
   sw.rq={qu,seen:new Map(),qi:qu.length,adj:[],radj:[],body:{x:0,y:0,z:0,vz:0,gr:1},done:true,last:0,dirty:false};
   return{name:'Floor',n,C:64,S:{o:sw.so,f:sw.f,fl:sw.fl},sp:[[P.x,P.y,FH[(P.y|0)*n+(P.x|0)],P.a||0]],ts:[[],[]],flags:null,ctf:null,bomb:{s:[]},zmin:sw.zmin,zmax:sw.zmax,sw,g3d:1,info:{movers:0,spawns:1,tris:nTri,brushes:nB,cells:qu.length,size:n}}}
 
@@ -263,7 +292,7 @@ function g3dApply(){
   G3D.err=null;if(!g3dCan())return false;
   try{
     const m=(typeof BRV!='undefined'&&BRV&&typeof GR!='undefined'&&GR&&GR.br)?g3dBuildBR():g3dBuild();swBuild(m);G3D.last=m;
-    const fh=(x,y)=>{const i=(y|0)*N+(x|0);return i>=0&&i<N*N?(SW.br?cellFloor(i,x,y):FH[i]):0};
+    const fh=(x,y)=>{const i=(y|0)*N+(x|0);return i>=0&&i<N*N?(SW.br?cellFloor(i,x,y):typeof OWVH!='undefined'&&OWVH&&OWBIG?owVz(x,y):FH[i]):0};
     P.z=fh(P.x,P.y);P.vz=0;P.gr=1;P.cz=P.z;P.jz=0;P.jv=0;
     for(const e of E)if(e.z===undefined||!e.fly)e.z=fh(e.x,e.y);
     for(const c of CH)if(c.z===undefined||(SW.br&&!c.z))c.z=fh(c.x,c.y);
