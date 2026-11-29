@@ -45,6 +45,9 @@ function owMeshes(){if(OWMSH)return OWMSH;const B=(...a)=>vmBox(...a),C=(...a)=>
  /* 14 barrel */M.push([...C(0,0,0,.28,.8,[120,80,48],{ax:'y',n:10}),...C(0,.12,0,.29,.04,[70,70,76],{ax:'y',n:10}),...C(0,.64,0,.29,.04,[70,70,76],{ax:'y',n:10})]);
  /* 15 crate */M.push([...B(0,.3,0,.6,.6,.6,[150,110,70]),...B(0,.3,.305,.6,.08,.01,[110,80,50]),...B(.305,.3,0,.01,.08,.6,[110,80,50])]);
  /* 16 cave mushroom cluster (glows) */{const m=[];for(let i=0;i<4;i++){const a=i*1.6,r=i?.2:0,x=Math.cos(a)*r,z=Math.sin(a)*r,h=.2+(i%2)*.15;m.push(...C(x,0,z,.03,h,[220,220,200],{ax:'y',n:5}),...C(x,h,z,.12,.06,[120,255,180],{ax:'y',n:7,r2:.03,e:1}))}M.push(m)}
+ /* 17 a peddler's cart: a box bed on two wheels, a canvas awning */{const m=[];m.push(...B(0,.45,0,1.3,.12,.8,BRK),...B(0,.58,.38,1.3,.16,.04,BRD),...B(0,.58,-.38,1.3,.16,.04,BRD));for(const s of[-1,1])m.push(...C(s*.55,.3,-.46,.3,.05,[70,50,36],{n:10}),...C(s*.55,.3,-.48,.06,.08,[50,40,30],{n:6}));
+  for(const s of[-.6,.6])m.push(...B(s,.95,.3,.05,1,.05,BRD));m.push(...B(0,1.45,.2,1.5,.04,.7,[200,60,60]),...B(0,1.47,.2,1.5,.02,.24,[240,230,210]),...B(-.85,.4,0,.5,.05,.05,BRD));M.push(m)}
+ /* 18 telegraph pole: a tall post, a crossbar, glass insulators */M.push([...B(0,1.5,0,.13,3,.13,[110,82,56]),...B(0,2.75,0,.9,.08,.1,[96,70,48]),...C(-.35,2.79,0,.035,.08,[120,190,170],{ax:'y',n:5}),...C(.35,2.79,0,.035,.08,[120,190,170],{ax:'y',n:5}),...C(0,2.79,0,.035,.08,[120,190,170],{ax:'y',n:5})]);
  return OWMSH=M}
 /* ---------------- textures ---------------- */
 function owGeoTex(k){const C=owTexBase(),M=C.m,memo=(key,f)=>M[key]||(M[key]=f());
@@ -64,7 +67,7 @@ function owGenX(G,F){const{open,wall,tid,prop,wp,trail,r,ri_,pk_,bioAt,rgAt,at,M
  G.flats=G.flats||[];G.keep=G.keep||new Set();G.nogo=G.nogo||[];G.geo=[];G.altars=[];G.clamps=[];G.xch=[];G.xsp=[];G.lairs=[];G.churches=[];G.caves=[];G.camps=[];G.cave=new Set();
  const om=(x,y,m,o)=>prop(x,y,6000+m,o);
  const freeAt=(x,y,d)=>x>40&&y>40&&x<n-40&&y<n-40&&!G.towns.some(T=>x>T.x0-d&&x<T.x1+d&&y>T.y0-d&&y<T.y1+d)&&!G.ents.some(U=>Math.hypot(U.cx-x,U.cy-y)<d)&&!G.nogo.some(o=>Math.hypot(o[0]-x,o[1]-y)<o[2]+d*.7);
- const toRoad=(x,y,k)=>{let best=null;for(let rad=4;rad<240&&!best;rad+=3)for(let q=0;q<rad*4&&!best;q++){const a=q/(rad*4)*6.2832,X=Math.round(x+Math.cos(a)*rad),Y=Math.round(y+Math.sin(a)*rad);if(X<3||Y<3||X>=n-3||Y>=n-3)continue;const i=at(X,Y);if(ct[i]==1&&!G.g[i])best=[X,Y]}if(best)trail(x,y,best[0],best[1],k)};
+ const toRoad=(x,y,k)=>{let best=null;for(let rad=4;rad<240&&!best;rad+=3)for(let q=0;q<rad*4&&!best;q++){const a=q/(rad*4)*6.2832,X=Math.round(x+Math.cos(a)*rad),Y=Math.round(y+Math.sin(a)*rad);if(X<3||Y<3||X>=n-3||Y>=n-3)continue;const i=at(X,Y);if((ct[i]==1||ct[i]==23)&&!G.g[i])best=[X,Y]}if(best)trail(x,y,best[0],best[1],k)};
  /* ---- the six zones: six far-apart regions seed them; every region joins the nearest seed ---- */
  const RG=G.regs,seeds=[Math.floor(r()*RG.length)];
  while(seeds.length<6){let b=-1,bd=-1;RG.forEach((R_,k)=>{if(seeds.includes(k))return;const d=Math.min(...seeds.map(s=>Math.hypot(RG[s].x-R_.x,RG[s].y-R_.y)))+r()*30;if(d>bd){bd=d;b=k}});seeds.push(b)}
@@ -115,7 +118,7 @@ function owGenX(G,F){const{open,wall,tid,prop,wp,trail,r,ri_,pk_,bioAt,rgAt,at,M
  /* ---- caves: a mound of rock with a winding tunnel to a glowing chamber; monsters and a chest inside ---- */
  const NCV=ri_(5,9),CVT=tid({k:'caverock'});
  for(let t=0;t<4000&&G.caves.length<NCV;t++){const cx=ri_(60,n-60),cy=ri_(60,n-60),bio=bioAt(cx,cy);if(!['mount','snow','pine','forest','canyon','mesa','bone','flats','savanna'].includes(bio))continue;if(!freeAt(cx,cy,36))continue;
-  const Rm=ri_(9,12);let ok=1;for(let y=cy-Rm-3;y<=cy+Rm+3&&ok;y++)for(let x=cx-Rm-3;x<=cx+Rm+3;x++){const i=at(x,y);if(G.CMASK[i]||ct[i]==1&&!G.g[i])ok=0}if(!ok)continue;
+  const Rm=ri_(9,12);let ok=1;for(let y=cy-Rm-3;y<=cy+Rm+3&&ok;y++)for(let x=cx-Rm-3;x<=cx+Rm+3;x++){const i=at(x,y);if(G.CMASK[i]||(ct[i]==1||ct[i]==23)&&!G.g[i])ok=0}if(!ok)continue;
   const rk=bio=='snow'?SROCK:MESA[bio]||ROCK,rad=a=>Rm*(.78+.38*owVN(Math.cos(a)*2+cx*.1,Math.sin(a)*2+cy*.1,93));
   const ms=new Set();for(let y=cy-Rm-2;y<=cy+Rm+2;y++)for(let x=cx-Rm-2;x<=cx+Rm+2;x++){const dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy);if(d<=rad(Math.atan2(dy,dx))){wall(x,y,rk,3.3+owH(x,y,94)*1.6+(1-d/Rm)*1.4);ms.add(at(x,y));G.keep.add(at(x,y))}}
   const a0=r()*6.2832,mx=cx+Math.cos(a0)*(Rm+4),my=cy+Math.sin(a0)*(Rm+4),RF=4.2,cell=(x,y)=>{const i=at(x,y);open(x,y,13);G.blk[i]=0;if(ms.has(i)){G.CMASK[i]=1;G.RFH[i]=RF;G.cave.add(i)}};
@@ -322,5 +325,5 @@ function owRumour(T){const left=OWG.lairs.filter(L=>!OW.bossDone[L.z]);let L=lef
 {const _md=owMapDraw;owMapDraw=function(cv){_md(cv);if(!OWG||!OWG.zones)return;const c=cv.getContext('2d'),S=cv.width,k=S/OWWS,ex_=(x,y)=>OW.exp[((y/OWCS)|0)*OWNC+((x/OWCS)|0)];c.save();c.textAlign='center';c.textBaseline='middle';
  for(const Z of OWG.zones){c.font='bold 17px serif';c.fillStyle='rgba(90,30,20,.32)';c.fillText(Z.nm.toUpperCase(),Z.cx*k,Z.cy*k)}
  const ic=(x,y,ch,col,lab)=>{c.font='bold 14px sans-serif';c.lineWidth=3;c.strokeStyle='#1a1424';c.strokeText(ch,x*k,y*k);c.fillStyle=col;c.fillText(ch,x*k,y*k);if(lab){c.font='10px sans-serif';c.fillStyle='#2a1208';c.fillText(lab,x*k,y*k+12)}};
- for(const ch of OWG.churches)if(ex_(ch.x,ch.y))ic(ch.x,ch.y,'✝','#f4f0e0','Church');for(const cv2 of OWG.caves)if(ex_(cv2.x,cv2.y))ic(cv2.mx,cv2.my,'◖','#a0a0b0',cv2.nm);for(const cp of OWG.camps)if(ex_(cp.x,cp.y))ic(cp.x,cp.y,'▲','#d08040','Outlaws');
+ for(const ch of OWG.churches)if(ex_(ch.x,ch.y))ic(ch.x,ch.y,'✝','#f4f0e0','Church');for(const[ci,cv2]of OWG.caves.entries())if(ex_(cv2.x,cv2.y)||OW.ck&&OW.ck[ci])ic(cv2.mx,cv2.my,'◖','#a0a0b0',cv2.nm);for(const cp of OWG.camps)if(ex_(cp.x,cp.y))ic(cp.x,cp.y,'▲','#d08040','Outlaws');
  for(const L of OWG.lairs){if(!ex_(L.x,L.y)&&!OW.lk[L.z])continue;const dn=OW.bossDone[L.z];ic(L.x,L.y,'☠',dn?'#808080':'#ff4a3a',(dn?'(dead) ':'')+OWBK[L.k].nm)}c.restore()}}

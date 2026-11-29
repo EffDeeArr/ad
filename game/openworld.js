@@ -116,9 +116,15 @@ function owWorldGen(sd){const n=OWWS,NN=n*n,at=(x,y)=>y*n+x;
  while(inT.size<G.towns.length){let best=null,bd=1e18;for(const a of inT)for(const b of G.towns){if(inT.has(b.id))continue;const A=G.towns[a],d=Math.hypot(A.x-b.x,A.y-b.y);if(d<bd){bd=d;best=[a,b.id]}}edges.push(best);inT.add(best[1])}
  for(let k=0,ex=ri_(2,7);k<ex;k++){const a=ri_(0,G.towns.length-1),b=ri_(0,G.towns.length-1);if(a!=b&&Math.hypot(G.towns[a].x-G.towns[b].x,G.towns[a].y-G.towns[b].y)<340&&!edges.some(e=>e[0]==a&&e[1]==b||e[0]==b&&e[1]==a))edges.push([a,b])}
  const inTown=(x,y)=>G.towns.some(T=>x>=T.x0-1&&x<=T.x1+1&&y>=T.y0-1&&y<=T.y1+1);
- const trail=(x0,y0,x1,y1,k)=>{let x=x0,y=y0;for(let s=0;s<6000;s++){const cx=Math.round(x),cy=Math.round(y);const kp=(X,Y)=>G.keep&&G.keep.has(at(X,Y));for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(!inTown(cx+dx,cy+dy)&&!kp(cx+dx,cy+dy))open(cx+dx,cy+dy);if(!inTown(cx,cy)&&!kp(cx,cy))open(cx,cy,1);
-  const dx=x1-x,dy=y1-y,d=Math.hypot(dx,dy);if(d<1)break;const w=owVN(x/14,y/14,k)*2-1;x+=dx/d+(-dy/d)*w*.9;y+=dy/d+(dx/d)*w*.9;x=Math.max(3,Math.min(n-4,x));y=Math.max(3,Math.min(n-4,y))}};
- G.roads=[];for(const[a,b]of edges){const A=G.towns[a],B=G.towns[b];let best=null,bd=1e18;for(const p of A.ends)for(const q of B.ends){const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<bd){bd=d;best=[p,q]}}trail(best[0][0],best[0][1],best[1][0],best[1][1],a*31+b*7+3);G.roads.push([a,b])}
+ /* 0.9.379: a road between towns is a proper wagon road - a smooth, gently curving band of packed dirt five wide with worn edges, telegraph poles along it;
+    a trail to a place out in the wild is a narrow dirt path. Neither is cut through a church or a cave (G.keep) */
+ const trail=(x0,y0,x1,y1,k,road)=>{let x=x0,y=y0,pc=0,pd=0;const kp=(X,Y)=>G.keep&&G.keep.has(at(X,Y));for(let s_=0;s_<6000;s_++){const cx=Math.round(x),cy=Math.round(y);
+  if(road){for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const X=cx+dx,Y=cy+dy,d=Math.hypot(X+.5-x,Y+.5-y);if(d>2.9||inTown(X,Y)||kp(X,Y))continue;const i=at(X,Y),was=ct_[i];open(X,Y);if(d<1.75)ct_[i]=23;else if(was!=23&&was!=1)ct_[i]=24}}
+  else{for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(!inTown(cx+dx,cy+dy)&&!kp(cx+dx,cy+dy))open(cx+dx,cy+dy);if(!inTown(cx,cy)&&!kp(cx,cy)&&ct_[at(cx,cy)]!=23)open(cx,cy,1)}
+  const dx=x1-x,dy=y1-y,d=Math.hypot(dx,dy);if(d<1)break;const w=road?owVN(x/34,y/34,k)*2-1:owVN(x/14,y/14,k)*2-1,sx=dx/d+(-dy/d)*w*(road?.45:.9),sy=dy/d+(dx/d)*w*(road?.45:.9),sl=Math.hypot(sx,sy)||1;
+  pc++;if(road&&pc-pd>=17&&!inTown(cx,cy)&&d>8){pd=pc;const nx=-sy/sl,ny=sx/sl,px=Math.round(x+nx*3.6),py=Math.round(y+ny*3.6);if(!inTown(px,py)&&!kp(px,py)&&!G.g[at(px,py)]&&!G.blk[at(px,py)]&&ct_[at(px,py)]!=23)prop(px,py,6018,{yaw:Math.atan2(sy,sx),h:3,pr:.12})}
+  x+=road?sx/sl:dx/d+(-dy/d)*w*.9;y+=road?sy/sl:dy/d+(dx/d)*w*.9;x=Math.max(4,Math.min(n-5,x));y=Math.max(4,Math.min(n-5,y))}};
+ G.roads=[];for(const[a,b]of edges){const A=G.towns[a],B=G.towns[b];let best=null,bd=1e18;for(const p of A.ends)for(const q of B.ends){const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<bd){bd=d;best=[p,q]}}trail(best[0][0],best[0][1],best[1][0],best[1][1],a*31+b*7+3,1);G.roads.push([a,b])}
  /* the ways down: how many rolled */
  const subs=['mine','crypt','cavern','ruin'],un=Object.fromEntries(subs.map(k=>[k,shuf(OWUN[k].slice())])),NE=ri_(20,34);
  for(let t=0;t<6000&&G.ents.length<NE;t++){let cx=ri_(30,n-31),cy=ri_(30,n-31);if(!G.ents.length&&G.blight){cx=Math.max(30,Math.min(n-31,G.blight.x+ri_(-20,20)));cy=Math.max(30,Math.min(n-31,G.blight.y+ri_(-20,20)))}if(G.towns.some(T=>cx>T.x0-40&&cx<T.x1+40&&cy>T.y0-40&&cy<T.y1+40))continue;if(G.ents.some(e=>Math.hypot(e.cx-cx,e.cy-cy)<60))continue;
@@ -133,12 +139,12 @@ function owWorldGen(sd){const n=OWWS,NN=n*n,at=(x,y)=>y*n+x;
   if(sub=='mine')wp(cx,cy,36,{nb:1,yaw:Math.PI,h:1.8,pr:.1});
   if(sub=='crypt')for(const sx of[-1,1])for(let rr_=0;rr_<2;rr_++)for(let k=0;k<2;k++){const x=cx+sx*(3+k*2),y=cy-5+rr_*2;wp(x,y,owH(x,y,31)<.6?29:30,{yaw:0,h:.6,pr:.25});wp(x,y+1,31,{nb:1,yaw:0,h:.15,pr:.3})}
   if(sub=='ruin')for(const sx of[-4,4])wp(cx+sx,cy-1,20,{yaw:0,h:.7,pr:.42});
-  let best=null;for(let rad=6;rad<220&&!best;rad+=3)for(let k=0;k<rad*4&&!best;k++){const a=k/(rad*4)*6.2832,x=Math.round(cx+Math.cos(a)*rad),y=Math.round(cy-3+Math.sin(a)*rad);if(x<3||y<3||x>=n-3||y>=n-3)continue;if(ct_[at(x,y)]==1&&!g_[at(x,y)])best=[x,y]}
+  let best=null;for(let rad=6;rad<220&&!best;rad+=3)for(let k=0;k<rad*4&&!best;k++){const a=k/(rad*4)*6.2832,x=Math.round(cx+Math.cos(a)*rad),y=Math.round(cy-3+Math.sin(a)*rad);if(x<3||y<3||x>=n-3||y>=n-3)continue;if((ct_[at(x,y)]==1||ct_[at(x,y)]==23)&&!g_[at(x,y)])best=[x,y]}
   if(best)trail(cx,cy-3,best[0],best[1],77+G.ents.length);G.ents.push(U)}
  /* 0.9.377: the six zones and their lords' lairs, churches, caves and outlaw camps (owzones.js) */
  if(typeof owGenX=='function')owGenX(G,{open,wall,tid,prop,wp,trail,r,ri_,pk_,shuf,bioAt,rgAt,inTown,at,MESA,ROCK,SROCK,STONE,FENCE,lvlAt});
  /* fields: fenced paddocks with a gap to walk through */
- for(let k=0;k<900;k++){const x0=ri_(10,n-30),y0=ri_(10,n-30);if(bioAt(x0,y0)!='fields'||r()<.5)continue;const w=ri_(7,16),h=ri_(6,13);if(inTown(x0,y0)||inTown(x0+w,y0+h))continue;let ok=1;for(let y=y0;y<=y0+h&&ok;y++)for(let x=x0;x<=x0+w;x++){const i=at(x,y);if(g_[i]||ct_[i]==1||G.CMASK[i])ok=0}if(!ok)continue;
+ for(let k=0;k<900;k++){const x0=ri_(10,n-30),y0=ri_(10,n-30);if(bioAt(x0,y0)!='fields'||r()<.5)continue;const w=ri_(7,16),h=ri_(6,13);if(inTown(x0,y0)||inTown(x0+w,y0+h))continue;let ok=1;for(let y=y0;y<=y0+h&&ok;y++)for(let x=x0;x<=x0+w;x++){const i=at(x,y);if(g_[i]||ct_[i]==1||ct_[i]==23||ct_[i]==24||G.CMASK[i])ok=0}if(!ok)continue;
   const gx=x0+ri_(1,w-2),gy=y0+h;for(let x=x0;x<=x0+w;x++)for(const y of[y0,y0+h]){if(y==gy&&Math.abs(x-gx)<=1)continue;wall(x,y,FENCE,.62)}for(let y=y0+1;y<y0+h;y++)for(const x of[x0,x0+w])wall(x,y,FENCE,.62);
   for(let t=0;t<4;t++){const x=x0+ri_(1,w-1),y=y0+ri_(1,h-1);if(!G.blk[at(x,y)])prop(x,y,25,{yaw:r()*6.28})}}
  /* nothing cut off: every open cell has to be reachable from the start town */
@@ -149,7 +155,7 @@ function owWorldGen(sd){const n=OWWS,NN=n*n,at=(x,y)=>y*n+x;
  const near=(x,y)=>G.towns.some(T=>x>T.x0-14&&x<T.x1+14&&y>T.y0-14&&y<T.y1+14),nearE=(x,y)=>G.ents.some(e=>Math.abs(e.cx-x)<8&&Math.abs(e.cy-y)<8)||(G.nogo||[]).some(o=>Math.abs(o[0]-x)<o[2]&&Math.abs(o[1]-y)<o[2]);
  const DEN={canyon:.04,mesa:.035,flats:.028,bone:.03,grave:.03,forest:.045,pine:.045,fields:.018,mount:.03,snow:.035,savanna:.03,swamp:.05,blight:.045};
  for(let cy=0;cy<OWNC;cy++)for(let cx=0;cx<OWNC;cx++){const ck=cy*OWNC+cx,X0=cx*OWCS,Y0=cy*OWCS,nr=near(X0+16,Y0+16);
-  const free=(x,y)=>{const i=at(x,y);return !g_[i]&&!G.blk[i]&&ct_[i]!=1&&!G.CMASK[i]&&!(nr&&near(x,y))&&!nearE(x,y)};let openN=0;
+  const free=(x,y)=>{const i=at(x,y);return !g_[i]&&!G.blk[i]&&ct_[i]!=1&&ct_[i]!=23&&ct_[i]!=24&&!G.CMASK[i]&&!(nr&&near(x,y))&&!nearE(x,y)};let openN=0;
   for(let y=Y0;y<Y0+OWCS;y++)for(let x=X0;x<X0+OWCS;x++){if(x<3||y<3||x>=n-3||y>=n-3)continue;const i=at(x,y);if(!g_[i])openN++;if(!free(x,y))continue;const bio=bioAt(x,y),t=owH(x,y,58),v=owH(x,y,57);
    /* the edge of the woods is real trees */
    if(bio=='forest'||bio=='pine'||bio=='swamp'){let edge=0;for(const d of[-1,1,-n,n])if(g_[i+d]==WOODS||g_[i+d]==PINES||g_[i+d]==BOG)edge=1;if(edge&&v<.3){prop(x,y,bio=='pine'?(t<.8?21:27):bio=='swamp'?(t<.6?27:t<.85?20:24):(t<.6?20:t<.85?21:24),{yaw:owH(x,y,59)*6.28,x:x+.35+owH(x,y,60)*.3,y:y+.35+owH(x,y,61)*.3});continue}}
@@ -180,7 +186,7 @@ function owWorldGen(sd){const n=OWWS,NN=n*n,at=(x,y)=>y*n+x;
   for(let i=0;i<NN;i++){if(!G.CMASK[i])continue;const x=i%n,y=(i/n)|0;let lo=99;for(let p_=0;p_<2;p_++)for(let dy=-1;dy<=2;dy++)for(let dx=-1;dx<=2;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<=n&&Y<=n){if(p_)VH[Y*vk+X]=lo;else lo=Math.min(lo,VH[Y*vk+X])}}}
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x,o=y*vk+x,a=VH[o],b=VH[o+1],c=VH[o+vk],d=VH[o+vk+1];if(g_[i])WH[i]+=Math.max(a,b,c,d);else G.FH[i]+=(a+b+c+d)/4}}
  /* the picture of the world (minimap and map) */
- const WC={blight:[40,24,28],bog:[44,58,36],mesa:[150,90,66],stone:[92,88,84],ruin:[150,128,92],fence:[150,120,84],woods:[38,78,46],pines:[28,62,44],rock:[110,108,112],srock:[200,206,218],hedge:[70,110,56]},FC={1:[176,146,100],2:[216,186,132],3:[138,100,64],11:[204,176,124],13:[96,72,56],14:[110,106,100],15:[118,168,86],16:[92,138,70],17:[150,146,140],18:[236,240,246],19:[140,180,96],20:[196,180,104],21:[84,92,58],22:[70,58,56]};
+ const WC={blight:[40,24,28],bog:[44,58,36],mesa:[150,90,66],stone:[92,88,84],ruin:[150,128,92],fence:[150,120,84],woods:[38,78,46],pines:[28,62,44],rock:[110,108,112],srock:[200,206,218],hedge:[70,110,56]},FC={1:[176,146,100],2:[216,186,132],3:[138,100,64],11:[204,176,124],13:[96,72,56],14:[110,106,100],15:[118,168,86],16:[92,138,70],17:[150,146,140],18:[236,240,246],19:[140,180,96],20:[196,180,104],21:[84,92,58],22:[70,58,56],23:[168,138,96],24:[138,132,86]};
  const wcol=G.td.map(d=>WC[d.k]||[124,96,70]),img=new Uint8ClampedArray(NN*4);
  for(let i=0;i<NN;i++){let c;if(g_[i]){c=wcol[g_[i]-1];if(G.td[g_[i]-1].k=='mesa'||G.td[g_[i]-1].k=='rock'){const h=WH[i];c=[c[0]+h*6,c[1]+h*4,c[2]+h*3]}}else if(G.CMASK[i])c=[122,90,58];else{c=FC[ct_[i]]||[200,170,120];const x=i%n,y=(i/n)|0,o=y*(n+1)+x,V=G.VH,h=G.FH[i],sl=(V[o]+V[o+n+1]-V[o+1]-V[o+n+2])*1.6+(V[o]+V[o+1]-V[o+n+1]-V[o+n+2])*.8,k=1+h*.05+sl;c=[c[0]*k,c[1]*k,c[2]*k]}const o=i*4;img[o]=c[0];img[o+1]=c[1];img[o+2]=c[2];img[o+3]=255}
  G.img=img;return G}
@@ -389,7 +395,10 @@ function owWildTex(hh){const G=OWG;if(!G)return;const C=owTexBase(),F=C.F,A=C.A,
  const roof=memo('roof',()=>mkT(g=>{g.fillStyle='#5a4a42';g.fillRect(0,0,64,64);for(let y=0;y<64;y+=8)for(let x=((y/8)&1)*5;x<64;x+=10){g.fillStyle=`rgb(${88+(x*7+y)%20},${70+(x*3+y)%16},${58+(x+y)%14})`;g.fillRect(x,y,9,7.4)}}));
  const ceil=memo('ceil',()=>mkT(g=>{wBoards(g,0,64,0,64,[128,92,60],23,8);g.fillStyle='#4a3424';g.fillRect(0,26,64,10);g.fillStyle='#5e4430';g.fillRect(0,27,64,3)}));
  RT=memo('riser',()=>mkT(g=>wPlanks(g,0,64,[150,108,70],7,{clean:1})));
- CT=[null,F.road,F.sand,F.boards,F.saloon,F.hotel,F.bank,F.jail,F.store,F.barn,F.vault,F.sand2,F.grave,F.cave,sfl,A.grass,A.leaf,A.ballast,snow,meadow,dgrass,mud,ash];FT=F.sand;RTS={0:F.grave};for(let h=20;h<=400;h+=20)RTS[h]=hrise;
+ const wroad=memo('wroad',()=>mkT(g=>{g.fillStyle='#b49668';g.fillRect(0,0,64,64);const r=wRng(71);for(let i=0;i<70;i++){const c=150+r()*40|0;g.fillStyle=`rgb(${c},${c-24|0},${c-58|0})`;g.fillRect(r()*64,r()*64,2+r()*5,1+r()*2)}
+  for(let i=0;i<34;i++){const c=120+r()*60|0;g.fillStyle=`rgb(${c},${c-6},${c-14})`;g.beginPath();g.ellipse(r()*64,r()*64,1+r()*1.6,.8+r(),r()*3,0,7);g.fill()}g.fillStyle='rgba(90,66,40,.25)';for(let i=0;i<6;i++){const x=r()*64,y=r()*64;g.fillRect(x,y,10+r()*14,1.4)}}));
+ const verge=memo('verge',()=>mkT(g=>{g.fillStyle='#8e8a56';g.fillRect(0,0,64,64);const r=wRng(73);for(let i=0;i<90;i++){g.fillStyle=r()<.5?'#a49264':'#7c8a48';g.fillRect(r()*64,r()*64,2+r()*4,1+r()*2)}for(let i=0;i<120;i++){g.fillStyle=r()<.5?'#6e8a42':'#5e7a3a';g.fillRect(r()*64,r()*64,1,2+r()*3)}}));
+ CT=[null,F.road,F.sand,F.boards,F.saloon,F.hotel,F.bank,F.jail,F.store,F.barn,F.vault,F.sand2,F.grave,F.cave,sfl,A.grass,A.leaf,A.ballast,snow,meadow,dgrass,mud,ash,wroad,verge];FT=F.sand;RTS={0:F.grave};for(let h=20;h<=400;h+=20)RTS[h]=hrise;
  CEIL=[ceil,ceil];RAILV={vault:ceil,rock:top,portal:roof}}
 function owLights(){const az=-1.1,el=1.18,D=900;LT.push({x:P.x+Math.cos(az)*D*Math.cos(el),y:P.y+Math.sin(az)*D*Math.cos(el),z:D*Math.sin(el),r:30000,c:[1,.92,.78],k:.7,dx:0,dy:0,fk:0,ph:0,sun:1});
  const w=SW&&SW.win;if(OWG&&w){for(const[x,y]of OWG.lamps)if(x>=w.x0&&y>=w.y0&&x<w.x1&&y<w.y1)LT.push({x,y,z:1.6+owVz(x,y),r:5,c:[1,.7,.38],k:1.1,dx:0,dy:0,fk:.08,ph:x*3+y});for(const[x,y]of OWG.blamps||[])if(x>=w.x0&&y>=w.y0&&x<w.x1&&y<w.y1)LT.push({x,y,z:.6+owVz(x,y),r:6,c:[1,.3,.12],k:1.4,dx:0,dy:0,fk:.2,ph:x*5+y})}}
@@ -583,13 +592,13 @@ function owReset(){try{ledSave('left')}catch(er){}ALLY=null;ALLYMSG=null;DBGT=''
 function owNewState(sd){return{v:3,inv:owInvNew(),stash:{w:[],arm:[]},house:null,homeHouse:0,shop:{},seed:sd,home:0,q:[],qn:0,dead:{},chOpen:{},us:{},udone:{},vis:[0],exp:new Uint8Array(OWNC*OWNC),done:0,days:0,wpos:null}}
 /* making the world takes a moment: a card while it happens */
 function owLoading(t,then){state='pick';ov.style.display='flex';ov.innerHTML=`<h1 class="pkh">${t}</h1><p class="pkp">Raising mesas, laying roads, building towns...</p>`;setTimeout(()=>{try{then()}catch(er){console.error(er);ov.innerHTML='<h1 class="pkh">Something went wrong</h1><p class="pkp">'+esc_(er&&er.message||er)+'</p>'}},60)}
-function owStart(){if(gpuBad()){gpuBlock();return}const fresh=()=>{owReset();const sd=(Math.random()*2e9)|0;OW=owNewState(sd);Wp=OW.inv.w[0];P.ammo=MG();P.money=40;
- owLoading('Making the territory',()=>{owWorldGen(OW.seed);ov.style.display='none';ov.innerHTML='';owEnterWorld(owStartAt());OWA.ban={t:6,nm:OWG.towns[0].nm,sub:'Fists only. Jobs, shops and chests give gear.  M map  I inventory  B eat'};OWA.town=0;state='play';try{lockPtr()}catch(e){}})};
- if(owHasSave())choose('Open World','One huge territory of badlands, forests, fields, mountains, towns and places underground, made new for every world. Continue the one you have, or start a new world (the old one is lost).',[{n:'Continue',d:owSaveInfo()},{n:'New world',d:'A new territory. You start with your fists and $40.'}],k=>{if(k===0)owContinue();else fresh()});else fresh()}
-function owSaveInfo(){try{const s=JSON.parse(localStorage.getItem(OWSAVE));return 'Wake up at the inn. $'+(s.P.money|0)+', '+(s.OW.done|0)+' jobs done, '+((s.Wp&&s.Wp.name)||'')+'.'}catch(e){return 'Carry on where you slept last.'}}
+function owStart(){if(gpuBad()){gpuBlock();return}const fresh=()=>{owReset();const sd=(Math.random()*2e9)|0;OW=owNewState(sd);Wp=OW.inv.w[0];P.ammo=MG();P.money=40;P.mhp=200;P.hp=200;
+ owLoading('Making the territory',()=>{owWorldGen(OW.seed);ov.style.display='none';ov.innerHTML='';owEnterWorld(owStartAt());OWA.ban={t:6,nm:OWG.towns[0].nm,sub:'One life, 200 health. Esc to save.  M map  I inventory  B eat'};OWA.town=0;state='play';try{lockPtr()}catch(e){}})};
+ if(owHasSave())choose('Open World','One huge territory of badlands, forests, fields, mountains, towns and places underground, made new for every world. Continue the one you have, or start a new world (the old one is lost).',[{n:'Continue',d:owSaveInfo()},{n:'New world',d:'A new territory: fists, $40, 200 health. One life - die and the world is gone.'}],k=>{if(k===0)owContinue();else fresh()});else fresh()}
+function owSaveInfo(){try{const s=JSON.parse(localStorage.getItem(OWSAVE));return 'Carry on where you saved. '+(s.P.hp|0)+' health, $'+(s.P.money|0)+', '+(s.OW.done|0)+' jobs done, '+((s.Wp&&s.Wp.name)||'')+'.'}catch(e){return 'Carry on where you slept last.'}}
 function owContinue(){let s=null;try{s=JSON.parse(localStorage.getItem(OWSAVE))}catch(e){}if(!s||!s.OW){owStart();return}owReset();OW=Object.assign(owNewState(s.OW.seed),s.OW);OW.exp=Uint8Array.from(String(s.OW.exp||'').padEnd(OWNC*OWNC,'0').split('').map(Number));OW.ko=0;
- Object.assign(P,s.P);P.hp=P.mhp;if(!OW.inv||!OW.inv.w){OW.inv=owInvNew();if(s.Wp&&!s.Wp.fist)OW.inv.w.push(s.Wp)}OW.inv.cur=Math.min(OW.inv.cur|0,OW.inv.w.length-1);Wp=OW.inv.w[OW.inv.cur];W2=null;kills=s.kills|0;if(Wp&&!Wp.m){P.ammo=MG();P.reload=0}if(W2)W2.am=-1;
- owLoading('Back to the territory',()=>{if(!OWG||OWG.sd!==(OW.seed|0))owWorldGen(OW.seed);owHouseApply();ov.style.display='none';ov.innerHTML='';owEnterWorld(owStartAt());state='play';try{lockPtr()}catch(e){}})}
+ Object.assign(P,s.P);P.mhp=Math.max(P.mhp|0,200);if(!(P.hp>0))P.hp=P.mhp;if(!OW.inv||!OW.inv.w){OW.inv=owInvNew();if(s.Wp&&!s.Wp.fist)OW.inv.w.push(s.Wp)}OW.inv.cur=Math.min(OW.inv.cur|0,OW.inv.w.length-1);Wp=OW.inv.w[OW.inv.cur];W2=null;kills=s.kills|0;if(Wp&&!Wp.m){P.ammo=MG();P.reload=0}if(W2)W2.am=-1;
+ owLoading('Back to the territory',()=>{if(!OWG||OWG.sd!==(OW.seed|0))owWorldGen(OW.seed);owHouseApply();ov.style.display='none';ov.innerHTML='';owEnterWorld(OW.spos&&OW.spos.x?OW.spos:owStartAt());state='play';try{lockPtr()}catch(e){}})}
 function owStartAtT(T){const b=T.b.find(b=>b.k=='hotel')||T.b[0],d=b.doors[0];return{x:d[0]+b.out[0]*3.5,y:d[1]+b.out[1]*3.5,a:Math.atan2(-b.out[1],-b.out[0])}}
 
 /* ---------------- 0.9.375: inventory, weapons, armor, loot, shops, a house of your own ----------------
