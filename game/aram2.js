@@ -8,7 +8,7 @@
 RAMA.push(
  {k:'tiny',t:0,n:'Tiny',d:'You\'re small: you see from lower down and a third of monster bullets fly over your head, but you have 15% less max health.'},
  {k:'domino',t:0,n:'Domino',d:'Monsters you hit are knocked into the ones behind them, hurting them too.'},
- {k:'ceiling',t:0,n:'Ceiling Hunter',d:'Shooting the ceiling brings a chunk of it down on whatever is below.'},
+ {k:'ceiling',t:0,n:'Ceiling Hunter',d:'Aim above a monster and shoot the ceiling: a chunk of it comes down on the monster.'},
  {k:'puppet',t:1,n:'Puppeteer',d:'A melee hit turns a monster to your side for 5 seconds: it fights the others and you can\'t hurt it.'},
  {k:'decoy',t:1,n:'Mirror Decoy',d:'Press crouch to send a decoy of you running the other way. Monsters chase it for 4 seconds. Every 8 seconds.'},
  {k:'giant',t:1,n:'Giant',d:'You\'re huge: 60% more max health and you shove monsters aside, hurting them. But you can\'t crouch and you\'re easier to hit.'},
@@ -82,7 +82,7 @@ function ramStep2(dt){if(!ramOn()||!RAM)return;if(state!='play')return;if(!RAM.d
  if(RAM.inited2!==fl){RAM.inited2=fl;ramInit2()}
  ramCloneStep(dt);RAM.dec=ramDecStep(RAM.dec,dt);RAMRD=ramDecStep(RAMRD,dt);
  /* Ceiling Hunter: the chunks land */
- if(RAM.deb.length){const keep=[];for(const q of RAM.deb){if(T<q.t){keep.push(q);continue}try{boom(q.x,q.y,.55,0)}catch(e){}for(const e of E)if(ramFoe(e)&&Math.hypot(e.x-q.x,e.y-q.y)<1.4){ramDeal(e,45+fl*5);if(ramAuth()&&!e.boss)e.stg=1}snd(80,.3,'sawtooth',.1,-30)}RAM.deb=keep}
+ if(RAM.deb.length){const keep=[];for(const q of RAM.deb){if(T<q.t){keep.push(q);continue}if(q.e&&!q.e.dead&&Math.hypot(q.e.x-q.x,q.e.y-q.y)<2){q.x=q.e.x;q.y=q.e.y}try{boom(q.x,q.y,.55,0)}catch(e){}for(const e of E)if(ramFoe(e)&&Math.hypot(e.x-q.x,e.y-q.y)<1.4){ramDeal(e,45+fl*5);if(ramAuth()&&!e.boss)e.stg=1}snd(80,.3,'sawtooth',.1,-30)}RAM.deb=keep}
  /* Giant: shove */
  if(ramHas('giant')&&(RAM.gvT=(RAM.gvT||0)-dt)<=0){RAM.gvT=.4;for(const e of E)if(ramFoe(e)&&Math.hypot(e.x-P.x,e.y-P.y)<.95*SCF){ramDeal(e,8+fl);if(ramAuth()&&!e.boss){const dx=e.x-P.x,dy=e.y-P.y,m=Math.hypot(dx,dy)||1;try{push(e,dx/m,dy/m,1.2)}catch(er){}}}}
  /* Tiny / Giant: eye height */
@@ -156,7 +156,11 @@ addEventListener('load',()=>{
  {const _rh=ramHurt;ramHurt=function(d){if(RAM&&RAM.pos&&d>0&&!RAM.selfHurt){const ab=Math.min(RAM.pos.hp,d);RAM.pos.hp-=ab;P.hp+=ab;RAM.lastHp=P.hp;d-=ab;if(RAM.pos.hp<=0){ramSay('The body you possessed is destroyed');RAM.pos=null;snd(120,.4,'sawtooth',.08,-60)}if(d<=0)return}return _rh(d)}}
  {const _d=die;die=function(...a){try{if(ramOn()&&RAM&&RAM.pos&&P.hp<=0){const need=1-P.hp;if(RAM.pos.hp>=need){RAM.pos.hp-=need;P.hp=1;RAM.lastHp=1;P.inv=Math.max(P.inv||0,.5);if(RAM.pos.hp<=0)RAM.pos=null;return}}}catch(er){}return _d(...a)}}
  {const _f=fire;fire=function(...a){const am0=P.ammo,cd0=P.cd;const r=_f(...a);try{if(ramOn()&&RAM&&Wp&&!Wp.m&&(P.ammo<am0||P.cd>cd0)){ramGhostShot();
-   if(ramHas('ceiling')&&SW&&(P.pt||0)>.06&&T>=(RAM.ceT||0)){const eye=(P.z||0)+(SW.EYE||.6),top=(typeof WHT=='number'?WHT:1.2),dc=(top-eye)/P.pt;if(dc>0){const rr=ramRay(P.x,P.y,P.a,30);if(dc<rr.d){RAM.ceT=T+.35;const x=P.x+Math.cos(P.a)*dc,y=P.y+Math.sin(P.a)*dc;RAM.deb.push({x,y,t:T+.45});for(let i=0;i<5;i++)try{ptcPush({x:x+(Math.random()-.5)*.6,y:y+(Math.random()-.5)*.6,z:top-.1,vx:0,vy:0,vz:-1,life:.6,l0:.6,t:S.dust,s:.25,g:9})}catch(er){}}}}}}catch(er){console.error(er)}return r}}
+   /* 0.9.401: the ceilings are low (a shot aimed up meets them half a step in front of you), so the chunk comes down over the monster you're aiming
+      above (the nearest one within a narrow cone you can see), or over the spot you're looking at if there's none */
+   if(ramHas('ceiling')&&(P.pt||0)>.08&&T>=(RAM.ceT||0)){let tg=null,bd=14;for(const e of E){if(!ramFoe(e)||e.chm>T)continue;const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);if(d>bd||d<.3)continue;let da=Math.atan2(dy,dx)-P.a;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)>.3)continue;if(ramRay(P.x,P.y,Math.atan2(dy,dx),d).d<d-.35)continue;bd=d;tg=e}
+    let x,y;if(tg){x=tg.x;y=tg.y}else{const rr=ramRay(P.x,P.y,P.a,8);const d=Math.max(.6,Math.min(6,rr.d-.3));x=P.x+Math.cos(P.a)*d;y=P.y+Math.sin(P.a)*d}
+    RAM.ceT=T+.35;const top=typeof WHT=='number'?WHT:1;RAM.deb.push({x,y,t:T+.35,e:tg});snd(140,.2,'square',.05,-60);for(let i=0;i<6;i++)try{ptcPush({x:x+(Math.random()-.5)*.6,y:y+(Math.random()-.5)*.6,z:top-.05,vx:0,vy:0,vz:-1.5,life:.5,l0:.5,t:i<2?S.rock:S.dust,s:i<2?.18:.25,g:12})}catch(er){}}}}catch(er){console.error(er)}return r}}
  /* copycats: rings and second winds (host) */
  {const _u=update;update=function(dt){_u(dt);try{if(ramOn()&&RAM&&ramAuth()&&ramMut('m_copy')&&state=='play'&&(RAM.cp=='ring'||RAM.cp=='mend'))for(const e of E){if(!ramFoe(e))continue;if(e.amH===undefined)e.amH=e.hp;const drop=e.amH-e.hp;e.amH=e.hp;
     if(RAM.cp=='ring'&&drop>(e.mhp||100)*.12&&T-(e.amRT||-9)>3){e.amRT=T;for(let i=0;i<6;i++){const a=i/6*6.283,v=5.5;B.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,dmg:(e.dmg||10)*.4,life:1.5,src:e,z:SW?(e.z||0)+SW.HH*.55:undefined})}}
@@ -164,4 +168,19 @@ addEventListener('load',()=>{
  /* mimic chests */
  {const _c=chest;chest=function(){try{if(ramOn()&&RAM&&ramMut('m_mimic')&&state=='play'&&!SHOPF){const c=CH.find(c=>Math.hypot(c.x-P.x,c.y-P.y)<1.2);if(c&&!c.cur&&!c.sec&&ramMimP(c)&&!(typeof OW!='undefined'&&OW)){CH=CH.filter(x=>x!==c);blk[(c.y|0)*N+(c.x|0)]=0;try{if(SW&&SW.g3d)g3dFreeCell((c.y|0)*N+(c.x|0))}catch(er){}if(ramAuth())ramMimic(c.x,c.y);else ramNet({k:'mim',x:+c.x.toFixed(2),y:+c.y.toFixed(2)});ramSay('It was a mimic!');return}}}catch(er){console.error(er)}return _c()}}
  {const _om=onMsg;onMsg=function(o){if(o&&o.t=='amx'){try{ramMsg(o)}catch(er){console.error(er)}return}return _om(o)}}
+});
+/* ---------- 0.9.402: an ARAM page in the Tab menu ---------- */
+let RAMINFO=0;
+function ramInfoHtml(){const R_=RAM,esc_=t=>String(t).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+ const aug=R_.a.map(k=>{const d=RAMA.find(q=>q.k==k);if(!d)return'';const sf=ramSuf(k)||'';return `<p style="border-left:5px solid ${RAMTC[d.t]};padding-left:1.2vmin"><b>${esc_(d.n)}</b> <small style="color:${RAMTI[d.t]}">${RAMTN[d.t]}</small>${sf?` <i class="stkt">${esc_(sf.trim())}</i>`:''}<br>${esc_(d.d)}</p>`}).join('')||'<p>No augments yet.</p>';
+ const mut=R_.m.map(k=>{const d=RAMM.find(q=>q.k==k);if(!d)return'';const sf=ramSuf(k)||'';return `<p style="border-left:5px solid #c4473a;padding-left:1.2vmin"><b>${esc_(d.n)}</b> <small style="color:#9a2a2a">${RAMTN[d.t]}</small>${sf?` <i class="stkt">${esc_(sf.trim())}</i>`:''}<br>${esc_(d.d)}</p>`}).join('')||'<p>None yet.</p>';
+ let nf=fl+1;while(nf%3!=1)nf++;const nt=ramTier(nf);
+ return `<h1>ARAM</h1><div class="mn"><div><h2>Your augments</h2>${aug}</div><div><h2>Monster mutations</h2>${mut}</div><div style="grid-column:1/-1"><p>Next pick: floor ${nf} (<b style="color:${RAMTI[nt]}">${RAMTN[nt]}</b>). Rerolls left: ${R_.rr}.</p></div></div><div style="display:flex;gap:2vmin;justify-content:center"><button id="ramback">Back</button><button class="go" id="rs">Resume (Tab)</button></div>`}
+function ramInfo(){if(!RAM)return;RAMINFO=1;document.exitPointerLock?.();ov.style.display='flex';ov.innerHTML=ramInfoHtml();const m=ov.querySelector('.mn');if(m&&RAM.a.length+RAM.m.length>8)m.classList.add('big');
+ document.getElementById('rs').onclick=toggleInfo;document.getElementById('ramback').onclick=()=>{RAMINFO=0;if(DM)showScore();else showInfo()}}
+function ramInfoBtn(){if(!ramOn()||!RAM)return;const rs=document.getElementById('rs');if(!rs||document.getElementById('rambtn'))return;const b=document.createElement('button');b.id='rambtn';b.textContent='ARAM';b.title='Your augments and the monsters\' mutations';b.style.cssText='animation:rmglow 2.2s ease-in-out infinite;margin:0';try{rmHotCss()}catch(e){}b.onclick=ramInfo;const row=document.createElement('div');row.style.cssText='display:flex;gap:2vmin;justify-content:center;align-items:center';rs.replaceWith(row);rs.style.margin='0';row.appendChild(b);row.appendChild(rs)}
+addEventListener('load',()=>{
+ {const _t=toggleInfo;toggleInfo=function(...a){RAMINFO=0;return _t(...a)}}
+ {const _s=showInfo;showInfo=function(...a){if(RAMINFO&&!DM&&ramOn()&&RAM){state='info';return ramInfo()}const r=_s(...a);try{ramInfoBtn()}catch(er){}return r}}
+ {const _s=showScore;showScore=function(...a){if(RAMINFO&&ramOn()&&RAM){DMINFO=1;return ramInfo()}const r=_s(...a);try{ramInfoBtn()}catch(er){}return r}}
 });

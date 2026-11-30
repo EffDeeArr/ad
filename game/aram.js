@@ -177,7 +177,7 @@ function ramHudDraw(){if(!ramOn()||!RAM||state!='play'&&state!='pick')return;con
  c.restore()}
 /* ---- hooks ---- */
 addEventListener('load',()=>{
- if(typeof RMODS!='undefined'&&!RMODS.some(d=>d.k=='aram'))RMODS.push({k:'aram',n:'ARAM',g:'Pick a rule-bending augment on floor 1 and every 3rd floor after (Silver, Gold or Prismatic, 2 rerolls).',c:'Each time, the monsters gain a mutation of the same tier.'});
+ if(typeof RMODS!='undefined'&&!RMODS.some(d=>d.k=='aram'))RMODS.unshift({hot:1,s:'Rule-bending augments every 3 floors. The monsters mutate too.',k:'aram',n:'ARAM',g:'Pick a rule-bending augment on floor 1 and every 3rd floor after (Silver, Gold or Prismatic, 2 rerolls).',c:'Each time, the monsters gain a mutation of the same tier.'});
  {const _n=newRun;newRun=function(...a){RAM=null;const r=_n(...a);if(ramOn())ramReset();return r}}
  {const _sf=startFloor;startFloor=function(...a){const r=_sf(...a);try{if(ramOn())ramFloor();else RAM=null}catch(er){console.error(er)}return r}}
  {const _u=update;update=function(dt){_u(dt);try{if(ramOn())ramStep(dt)}catch(er){console.error(er)}}}

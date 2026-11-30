@@ -129,6 +129,18 @@ function vxList(L){if(!VX||!VXDB.length)return;for(const b of VXDB){const k=b.li
 /* ---- what bites how much ---- */
 function vxShot(a,wd,melee,hz){if(!VX||!SW)return;const c=Math.cos(a),s=Math.sin(a),d=wd+.04,x=P.x+c*d,y=P.y+s*d,z=hz!==undefined?hz:EZ,w=typeof Wp!='undefined'&&Wp?Wp:null,dm=w?(w.dmg||10)*(P.dm||1):10;
  /* the point just inside the surface that was hit */let X=x,Y=y,Z=z;for(let k=0;k<4&&!vxD(Math.floor(X*4),Math.floor(Y*4),Math.floor(Z/VX.VZ));k++){X+=c*.06;Y+=s*.06}
- const r=melee?Math.min(.62,.22+dm*.004):Math.min(.5,.12+dm*.0035);vxCarve(X,Y,Z,r,melee?2:dm>45?1.6:1)}
-function vxBlast(x,y,r,z){if(!VX||!SW)return;const zz=z===undefined?.55:z;vxCarve(x,y,Math.max(.2,zz),Math.min(1.7,.35+r*.85),3)}
+ /* 0.9.402: weak, fast guns (the Needler: about 5 damage, 20 shots a second) used to bite a full-size hole with every shot and tore walls down
+    far faster than anything else. A shot under 14 damage now saves its damage up instead, and the wall is bitten once enough has built up, so how
+    fast a gun chews through a wall follows the damage it deals, not how many bullets it fires */
+ let de=dm;if(!melee&&dm<14&&!window.VXNOCR){VXCR+=dm;if(VXCR<14)return;de=VXCR;VXCR=0}
+ const r=melee?Math.min(.62,.22+de*.004):Math.min(.5,.12+de*.0035);vxCarve(X,Y,Z,r,melee?2:de>45?1.6:1)}
+let VXCR=0,VXSPL=0,VXSC=0;
+function vxBlast(x,y,r,z){if(!VX||!SW)return;const zz=z===undefined?.55:z;/* 0.9.402: the little bursts of a gun's Explosive effect or Splash Rounds come with every bullet, so a fast gun (an Explosive Needler: 20 a second)
+    blew a metre-wide crater 20 times a second. Those bursts now bite like the bullet itself, by the damage it deals (saved up for weak, fast guns) */
+ if(VXSPL>0&&!window.VXNOCR){VXSC+=VXSPL;if(VXSC<14)return;const de=VXSC;VXSC=0;vxCarve(x,y,Math.max(.2,zz),Math.min(.6,.12+de*.007),1.5);return}
+vxCarve(x,y,Math.max(.2,zz),Math.min(1.7,.35+r*.85),3)}
 addEventListener('load',()=>{{const _u=update;update=function(dt){_u(dt);try{if(VX&&SW)vxStep(dt)}catch(er){console.error(er)}}}});
+/* a gun's splash: its bite follows the shot's damage */
+addEventListener('load',()=>{
+ {const _e=envSplash;envSplash=function(a,wd,w,base,sl){const sv=VXSPL;VXSPL=base>0?base:0;try{return _e(a,wd,w,base,sl)}finally{VXSPL=sv}}}
+ {const _h=hit;hit=function(e,a,w){const sv=VXSPL;VXSPL=w&&!w.m&&a>0?a:sv;try{return _h(e,a,w)}finally{VXSPL=sv}}}});
