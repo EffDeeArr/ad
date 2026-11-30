@@ -336,7 +336,7 @@ if(hi0-lo0>.003||hi1-lo1>.003){const hiC=(a0+a1)>(b0+b1)?ci:nc,sh=d==0?.9:.75;qu
 /* lintels over doors and windows */
 for(const[A,B,pp0,pp1,sd]of[[ci,nc,p0,p1,d==0?.9:.75],[nc,ci,p0,p1,d==0?.9:.75]]){const ka=SK[A],kb=SK[B];if((ka==2||ka==3)&&!(kb>=2&&kb<=4)&&SL1[A]&&SL2[A]>SL1[A]){quad(wallTex(A),[[pp0[0],pp0[1],SL1[A]],[pp1[0],pp1[1],SL1[A]],[pp1[0],pp1[1],SL2[A]],[pp0[0],pp0[1],SL2[A]]],[[0,1-SL1[A]],[1,1-SL1[A]],[1,1-SL2[A]],[0,1-SL2[A]]],sd,26)}}}}
 const out=[];for(const b of bk.values()){const arr=new Float32Array(b.v);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW);out.push({tex:b.tex,n:arr.length/7,buf,cw:0})}return out}
-function worldBatches(){const br=typeof BRV!='undefined'&&BRV,k=br?'br'+BRVER:sig();if(!WK||WK.k!=k||WK.gr!==GR||WK.fl!==FT||WK.tx!==TX||WK.tsz!=TSZ){if(WB)for(const b of WB)gl.deleteBuffer(b.buf);WB=br?buildWorldBR():buildWorld();WK={k,gr:GR,fl:FT,tx:TX,tsz:TSZ}}return WB}
+function worldBatches(){const br=typeof BRV!='undefined'&&BRV,k=br?'br'+BRVER:sig();if(!WK||WK.k!=k||WK.gr!==GR||WK.fl!==FT||WK.tx!==TX||WK.tsz!=TSZ){if(WB)for(const b of WB){vaoDel(b.buf);gl.deleteBuffer(b.buf)};WB=br?buildWorldBR():buildWorld();WK={k,gr:GR,fl:FT,tx:TX,tsz:TSZ}}return WB}
 
 /* ---------- 3D-world levels (the space station, imported maps): the triangles are uploaded once and the graphics card does the rest ---------- */
 let BS=null;
@@ -361,13 +361,18 @@ for(const f of ids){const fl=S.FFl[f],cls=S.FCls[f];if(cls==6&&!(fl&4)){const tx
 const out={op:[],wa:[],mv:[],S};for(const[tx,v]of by)out.op.push(mkB(v,tx));for(const[tx,v]of water)out.wa.push(mkB(v,tx));
 if(S.mv)for(const M of S.mv){const by2=new Map();for(const f of M.faces){const tx=texFor(f);let e=by2.get(tx);if(!e)by2.set(tx,e=[]);emit(e,f)}const bs=[];for(const[tx,v]of by2)bs.push(mkB(v,tx));out.mv.push({M,bs})}
 return out}
-window.__vxBuf=arr=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW);return b};window.__vxDel=b=>{try{gl.deleteBuffer(b)}catch(e){}};
-function bspDrop(){if(!BS)return;for(const b of BS.op.concat(BS.wa))gl.deleteBuffer(b.buf);for(const m of BS.mv)for(const b of m.bs)gl.deleteBuffer(b.buf);BS=null}
+/* 0.9.388: each batch of level geometry keeps its vertex layout in its own vertex array object, made once: drawing a batch is then one bind instead of
+   a dozen calls setting up the layout again every frame (a few thousand fewer graphics calls a frame) */
+const VAOM=new WeakMap();
+function vaoFor(buf,pr,set){let v=VAOM.get(buf);if(v&&v.pr===pr){gl.bindVertexArray(v.vao);return}if(v)gl.deleteVertexArray(v.vao);const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);set();VAOM.set(buf,{vao,pr})}
+function vaoDel(buf){const v=VAOM.get(buf);if(v){try{gl.deleteVertexArray(v.vao)}catch(e){}VAOM.delete(buf)}}
+window.__vxBuf=arr=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW);return b};window.__vxDel=b=>{try{vaoDel(b);gl.deleteBuffer(b)}catch(e){}};
+function bspDrop(){if(!BS)return;for(const b of BS.op.concat(BS.wa)){vaoDel(b.buf);gl.deleteBuffer(b.buf)}for(const m of BS.mv)for(const b of m.bs){vaoDel(b.buf);gl.deleteBuffer(b.buf)}BS=null}
 function bspDraw(dX,dY,plX,plY,ps){const S=SW;if(!BS||BS.S!==S){bspDrop();BS=bspBuild(S)}
 const pr=P_.bsp;setCam(pr,dX,dY,ps);gl.uniform1f(pr.u.uFK,FKU);gl.uniform1f(pr.u.uWash,animeOn()&&!(typeof SHOPF!='undefined'&&SHOPF)?1:0);gl.uniform1i(pr.u.uTex,0);gl.uniform1f(pr.u.uAl,1);gl.uniform3f(pr.u.uEye,P.x,P.y,EZ);
 const fc=!!S.FCP;gl.uniform1f(pr.u.uCuOn,S.bfc?1:0);gl.uniform2f(pr.u.uCu,fc?(S.FSg||1):1,fc?-.02:1e-6);
 gl.uniform1f(pr.u.uMOn,0);gl.activeTexture(gl.TEXTURE0);
-const dr=bs=>{for(const b of bs){{const bt=animeOn()&&!b.tex.__ap&&(b.tex.length==65536||b.tex.length==4096||b.tex.length==16384)?ANIME.cel(b.tex):b.tex,tz=bt.length==65536?256:bt.length==4096?64:128;gl.bindTexture(gl.TEXTURE_2D,texOf(bt,tz,tz))}gl.bindBuffer(gl.ARRAY_BUFFER,b.buf);bindAttr(pr,'aPos',3,12,0);bindAttr(pr,'aUV',2,12,3);bindAttr(pr,'aF',3,12,5);bindAttr(pr,'aN',4,12,8);gl.drawArrays(gl.TRIANGLES,0,b.n)}};
+const dr=bs=>{let lb=null;const v0=gl.__fake?null:gl.getParameter(gl.VERTEX_ARRAY_BINDING);for(const b of bs){{const bt=animeOn()&&!b.tex.__ap&&(b.tex.length==65536||b.tex.length==4096||b.tex.length==16384)?ANIME.cel(b.tex):b.tex,tz=bt.length==65536?256:bt.length==4096?64:128;gl.bindTexture(gl.TEXTURE_2D,texOf(bt,tz,tz))}const lay=()=>{bindAttr(pr,'aPos',3,12,0);bindAttr(pr,'aUV',2,12,3);bindAttr(pr,'aF',3,12,5);bindAttr(pr,'aN',4,12,8)};if(gl.__fake){gl.bindBuffer(gl.ARRAY_BUFFER,b.buf);lay()}else vaoFor(b.buf,pr,lay);gl.drawArrays(gl.TRIANGLES,0,b.n);lb=b}if(!gl.__fake&&lb){/* leave the shared layout as it was before (the last batch's), for anything drawn after */gl.bindVertexArray(v0);gl.bindBuffer(gl.ARRAY_BUFFER,lb.buf);bindAttr(pr,'aPos',3,12,0);bindAttr(pr,'aUV',2,12,3);bindAttr(pr,'aF',3,12,5);bindAttr(pr,'aN',4,12,8)}};
 dr(BS.op);if(typeof VXGL!="undefined"){try{if(typeof VX!="undefined"&&VX)vxUpload()}catch(e){}if(VXGL.n)dr(VXGL.list)}
 for(const m of BS.mv){const M=m.M,rt=M.rot&&M.ra;gl.uniform1f(pr.u.uMOn,1);gl.uniform3f(pr.u.uMO,M.x,M.y,M.z);if(rt){const R=M.R,pv=M.rot.pv;gl.uniformMatrix3fv(pr.u.uMR,false,[R[0],R[3],R[6],R[1],R[4],R[7],R[2],R[5],R[8]]);gl.uniform3f(pr.u.uMP,pv[0],pv[1],pv[2])}else{gl.uniformMatrix3fv(pr.u.uMR,false,[1,0,0,0,1,0,0,0,1]);gl.uniform3f(pr.u.uMP,0,0,0)}dr(m.bs)}
 gl.uniform1f(pr.u.uMOn,0);
@@ -548,7 +553,7 @@ gl.uniform4f(pr.u.uB,h,hH,0,w);gl.uniform4f(pr.u.uD,dX,dY,plX,plY);gl.uniform1f(
 /* the level */
 if((window.ARBN&&ARBN.rtOn&&ARBN.rtOn()&&LF&&LF.sh>0)||window.GLR_FORCE_OCC){try{occPass(dX,dY,plX,plY,inv,hH)}catch(e){}}
 if(SW)bspDraw(dX,dY,plX,plY,ps);else{if(BS)bspDrop();const pr=P_.world;setCam(pr,dX,dY,ps);gl.uniform1f(pr.u.uFK,FKU);gl.uniform1f(pr.u.uAT,0);gl.uniform1f(pr.u.uWash,animeOn()&&!(typeof SHOPF!='undefined'&&SHOPF)?1:0);gl.uniform1i(pr.u.uTex,0);gl.activeTexture(gl.TEXTURE0);
-for(const b of worldBatches()){let tx=b.tex;if(b.cw==1)tx=(((T*8)|0)&1)?PTr:PT;gl.uniform1f(pr.u.uCF,b.cw?LCF:0);gl.bindTexture(gl.TEXTURE_2D,texOf(tx));gl.bindBuffer(gl.ARRAY_BUFFER,b.buf);bindAttr(pr,'aPos',3,7,0);bindAttr(pr,'aUV',2,7,3);bindAttr(pr,'aF',2,7,5);gl.drawArrays(gl.TRIANGLES,0,b.n)}}
+let lb2=null;const v2=gl.__fake?null:gl.getParameter(gl.VERTEX_ARRAY_BINDING);for(const b of worldBatches()){let tx=b.tex;if(b.cw==1)tx=(((T*8)|0)&1)?PTr:PT;gl.uniform1f(pr.u.uCF,b.cw?LCF:0);gl.bindTexture(gl.TEXTURE_2D,texOf(tx));const lay=()=>{bindAttr(pr,'aPos',3,7,0);bindAttr(pr,'aUV',2,7,3);bindAttr(pr,'aF',2,7,5)};if(gl.__fake){gl.bindBuffer(gl.ARRAY_BUFFER,b.buf);lay()}else vaoFor(b.buf,pr,lay);gl.drawArrays(gl.TRIANGLES,0,b.n);lb2=b}if(!gl.__fake&&lb2){gl.bindVertexArray(v2);gl.bindBuffer(gl.ARRAY_BUFFER,lb2.buf);bindAttr(pr,'aPos',3,7,0);bindAttr(pr,'aUV',2,7,3);bindAttr(pr,'aF',2,7,5)}}
 /* acid puddles on the floor */
 if((!SW||SW.g3d)&&AP&&AP.length){const pr=P_.acid;setCam(pr,dX,dY,ps);gl.uniform1f(pr.u.uT,T);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-2,-2);
 const d=[];for(const a of AP){const z=FHc(a.x,a.y)+.003,r=a.r*1.15,lf=a.life>=1.5?1:a.life/1.5;const c=[[a.x-r,a.y-r],[a.x+r,a.y-r],[a.x+r,a.y+r],[a.x-r,a.y+r]];for(const i of[0,1,2,0,2,3])d.push(c[i][0],c[i][1],z,a.x,a.y,a.r,lf>1?1:lf)}
