@@ -10,9 +10,15 @@
    Single player and co-op (0.9.394: coopvx.js keeps the hall, the boss, its attacks and the roof the same for everyone). */
 let ARN=null,ARB=null,ARLIVE=0;/* co-op: the world keeps going while you look at the lord's prize (the host's monsters must not stop for everyone) */
 const AR_SLAB=[96,90,104],AR_BEAM=[92,64,44];
+/* 0.9.396: 90% of boss floors outside the fixed special ones (5 and 10 the coliseum, 15 the station, 20 the hideout, 25 the castle) are the Pillar
+   Hall. Planned before the floor's kind is picked (from the seed and floor number alone, so every co-op player plans the same): a floor that will be
+   the hall is never made a city, mineshaft, railway, frontier town or chance coliseum (a chance coliseum counts as a random boss floor too). ARRB is whether a floor past 4 is a random boss floor (15% as before). */
+let ARRB=0;
+function arPlan(f,col){/* col: the floor would be a chance coliseum, also a random boss floor */ARRB=0;try{if(typeof OW!='undefined'&&OW)return 0;const r=mul((((seed|0)^0x2f6b9a1d)+f*15485863)>>>0);ARRB=f>4&&r()<.15?1:0;const boss=f%5==0&&f>25||(ARRB||col)&&!(f%5==0&&f<=25);if(!boss)return 0;
+ if(typeof MAPT!='undefined'&&MAPT||DBGT&&!(typeof NET!='undefined'&&NET)&&!(typeof DM!='undefined'&&DM)||typeof BN!='undefined'&&BN.on)return 0;if((typeof NET!='undefined'&&NET||typeof DM!='undefined'&&DM)&&!(typeof CO=='function'&&CO()))return 0;return r()<.9?1:0}catch(e){return 0}}
 function arWant(f){try{if((typeof NET!='undefined'&&NET||typeof DM!='undefined'&&DM)&&!(typeof CO=='function'&&CO()))return false;if(f.cq||f.hide||f.west||f.wild||f.rail||f.city||f.mine||f.ctf||f.cust||f.br)return false;
  if(typeof REGF=='undefined'||!REGF||N!==REGN)return false;if(typeof ROOFH!='undefined'&&ROOFH>0)return false;if(typeof VXOFF!='undefined'&&VXOFF)return false;if(typeof OW!='undefined'&&OW)return false;if(typeof SPCF!='undefined'&&(SPCF||CASF))return false;
- if(typeof DBGT!='undefined'&&DBGT=='noarena')return false;return true}catch(e){return false}}
+ if(typeof DBGT!='undefined'&&DBGT=='noarena')return false;return !!f.arP}catch(e){return false}}
 /* the hall: interior cells 5..32 on a 38 grid; a pillar in each of the cells 12, 19 and 26 (both ways): a broad base, a rounded shaft and a capital the roof beams rest on; the slabs are the 16 squares between those lines and the walls */
 function arGen(){const n=N,H0=5,H1=33,LN=[12,19,26];g=new Uint8Array(n*n);const o=(R()*3)|0;for(let y=0;y<n;y++)for(let x=0;x<n;x++)g[y*n+x]=1+((x>>2)*7+(y>>2)*13+o)%3;
  const open=(x0,y0,x1,y1)=>{for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)g[y*n+x]=0};
