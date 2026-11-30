@@ -168,9 +168,9 @@ function ramSay(t){if(!RAM)return;RAM.msg=t;RAM.msgT=2.6}
 function ramHudDraw(){if(!ramOn()||!RAM||state!='play'&&state!='pick')return;const c=ctx;c.save();c.setTransform(U,0,0,U,0,0);
  const tx=(t,x,y,col,al)=>{c.textAlign=al||'right';c.fillStyle='#000';c.fillText(t,x+1,y+1);c.fillStyle=col;c.fillText(t,x,y)};
  c.font='6px "DotGothic16",monospace';c.textBaseline='alphabetic';let y=(typeof MMY=='number'?MMY:4)+64*.8+11;const x=LW-6;
- for(const k of RAM.a){const d=RAMA.find(q=>q.k==k);if(!d)continue;let s=d.n;if(k=='hourglass'&&RAM.hg&&!RAM.hg.done)s+=' '+Math.ceil(RAM.hg.t)+'s';if(k=='hill'&&RAM.still>=1.5)s+=' x3';if(k=='catcher'&&RAM.caught)s+=' ('+RAM.caught+')';if(k=='contract'&&RAM.ct)s+=' '+RAM.ci+'/'+RAM.ct.length;if(k=='recall'&&RAM.recF===fl)s+=' (used)';if(k=='loop'&&!RAM.loop)s+=' (used)';if(k=='swap'&&T<RAM.swT)s+=' '+Math.ceil(RAM.swT-T)+'s';
+ for(const k of RAM.a){const d=RAMA.find(q=>q.k==k);if(!d)continue;let s=d.n;if(k=='hourglass'&&RAM.hg&&!RAM.hg.done)s+=' '+Math.ceil(RAM.hg.t)+'s';if(k=='hill'&&RAM.still>=1.5)s+=' x3';if(k=='catcher'&&RAM.caught)s+=' ('+RAM.caught+')';if(k=='contract'&&RAM.ct)s+=' '+RAM.ci+'/'+RAM.ct.length;if(k=='recall'&&RAM.recF===fl)s+=' (used)';if(k=='loop'&&!RAM.loop)s+=' (used)';if(k=='swap'&&T<RAM.swT)s+=' '+Math.ceil(RAM.swT-T)+'s';if(typeof ramSuf=='function')s+=ramSuf(k);
   tx(s,x,y,RAMTC[d.t]);y+=7}
- if(RAM.m.length){y+=2;for(const k of RAM.m){const d=RAMM.find(q=>q.k==k);if(d){tx(d.n,x,y,'#ff8a7a');y+=7}}}
+ if(RAM.m.length){y+=2;for(const k of RAM.m){const d=RAMM.find(q=>q.k==k);if(d){tx(d.n+(typeof ramSuf=='function'?ramSuf(k):''),x,y,'#ff8a7a');y+=7}}}
  c.textAlign='center';
  if(RAM.ban&&RAM.ban.t>0){const a=Math.max(0,Math.min(1,RAM.ban.t*1.2,(5-RAM.ban.t)*3+.2));c.globalAlpha=a;c.font='bold 13px "DotGothic16",monospace';tx(RAM.ban.nm.toUpperCase(),LW/2,LH*.3,'#ff9a7a','center');c.font='8px "DotGothic16",monospace';tx(RAM.ban.sub,LW/2,LH*.3+11,'#f0e0d0','center');c.globalAlpha=1}
  if(RAM.msgT>0&&RAM.msg){RAM.msgT-=1/60;c.globalAlpha=Math.min(1,RAM.msgT*1.2);c.font='bold 10px "DotGothic16",monospace';tx(RAM.msg,LW/2,LH*.72,'#ffd24a','center');c.globalAlpha=1}

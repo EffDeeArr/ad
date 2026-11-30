@@ -1257,6 +1257,14 @@ function startServer(port, hostToken, opts) {
             all(r, id);
             break;
           }
+          case 'amx': { // co-op ARAM (0.9.400): a guest's augment asks the host's monsters for something (charm one, chase a decoy, wake a mimic, push the ghost back, the guest's size); the host tells everyone where the ghost and the sappers' charges are
+            if (!running || cfg.mode !== 'coop' || !['chm', 'dec', 'sz', 'mim', 'ghh', 'gh', 'chg'].includes(o.k)) break;
+            if ((o.k === 'gh' || o.k === 'chg') && id !== hostId) break;
+            const r = { t: 'amx', from: id, fl: num(o.fl, 0, 9999) | 0, k: o.k };
+            for (const k of ['n', 'x', 'y', 'vx', 'vy', 's']) if (typeof o[k] === 'number' && isFinite(o[k])) r[k] = +num(o[k], -500, 1e7).toFixed(2);
+            all(r, id);
+            break;
+          }
           case 'prb': { // a breakable prop someone broke in co-op: gone for everyone
             if (!running || cfg.mode !== 'coop') break;
             all({ t: 'prb', fl: num(o.fl, 0, 9999) | 0, x: +num(o.x, -1, 400).toFixed(2), y: +num(o.y, -1, 400).toFixed(2) }, id);
