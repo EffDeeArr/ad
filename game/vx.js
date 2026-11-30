@@ -22,7 +22,7 @@ function vxInit(){const n=N,W=n*4,top=WHT,NZ=Math.max(3,Math.round(top/.25)),VZ=
  for(let i=0;i<n*n;i++){if(ctp[i]!=2)continue;const x=i%n,y=(i/n)|0,t0=TX[g[i]-1],t1=TU?TU[g[i]-1]||t0:t0,m0=matOf(t0)+1,m1=matOf(t1)+1;
   for(let Z=0;Z<NZ;Z++){const m=(Z+.5)*VZ<SPL?m0:m1;for(let b=0;b<4;b++)for(let a=0;a<4;a++)d[(Z*W+y*4+b)*W+x*4+a]=m}cnt[i]=16*NZ}
  const ceil=!!((typeof CEILON!='undefined'&&CEILON)&&typeof CEIL!='undefined'&&CEIL&&top>1&&top<2);
- VX={n,W,NZ,VZ,top,ceil,ctp,cnt,d,mats,ch:new Map(),dirty:new Set(),key:typeof LTK!='undefined'?LTK:null,g0:null};
+ VX={n,W,NZ,VZ,top,ceil,SPL,ctp,cnt,d,mats,ch:new Map(),dirty:new Set(),key:typeof LTK!='undefined'?LTK:null,g0:null};
  VXDB=[];vxGLClear()}
 const vxI=(X,Y,Z)=>(Z*VX.W+Y)*VX.W+X;
 /* solid for drawing/joining purposes: the ground below, static walls, the voxels */
@@ -35,7 +35,10 @@ const vxD=(X,Y,Z)=>{const V=VX;if(Z<0||Z>=V.NZ||X<0||Y<0||X>=V.W||Y>=V.W)return 
  return r}}
 /* ---- meshes ---- */
 function vxGLClear(){try{for(const b of VXGL.list)window.__vxDel&&__vxDel(b.buf)}catch(e){}VXGL={list:[],n:0};if(VX)VX.ch=new Map()}
-function vxChunkMesh(cx,cy){const V=VX,W=V.W,NZ=V.NZ,VZ=V.VZ,X0=cx*VXCS*4,Y0=cy*VXCS*4,X1=Math.min(W,X0+VXCS*4),Y1=Math.min(W,Y0+VXCS*4),by=new Map();
+/* 0.9.405: the wall faces now wear their textures the way the solid walls did (g3d.js): on city floors the shop-front storey (door, window, sign)
+   is stretched over the bottom 1.5 units and the storeys above start over it, and the faces looking +x and -y run the texture the other way so it
+   reads left to right from the street (before, signs on those sides came out mirrored and a second row of doors showed above the signs) */
+function vxChunkMesh(cx,cy){const V=VX,W=V.W,NZ=V.NZ,VZ=V.VZ,SPL=V.SPL||1,band=v=>(v+.5)*VZ<SPL?0:1,tv=(b,z)=>b?1-z:(SPL-z)/SPL,X0=cx*VXCS*4,Y0=cy*VXCS*4,X1=Math.min(W,X0+VXCS*4),Y1=Math.min(W,Y0+VXCS*4),by=new Map();
  const put=(m,inner,P4,nx,ny,nz,sh,U)=>{const mt=V.mats[m-1];if(!mt)return;let a=by.get(mt.px);if(!a)by.set(mt.px,a=[]);const s0=Math.max(1,Math.min(255,Math.round(sh*(inner?.66:1)*255))),nd=nx*P4[0][0]+ny*P4[0][1]+nz*P4[0][2];
   for(const k of[0,1,2,0,2,3]){const p=P4[k],u=U[k];a.push(p[0],p[1],p[2],u[0],u[1],s0/256,24*256/s0,0,nx,ny,nz,nd)}};
  /* exterior (the wall's own face) or a face inside a hole */
@@ -44,10 +47,10 @@ function vxChunkMesh(cx,cy){const V=VX,W=V.W,NZ=V.NZ,VZ=V.VZ,X0=cx*VXCS*4,Y0=cy*
  const greedy=(wu,wv,key,emit)=>{for(let v=0;v<wv;v++)for(let u=0;u<wu;u++)mask[v*wu+u]=key(u,v);
   for(let v=0;v<wv;v++)for(let u=0;u<wu;){const k=mask[v*wu+u];if(!k){u++;continue}let w=1;while(u+w<wu&&mask[v*wu+u+w]==k)w++;let h=1;out:while(v+h<wv){for(let q=0;q<w;q++)if(mask[(v+h)*wu+u+q]!=k)break out;h++}
    for(let hh=0;hh<h;hh++)for(let q=0;q<w;q++)mask[(v+hh)*wu+u+q]=0;emit(u,v,w,h,k);u+=w}};
- /* x faces */for(const s of[1,-1])for(let X=X0;X<X1;X++){greedy(Y1-Y0,NZ,(u,v)=>{const Y=Y0+u,m=vxD(X,Y,v);if(!m||vxSolid(X+s,Y,v))return 0;return m*2+(openCell(X+s,Y)?0:1)},(u,v,w,h,k)=>{const xp=(s>0?X+1:X)/4,ya=(Y0+u)/4,yb=(Y0+u+w)/4,za=v*VZ,zb=(v+h)*VZ;
-   put(k>>1,k&1,[[xp,ya,za],[xp,yb,za],[xp,yb,zb],[xp,ya,zb]],s,0,0,1,[[ya,1-za],[yb,1-za],[yb,1-zb],[ya,1-zb]])})}
- /* y faces */for(const s of[1,-1])for(let Y=Y0;Y<Y1;Y++){greedy(X1-X0,NZ,(u,v)=>{const X=X0+u,m=vxD(X,Y,v);if(!m||vxSolid(X,Y+s,v))return 0;return m*2+(openCell(X,Y+s)?0:1)},(u,v,w,h,k)=>{const yp=(s>0?Y+1:Y)/4,xa=(X0+u)/4,xb=(X0+u+w)/4,za=v*VZ,zb=(v+h)*VZ;
-   put(k>>1,k&1,[[xa,yp,za],[xb,yp,za],[xb,yp,zb],[xa,yp,zb]],0,s,0,.72,[[xa,1-za],[xb,1-za],[xb,1-zb],[xa,1-zb]])})}
+ /* x faces */for(const s of[1,-1])for(let X=X0;X<X1;X++){greedy(Y1-Y0,NZ,(u,v)=>{const Y=Y0+u,m=vxD(X,Y,v);if(!m||vxSolid(X+s,Y,v))return 0;return(m*2+(openCell(X+s,Y)?0:1))*2+band(v)},(u,v,w,h,k)=>{const xp=(s>0?X+1:X)/4,ya=(Y0+u)/4,yb=(Y0+u+w)/4,za=v*VZ,zb=(v+h)*VZ,b=k&1,kk=k>>1,f=s>0?-1:1;
+   put(kk>>1,kk&1,[[xp,ya,za],[xp,yb,za],[xp,yb,zb],[xp,ya,zb]],s,0,0,1,[[f*ya,tv(b,za)],[f*yb,tv(b,za)],[f*yb,tv(b,zb)],[f*ya,tv(b,zb)]])})}
+ /* y faces */for(const s of[1,-1])for(let Y=Y0;Y<Y1;Y++){greedy(X1-X0,NZ,(u,v)=>{const X=X0+u,m=vxD(X,Y,v);if(!m||vxSolid(X,Y+s,v))return 0;return(m*2+(openCell(X,Y+s)?0:1))*2+band(v)},(u,v,w,h,k)=>{const yp=(s>0?Y+1:Y)/4,xa=(X0+u)/4,xb=(X0+u+w)/4,za=v*VZ,zb=(v+h)*VZ,b=k&1,kk=k>>1,f=s<0?-1:1;
+   put(kk>>1,kk&1,[[xa,yp,za],[xb,yp,za],[xb,yp,zb],[xa,yp,zb]],0,s,0,.72,[[f*xa,tv(b,za)],[f*xb,tv(b,za)],[f*xb,tv(b,zb)],[f*xa,tv(b,zb)]])})}
  /* tops and undersides */for(const s of[1,-1])for(let Z=0;Z<NZ;Z++){greedy(X1-X0,Y1-Y0,(u,v)=>{const m=vxD(X0+u,Y0+v,Z);if(!m||vxSolid(X0+u,Y0+v,Z+s))return 0;return m*2+(Z+s>=NZ?0:1)},(u,v,w,h,k)=>{const zp=(s>0?Z+1:Z)*VZ,xa=(X0+u)/4,xb=(X0+u+w)/4,ya=(Y0+v)/4,yb=(Y0+v+h)/4;
    put(k>>1,k&1,[[xa,ya,zp],[xb,ya,zp],[xb,yb,zp],[xa,yb,zp]],0,0,s,s>0?1:.5,[[xa,ya],[xb,ya],[xb,yb],[xa,yb]])})}
  return by}
