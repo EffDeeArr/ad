@@ -23,13 +23,13 @@ function rmMenu(coop){const sel=Object.assign({},RMPEND||{});state='menu';ov.sty
   const c=ov.querySelector('#cards');for(const d of RMODS){const b=document.createElement('button');const on=!!sel[d.k];if(on)b.classList.add('rare');
    b.innerHTML=`<b>${on?'&#10003; ':''}${d.n}</b><span><span style="color:#2f7a3a">+ ${d.g}</span><br><span style="color:#9a2a2a">- ${d.c}</span></span>`;b.onclick=()=>{if(sel[d.k])delete sel[d.k];else sel[d.k]=1;snd(on?420:700,.06,'triangle',.05,on?-80:200);draw()};c.appendChild(b)}
   ov.querySelector('#rmbk').onclick=()=>{title()};
-  ov.querySelector('#rmgo').onclick=()=>{RMPEND=rmClean(sel);if(coop){CFG.mods=RMPEND;coopMenu()}else newRun('')}};draw()}
+  ov.querySelector('#rmgo').onclick=()=>{RMPEND=rmClean(sel);if(coop){CFG.mods=RMPEND;try{RMWANT=RMPEND}catch(e){}coopMenu()}else newRun('')}};draw()}
 addEventListener('load',()=>{
  {const _t=title;title=function(...a){RMOD=null;const r=_t(...a);rmBind();return r}}
 });
 function rmBind(){try{const go=document.getElementById('go'),co=document.getElementById('coop');
    if(go){go.onclick=()=>{RMPEND=null;newRun('')};go.oncontextmenu=e=>{e.preventDefault();rmMenu(0)};go.title='Right-click: run modifiers'}
-   if(co){const oc=co.onclick;co.onclick=()=>{RMPEND=null;CFG.mods=null;oc&&oc()};co.oncontextmenu=e=>{e.preventDefault();rmMenu(1)};co.title='Right-click: run modifiers'}}catch(er){}}
+   if(co){const oc=co.onclick;co.onclick=()=>{RMPEND=null;CFG.mods=null;try{RMWANT=null}catch(e){}oc&&oc()};co.oncontextmenu=e=>{e.preventDefault();rmMenu(1)};co.title='Right-click: run modifiers'}}catch(er){}}
 addEventListener('load',()=>{
  {const _n=newRun;newRun=function(mt){const m=RMPEND;RMPEND=null;CFG.mods=null;RMOD=m;RMP=null;return _n(mt)}}
  {const _u=update;update=function(dt){_u(dt);try{rmTick()}catch(er){}}}

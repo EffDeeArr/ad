@@ -113,7 +113,10 @@ function startServer(port, hostToken, opts) {
     const players = new Map();
     const medkits = new Map(); let mkId = 1;
     const bans = new Set();
-    const cfg = { mode: 'classic', map: 'random', limit: 20, rand: false };
+    const cfg = { mode: 'classic', map: 'random', limit: 20, rand: false, mods: null };
+    // 0.9.399: the run modifiers the co-op host picked, passed on to everyone with the lobby settings
+    const RMKEYS = ['arsenal', 'bounty', 'thin', 'twin', 'free', 'aram'];
+    const cleanMods = m => { if (!m || typeof m !== 'object') return null; const o = {}; let n = 0; for (const k of RMKEYS) if (m[k]) { o[k] = 1; n++ } return n ? o : null };
     const chatLog = [];
     // Imported maps: the server never sees map data. The host reports the SHA-256 of its .bsp file (plus the
     // importer version) and every other player must pick a file with the identical ID before the match starts.
@@ -862,6 +865,7 @@ function startServer(port, hostToken, opts) {
             if (MAPS.includes(o.map) && (cfg.mode !== 'coop' || (o.map !== 'ctf' && o.map !== 'station')) && (cfg.mode !== 'defuse' || o.map !== 'ctf') && (cfg.mode !== 'ctf' || o.map === 'ctf' || o.map === 'coliseum' || (o.map === 'custom' && custom && custom.ctf)) && (o.map !== 'custom' || custom)) cfg.map = o.map;
             // a mode switch sets its own default limit; the limit sent with that message is the old mode's, so ignore it
             if (typeof o.rand === 'boolean') cfg.rand = o.rand;
+            if (o.mods !== undefined) cfg.mods = cleanMods(o.mods);
             if (!modeChanged && Number.isFinite(o.limit) && o.limit >= 1 && o.limit <= 200) cfg.limit = o.limit | 0;
             roster();
             break;
