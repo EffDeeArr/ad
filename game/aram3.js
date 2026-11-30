@@ -75,3 +75,32 @@ addEventListener('load',()=>{
  {const _ch=coopHurt;coopHurt=function(rt,d){const r=_ch(rt,d);try{if(ramOn()&&RAM&&ramMut('m_leech')&&rt&&!rt.amc&&RAM.curE&&!RAM.curE.dead){const e=RAM.curE;e.hp=Math.min(e.mhp||e.hp,e.hp+d*.5)}}catch(er){}return r}}
  {const _m=ramMsg;ramMsg=function(o){try{if(CO()&&(o.fl|0)===fl&&RAM&&ram3Msg(o))return}catch(er){}return _m(o)}}
 });
+/* ===== 0.9.407: Short Supply, a Gold mutation =====
+   Your ammo runs out for real: you start with 4 magazines, the one in your gun and 3 spares (RAM.res, counted in rounds of the gun in your hands when you get them), every round you
+   load comes out of them, and the only way to get more is the magazines monsters leave behind (each one that dies drops one half the time; walk over it).
+   Each player has their own spares and picks up their own magazines; which monsters drop one comes from the floor and the monster, so everyone sees
+   them in the same places. Blood for Bullets still never runs dry. */
+RAMM.push({k:'m_short',t:1,n:'Short Supply',d:'Your ammo is limited: you start with 4 magazines and only get more from the ones monsters drop when they die (half of them do).'});
+let RAMMAG0=null;
+const ramMagTex=()=>{if(RAMMAG0)return RAMMAG0;try{RAMMAG0=mk(g=>{g.clearRect(0,0,64,64);g.save();g.translate(32,40);g.rotate(-.35);g.fillStyle='#1c1c22';g.fillRect(-9,-22,18,40);g.fillStyle='#3a3a46';g.fillRect(-7,-20,14,36);g.fillStyle='#d8b040';for(let i=0;i<3;i++){g.beginPath();g.ellipse(-3+i*3,-24,2.4,4,0,0,7);g.fill()}g.fillStyle='#8a8a98';g.fillRect(-7,6,14,3);g.restore()})}catch(e){}return RAMMAG0};
+function ramShortOn(){return ramOn()&&RAM&&ramMut('m_short')}
+function ramShortStep(){if(!ramShortOn()||state!='play')return;const w=Wp,mg=typeof MG=='function'?MG():12;
+ if(RAM.res===undefined){RAM.res=3*(w&&!w.m?mg:12);RAM.amL=P.ammo;RAM.amW=w;ramSay('Short Supply: 4 magazines. Make them count.')}
+ if(!RAM.mags)RAM.mags=[];
+ /* every round loaded comes out of the spares (a new gun in your hands comes loaded) */
+ if(w!==RAM.amW){RAM.amW=w;RAM.amL=P.ammo}else if(w&&!w.m&&!ramHas('blood')&&P.ammo>RAM.amL){const need=P.ammo-RAM.amL,take=Math.min(need,RAM.res);P.ammo=RAM.amL+take;RAM.res-=take}
+ RAM.amL=P.ammo;
+ /* picking magazines up */
+ if(RAM.mags.length){const keep=[];for(const m of RAM.mags){if(Math.hypot(m.x-P.x,m.y-P.y)<.75&&!(P.deadT>0)){const add=w&&!w.m?mg:12;RAM.res=Math.min(RAM.res+add,12*add);snd(700,.06,'square',.05,300);setTimeout(()=>snd(1000,.05,'square',.04,0),60);ramSay('+1 magazine');continue}keep.push(m)}RAM.mags=keep}
+ if(w&&!w.m&&P.ammo<=0&&RAM.res<=0&&T-(RAM.dryT||-9)>4){RAM.dryT=T;ramSay('Out of ammo: find the magazines monsters drop');snd(200,.08,'square',.05,-60)}}
+function ramMagDrop(e){if(!ramShortOn())return;if(!RAM.mags)RAM.mags=[];let h=Math.imul((e.nid!==undefined?e.nid:Math.round(e.x*97+e.y*131))+1,2654435761)^Math.imul((seed|0)+fl*7919,40503);h=Math.imul(h^(h>>>15),2246822519);if(((h^(h>>>13))>>>0)%2)return;
+ RAM.mags.push({x:e.x+(Math.random()-.5)*.2,y:e.y+(Math.random()-.5)*.2,z:e.z||0})}
+addEventListener('load',()=>{
+ {const _u=update;update=function(dt){_u(dt);try{ramShortStep()}catch(er){console.error(er)}}}
+ {const _k=ramKill;ramKill=function(e){_k(e);try{ramMagDrop(e)}catch(er){}}}
+ {const _f=ramFloor;ramFloor=function(){_f();try{if(RAM)RAM.mags=[]}catch(er){}}}
+ {const _rl=reload;reload=function(...a){if(ramShortOn()&&Wp&&!Wp.m&&!ramHas('blood')&&(RAM.res|0)<=0){if(T-(RAM.dryT||-9)>1.5){RAM.dryT=T;ramSay('No spare magazines');snd(200,.08,'square',.05,-60)}return}return _rl(...a)}}
+ {const _b=buildL0;buildL0=function(...a){const L=_b(...a);try{if(ramShortOn()&&RAM.mags&&RAM.mags.length){const t=ramMagTex();if(t)for(const m of RAM.mags){const it={x:m.x,y:m.y,t,s:.32,ol:2,fb:Math.sin(T*6)>.6?1:0};if(SW)it.zb=(m.z||0)+.02+Math.abs(Math.sin(T*3+m.x))*.06;L.push(it)}}}catch(er){}return L}}
+});
+/* the ammo counter shows every round you have left (in the gun and spare) out of four magazines' worth (or more, once you've picked more up) */
+function ramAmmoTxt(){if(!ramShortOn()||!Wp||Wp.m||ramHas('blood')||RAM.res===undefined)return null;const mg=MG()||1,tot=P.ammo+RAM.res;return tot+'/'+Math.max(4*mg,tot)}
