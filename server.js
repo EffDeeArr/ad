@@ -1228,6 +1228,31 @@ function startServer(port, hostToken, opts) {
             all({ t: 'spb', fl: num(o.fl, 0, 9999) | 0, n: num(o.n, 0, 999999) | 0, hp: Math.round(num(o.hp, 0, 1e7)) }, id);
             break;
           }
+          case 'vxc': { // co-op (0.9.394): bites out of the destructible walls (x, y, z, size, strength); the host sends all of its own, a guest the ones its own shots made
+            if (!running || cfg.mode !== 'coop' || !Array.isArray(o.c)) break;
+            const c = o.c.slice(0, 60).filter(r => Array.isArray(r) && r.length >= 5).map(r => [+num(r[0], -1, 400).toFixed(2), +num(r[1], -1, 400).toFixed(2), +num(r[2], -10, 60).toFixed(2), +num(r[3], .02, 2).toFixed(2), +num(r[4], 0, 4).toFixed(2)]);
+            if (c.length) all({ t: 'vxc', fl: num(o.fl, 0, 9999) | 0, c }, id);
+            break;
+          }
+          case 'arb': { // co-op (0.9.394): the Pillar Hall boss's pose, host only
+            if (id !== hostId || !running || cfg.mode !== 'coop') break;
+            all({ t: 'arb', fl: num(o.fl, 0, 9999) | 0, s: txt(o.s, 8), a: +num(o.a, -2, 30).toFixed(2), r: +num(o.r, -2, 4).toFixed(2), g: +num(o.g, -2, 30).toFixed(2), z: +num(o.z, -10, 60).toFixed(2), f: +num(o.f, -100, 100).toFixed(2), b: num(o.b, 0, 127) | 0 }, id);
+            break;
+          }
+          case 'ars': { // co-op (0.9.394): a Pillar Hall roof slab cracks, host only
+            if (id !== hostId || !running || cfg.mode !== 'coop') break;
+            all({ t: 'ars', fl: num(o.fl, 0, 9999) | 0, i: num(o.i, 0, 63) | 0 }, id);
+            break;
+          }
+          case 'arh': { // co-op (0.9.394): a Pillar Hall boss's ground attack starts (warning circle, spikes, shock ring, pool, thrown rock), host only
+            if (id !== hostId || !running || cfg.mode !== 'coop' || !['warn', 'spike', 'ring', 'pool', 'rock'].includes(o.k)) break;
+            const r = { t: 'arh', fl: num(o.fl, 0, 9999) | 0, k: o.k };
+            for (const k of ['x', 'y', 'r', 'life', 'dmg', 'r0', 'v', 'w', 'dps', 's', 'x0', 'y0', 'tx', 'ty', 'z', 'hh']) if (typeof o[k] === 'number' && isFinite(o[k])) r[k] = +num(o[k], -500, 5000).toFixed(2);
+            if (o.st) r.st = 1; if (o.fi) r.fi = 1;
+            for (const k of ['c', 'pl']) if (Array.isArray(o[k])) r[k] = o[k].slice(0, 3).map(v => num(v, 0, 255) | 0);
+            all(r, id);
+            break;
+          }
           case 'prb': { // a breakable prop someone broke in co-op: gone for everyone
             if (!running || cfg.mode !== 'coop') break;
             all({ t: 'prb', fl: num(o.fl, 0, 9999) | 0, x: +num(o.x, -1, 400).toFixed(2), y: +num(o.y, -1, 400).toFixed(2) }, id);

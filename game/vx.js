@@ -4,11 +4,10 @@
    faces, bodies collide with them (bwHit), bullets and sight lines stop on them (bwCast), and everything you shoot, swing or blow up bites a piece out:
    a pistol round chips a voxel, a heavy round or a big swing a fist-sized bite, an explosion a crater. Anything no longer joined to the floor or to a wall
    that still stands falls and breaks up. A wall cell with a hole you could walk through counts as open, so enemies path through it.
-   The outer walls, city shop fronts and the railway / frontier-town floors stay as they were. Single player only for now (co-op would need every hole sent
-   to everyone). */
+   The outer walls, city shop fronts and the railway / frontier-town floors stay as they were. Single player and co-op (coopvx.js sends every bite to everyone). */
 let VX=null,VXGL={list:[],n:0},VXDB=[];const VXHN=[0,0,1];
 const VXCS=8;/* cells per mesh chunk */
-function vxEligible(){try{if(typeof NET!='undefined'&&NET)return false;if(typeof DM!='undefined'&&DM)return false;if(typeof OW!='undefined'&&OW)return false;if(typeof OWBIG!='undefined'&&OWBIG)return false;
+function vxEligible(){try{const co=typeof CO=='function'&&CO();/* 0.9.394: co-op too (coopvx.js sends every bite to everyone) */if(typeof NET!='undefined'&&NET&&!co)return false;if(typeof DM!='undefined'&&DM&&!co)return false;if(typeof OW!='undefined'&&OW)return false;if(typeof OWBIG!='undefined'&&OWBIG)return false;
  if(typeof BRV!='undefined'&&BRV)return false;if(!GR||GR.rail||GR.west||GR.shop||GR.br)return false;if(typeof SHOPF!='undefined'&&SHOPF)return false;if(typeof ROOFH!='undefined'&&ROOFH>0)return false;
  if(typeof CASF!='undefined'&&CASF||typeof SPCF!='undefined'&&SPCF)return false;if(!(WHT>.5)||!TX||!TX.length)return false;if(typeof VXOFF!='undefined'&&VXOFF)return false;return true}catch(e){return false}}
 /* ---- set-up: which cells are voxels, and filling them ---- */

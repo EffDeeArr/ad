@@ -7,10 +7,10 @@
    behind and open sky above.
    The boss is one of the usual boss-floor bosses or, as often, one of the open world's six lords (the Thornwarden, the Dune Wyrm, the Frost Colossus, the
    Bog Mother, the Straw King, the Cinder Lord), with all their attacks, which here also break pillars; a lord drops its own one-of-a-kind weapon.
-   Single player (the walls only break in single player). */
-let ARN=null,ARB=null;
+   Single player and co-op (0.9.394: coopvx.js keeps the hall, the boss, its attacks and the roof the same for everyone). */
+let ARN=null,ARB=null,ARLIVE=0;/* co-op: the world keeps going while you look at the lord's prize (the host's monsters must not stop for everyone) */
 const AR_SLAB=[96,90,104],AR_BEAM=[92,64,44];
-function arWant(f){try{if(typeof NET!='undefined'&&NET||typeof DM!='undefined'&&DM)return false;if(f.cq||f.hide||f.west||f.wild||f.rail||f.city||f.mine||f.ctf||f.cust||f.br)return false;
+function arWant(f){try{if((typeof NET!='undefined'&&NET||typeof DM!='undefined'&&DM)&&!(typeof CO=='function'&&CO()))return false;if(f.cq||f.hide||f.west||f.wild||f.rail||f.city||f.mine||f.ctf||f.cust||f.br)return false;
  if(typeof REGF=='undefined'||!REGF||N!==REGN)return false;if(typeof ROOFH!='undefined'&&ROOFH>0)return false;if(typeof VXOFF!='undefined'&&VXOFF)return false;if(typeof OW!='undefined'&&OW)return false;if(typeof SPCF!='undefined'&&(SPCF||CASF))return false;
  if(typeof DBGT!='undefined'&&DBGT=='noarena')return false;return true}catch(e){return false}}
 /* the hall: interior cells 5..32 on a 38 grid; a pillar in each of the cells 12, 19 and 26 (both ways): a broad base, a rounded shaft and a capital the roof beams rest on; the slabs are the 16 squares between those lines and the walls */
@@ -58,7 +58,7 @@ const ARBC={thorn:[.5,1,.4],wyrm:[1,.6,.2],colossus:[.5,.85,1],bog:[.7,1,.3],sca
 /* the pillars' shape, cut out of their voxel blocks once they exist: base and capital the full cell, the shaft between with its four corner columns gone */
 function arShape(){const A=ARN,V=VX;if(!A||A.shaped||!V||V.n!==N)return;A.shaped=1;const W=V.W,NZ=V.NZ;
  for(const p of A.pil)for(const c of p.cells){if(V.ctp[c]!=2)continue;const x=c%N,y=(c/N)|0;for(let Z=2;Z<NZ-2;Z++)for(const[a,b]of[[0,0],[3,0],[0,3],[3,3]]){const o=(Z*W+y*4+b)*W+x*4+a;if(V.d[o]){V.d[o]=0;V.cnt[c]--}}vxDirty(x*4,y*4,x*4+3,y*4+3)}}
-function arStep(dt){const A=ARN;if(!A||state!='play')return;A.t+=dt;arShape();
+function arStep(dt){const A=ARN;if(!A||state!='play'&&!(state=='pick'&&ARLIVE))return;A.t+=dt;arShape();
  /* the boss carries its own light (the hall is dark and a lord is a big dark shape) */
  {const e=A.bossE;if(e&&!e.dead&&typeof LT!='undefined'&&LT){if(!A.lt)A.lt={x:e.x,y:e.y,z:2.6,r:7,c:e.owm?ARBC[e.owm]:[1,.45,.35],k:1.15,dx:0,dy:0,fk:.08,ph:0};if(!LT.includes(A.lt))LT.push(A.lt);/* hung a little toward you, so the side you see is the lit one */const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,o=Math.min(1.8,d*.4);A.lt.x=e.x+dx/d*o;A.lt.y=e.y+dy/d*o;A.lt.z=(e.z||0)+2.6}else if(A.lt&&typeof LT!='undefined'){const i=LT.indexOf(A.lt);if(i>=0)LT.splice(i,1);A.lt=null}}if(A.ban.t>0)A.ban.t-=dt;if(A.msgT>0)A.msgT-=dt;
  if(A.ban2&&A.ban.t<=.4){A.ban=A.ban2;A.ban2=null;snd(70,1.2,'sawtooth',.12,-30);setTimeout(()=>snd(55,1.4,'sine',.16,-20),300)}
@@ -67,29 +67,31 @@ function arStep(dt){const A=ARN;if(!A||state!='play')return;A.t+=dt;arShape();
  if(typeof LT!='undefined'&&LT){for(const p of A.pil){if(!p.lt)p.lt={x:p.x,y:p.y,z:2.7,r:7,c:[1,.66,.36],k:1.05,dx:0,dy:0,fk:.12,ph:p.x*3+p.y};const i=LT.indexOf(p.lt);if(p.dead){if(i>=0)LT.splice(i,1)}else if(i<0)LT.push(p.lt)}}
  /* the pillars: how much of each is left */
  if(VX&&VX.n===N){A.chk-=dt;if(A.chk<=0){A.chk=.15;for(const p of A.pil){let c=0;for(const i of p.cells)c+=VX.ctp[i]==2?VX.cnt[i]:0;if(!p.c0)p.c0=Math.max(1,c);p.hp=c/p.c0;if(!p.dead&&p.hp<.42){p.dead=1;arMsg('A PILLAR GIVES WAY',2.2);snd(48,1,'sawtooth',.12,-10);arDust(p.x,p.y,2.4,18)}}
-  for(const s of A.slabs)if(s.st=='up'&&s.sup.length&&s.sup.filter(k=>A.pil[k].dead).length/s.sup.length>=.5){s.st='warn';s.t=0;snd(90,1.4,'sawtooth',.06,-40);if(!A.first.crack){A.first.crack=1;arMsg('THE ROOF IS CRACKING - GET OUT FROM UNDER IT',2.6)}}}}
+  if(!arCli())for(const s of A.slabs)if(s.st=='up'&&s.sup.length&&s.sup.filter(k=>A.pil[k].dead).length/s.sup.length>=.5){arWarn(s);if(!A.first.crack){A.first.crack=1;arMsg('THE ROOF IS CRACKING - GET OUT FROM UNDER IT',2.6)}}}}
  /* bosses and big monsters shoulder through pillars they walk into */
- for(const e of E){if(e.dead||!(e.boss||e.sc>1.5))continue;const rr=Math.max(.6,e.r||.4)+.3,mv=e.lpx2===undefined?0:Math.hypot(e.x-e.lpx2,e.y-e.lpy2);e.lpx2=e.x;e.lpy2=e.y;if(mv<.004)continue;
+ if(!arCli())for(const e of E){if(e.dead||!(e.boss||e.sc>1.5))continue;const rr=Math.max(.6,e.r||.4)+.3,mv=e.lpx2===undefined?0:Math.hypot(e.x-e.lpx2,e.y-e.lpy2);e.lpx2=e.x;e.lpy2=e.y;if(mv<.004)continue;
   if(e.owm=='wyrm'&&(e.st=='under'||e.st=='warn'))continue;let hit=null,hd=1e9;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const cx=(e.x|0)+dx,cy=(e.y|0)+dy,c=cy*N+cx;if(cx<0||cy<0||cx>=N||cy>=N||!g[c]||!VX||VX.ctp[c]!=2)continue;
    const px=Math.max(cx,Math.min(cx+1,e.x)),py=Math.max(cy,Math.min(cy+1,e.y)),d=Math.hypot(px-e.x,py-e.y);if(d<rr&&d<hd){hd=d;hit=[px,py]}}
   if(hit&&!(cxInHall(hit[0],hit[1])))hit=null;if(hit)arShove(e,hit[0]+(hit[0]-e.x)*.15,hit[1]+(hit[1]-e.y)*.15,e.owm?1:0)}
  /* the slabs */
  for(const s of A.slabs){if(s.st=='warn'){s.t+=dt;s.sh=Math.sin(A.t*40)*.03*Math.min(1,s.t);if(Math.random()<dt*14)arDust(s.x0+Math.random()*(s.x1-s.x0),s.y0+Math.random()*(s.y1-s.y0),.1,1,WHT-.05);if(s.t>1.7){s.st='fall';s.t=0;s.v=0;s.z=0}}
   else if(s.st=='fall'){s.t+=dt;s.v+=dt*22;s.z+=s.v*dt;if(s.z>=WHT-.05){s.z=WHT-.05;s.st='down';arCrash(s)}}}}
+const arCli=()=>typeof CLI=='function'&&CLI();
+function arWarn(s){s.st='warn';s.t=0;snd(90,1.4,'sawtooth',.06,-40);try{if(typeof HOSTCO=='function'&&HOSTCO())netSend({t:'ars',fl,i:ARN.slabs.indexOf(s)})}catch(e){}}
 const cxInHall=(x,y)=>ARN&&x>ARN.hx0-.01&&y>ARN.hy0-.01&&x<ARN.hx1+.01&&y<ARN.hy1+.01;
 function arDust(x,y,r,n,z){try{for(let i=0;i<n;i++){const a=Math.random()*6.28,d=Math.random()*r;ptcPush({x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,z:z!==undefined?z:.2+Math.random()*1.4,vx:(Math.random()-.5)*.6,vy:(Math.random()-.5)*.6,vz:z!==undefined?-1.5:.3,life:.9,l0:.9,t:S.dust,s:.28,g:z!==undefined?3:0},0)}}catch(e){}}
 /* a slab hits the floor */
 function arCrash(s){const A=ARN,inS=(x,y,m)=>x>s.x0-m&&x<s.x1+m&&y>s.y0-m&&y<s.y1+m;snd(40,1.2,'sawtooth',.18,-10);snd(70,.8,'square',.14,-30);setTimeout(()=>snd(55,.9,'sawtooth',.1,-20),120);
  for(let i=0;i<26;i++)arDust(s.x0+Math.random()*(s.x1-s.x0),s.y0+Math.random()*(s.y1-s.y0),.3,1);
  if(inS(P.x,P.y,.15)&&!(P.deadT>0)&&(P.z||0)<1.4){hb(null);cause='a falling roof';hurt(38);arMsg('THE ROOF CAME DOWN ON YOU',2)}
- for(const e of E){if(e.dead||!inS(e.x,e.y,(e.r||.4)*.5))continue;if(e.boss){const d=Math.round(e.mhp*.14);e.hp-=d;e.flash=.3;e.aggro=1;if(e.owm){e.arStun=1.8;e.owinv=0}else e.hst=1.8;arMsg('CRUSHED! '+e.name.toUpperCase()+' IS STUNNED',2.4);try{if(typeof dnAdd=='function')dnAdd(e,d)}catch(er){}if(e.hp<=0)kill(e)}else{e.hp=0;kill(e)}}
+ if(!arCli())for(const e of E){if(e.dead||!inS(e.x,e.y,(e.r||.4)*.5))continue;if(e.boss){const d=Math.round(e.mhp*.14);e.hp-=d;e.flash=.3;e.aggro=1;if(e.owm){e.arStun=1.8;e.owinv=0}else e.hst=1.8;arMsg('CRUSHED! '+e.name.toUpperCase()+' IS STUNNED',2.4);try{if(typeof dnAdd=='function')dnAdd(e,d)}catch(er){}if(e.hp<=0)kill(e)}else{e.hp=0;kill(e)}}
  /* rubble: three heaps to hide behind, off the pillars and the doorways */
- const spots=[];for(let k=0;k<30&&spots.length<3;k++){const x=Math.floor(s.x0+.5+Math.random()*(s.x1-s.x0-1)),y=Math.floor(s.y0+.5+Math.random()*(s.y1-s.y0-1)),c=y*N+x;if(g[c]||blk[c]||spots.some(q=>Math.abs(q[0]-x)+Math.abs(q[1]-y)<3))continue;if(Math.hypot(x+.5-P.x,y+.5-P.y)<1.2||Math.abs(x-19)<2&&(y<7||y>30))continue;spots.push([x,y])}
- for(const[x,y]of spots){PRP.push({x:x+.5,y:y+.5,t:PS[0],s:.6,fl:0,fb:0,br:false,m:7000+((x*7+y)%3),yaw:Math.random()*6.28,h:.55,pr:.42,arr:1});blk[y*N+x]=1}}
+ /* the same heaps on every co-op screen */const rr_=mul((A.slabs.indexOf(s)*977+fl*131+7)>>>0),spots=[];for(let k=0;k<30&&spots.length<3;k++){const x=Math.floor(s.x0+.5+rr_()*(s.x1-s.x0-1)),y=Math.floor(s.y0+.5+rr_()*(s.y1-s.y0-1)),c=y*N+x;if(g[c]||blk[c]||spots.some(q=>Math.abs(q[0]-x)+Math.abs(q[1]-y)<3))continue;if(!arCli()&&!(typeof DM!='undefined'&&DM)&&Math.hypot(x+.5-P.x,y+.5-P.y)<1.2||Math.abs(x-19)<2&&(y<7||y>30))continue;spots.push([x,y])}
+ for(const[x,y]of spots){PRP.push({x:x+.5,y:y+.5,t:PS[0],s:.6,fl:0,fb:0,br:false,m:7000+((x*7+y)%3),yaw:rr_()*6.28,h:.55,pr:.42,arr:1});blk[y*N+x]=1}}
 /* ---------- the lord dies ---------- */
-function arBossDead(e){ARB.done=1;const k=ARB.k;OWHZ=[];OWBA=null;E=E.filter(q=>!q.owsum||q.dead);for(const q of E)if(q.owsum&&!q.dead){q.hp=0;kill(q)}
+function arBossDead(e){ARB.done=1;const k=ARB.k;OWHZ=[];OWBA=null;if(!arCli()){E=E.filter(q=>!q.owsum||q.dead);for(const q of E)if(q.owsum&&!q.dead){q.hp=0;kill(q)}}
  snd(130,.6,'triangle',.1,300);setTimeout(()=>snd(196,.8,'triangle',.1,300),250);setTimeout(()=>snd(262,1,'triangle',.1,300),500);arBan(OWBK[k].nm+' is dead','Its prize is yours',4);
- const w=owBossLoot(k,fl);setTimeout(()=>{if(state!='play'||!w)return;choose(OWBK[k].nm+' falls','Its prize, made for no one else:',[{n:w.name,t:wtag(w),d:wdesc(w)+(w.gs?' A greatsword: slow, huge, every third swing spins.':''),w},{n:'Keep your '+(Wp&&Wp.name?Wp.name:'weapon'),d:'Leave the prize where it lies.'}],i=>{state='play';if(i===0){Wp=w;W2=null;P.ammo=MG();P.reload=0;snd(523,.12,'triangle',.08,0)}})},1700)}
+ const w=owBossLoot(k,fl);setTimeout(()=>{if(state!='play'||!w)return;ARLIVE=typeof CO=='function'&&CO()?1:0;choose(OWBK[k].nm+' falls','Its prize, made for no one else:',[{n:w.name,t:wtag(w),d:wdesc(w)+(w.gs?' A greatsword: slow, huge, every third swing spins.':''),w},{n:'Keep your '+(Wp&&Wp.name?Wp.name:'weapon'),d:'Leave the prize where it lies.'}],i=>{state='play';ARLIVE=0;if(i===0){Wp=w;W2=null;P.ammo=MG();P.reload=0;snd(523,.12,'triangle',.08,0)}})},1700)}
 /* ---------- drawing ---------- */
 let ARMS=null,ARCAP=null;
 function arMeshes(){if(ARMS)return ARMS;const M=[];{for(let k=0;k<3;k++){const F=[];const B=(...a)=>F.push(...vmBox(...a));const c=[AR_SLAB[0]-k*6,AR_SLAB[1]-k*5,AR_SLAB[2]-k*4];
@@ -116,7 +118,7 @@ function arHud(){const A=ARN;if(!A||state!='play'&&state!='pre')return;const c=c
  if(A.msgT>0&&A.msg){c.globalAlpha=Math.min(1,A.msgT*1.2);c.font='bold 11px "DotGothic16",monospace';tx(A.msg,LW/2,LH*.4,'#ffd24a');c.globalAlpha=1}c.restore()}
 /* ---------- hooks ---------- */
 addEventListener('load',()=>{
- {const _sf=startFloor;startFloor=function(...a){ARN=null;if(ARB){OWBA=null;OWHZ=[];ARB=null}return _sf(...a)}}
+ {const _sf=startFloor;startFloor=function(...a){ARN=null;ARLIVE=0;if(ARB){OWBA=null;OWHZ=[];ARB=null}return _sf(...a)}}
  {const _u=update;update=function(dt){_u(dt);try{arStep(dt)}catch(er){console.error(er)}}}
  {const _b=buildL;buildL=function(){const L=_b();try{if(ARN)arList(L)}catch(er){console.error(er)}return L}}
  {const _r=render;render=function(...a){const r=_r(...a);try{if(ARN)arHud()}catch(er){}return r}}
@@ -127,4 +129,4 @@ function arForce(k){if(!ARN)return;E=E.filter(e=>!e.boss);if(ARB){OWBA=null;OWHZ
 /* explosions bite a little less deep into the hall's slender pillars, so the room keeps its cover a while */
 addEventListener('load',()=>{const _vb=vxBlast;vxBlast=function(x,y,r,z){return _vb(x,y,ARN?r*.72:r,z)}});
 /* only the pillars are voxels in the hall: its outer walls stay solid (there is nothing behind them) and draw as plain walls, which keeps the tall room cheap */
-addEventListener('load',()=>{const _vi=vxInit;vxInit=function(){_vi();try{if(!ARN||!VX||VX.n!==N)return;const keep=new Set();for(const p of ARN.pil)for(const c of p.cells)keep.add(c);for(let i=0;i<N*N;i++)if(VX.ctp[i]==2&&!keep.has(i)){VX.ctp[i]=1;VX.cnt[i]=0}}catch(e){console.error(e)}}});
+addEventListener('load',()=>{const _vi=vxInit;vxInit=function(){_vi();try{if(!ARN||!VX||VX.n!==N)return;const keep=new Set();for(const p of ARN.pil)for(const c of p.cells)keep.add(c);for(let i=0;i<N*N;i++)if(VX.ctp[i]==2&&!keep.has(i)){VX.ctp[i]=1;VX.cnt[i]=0};arShape()}catch(e){console.error(e)}}});
