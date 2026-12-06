@@ -1,4 +1,5 @@
 /* ===== sfx.js (0.9.413): gunshots and the mix =====
+   0.9.419: the player's gunshots are back to the old sound; gunSnd below is no longer called (the mix, the reverb and the ducking stay).
    Gunshots: each gun's shot is built from layers instead of one buzzing tone:
    - the body: a burst of noise through a low filter (how dark and how long depends on the gun) with a falling thump under it;
    - the crack: a split second of bright noise (rifles and the big guns crack hardest);

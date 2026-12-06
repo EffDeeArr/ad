@@ -10,12 +10,12 @@
    Single player and co-op (0.9.394: coopvx.js keeps the hall, the boss, its attacks and the roof the same for everyone). */
 let ARN=null,ARB=null,ARLIVE=0;/* co-op: the world keeps going while you look at the lord's prize (the host's monsters must not stop for everyone) */
 const AR_SLAB=[96,90,104],AR_BEAM=[92,64,44];
-/* 0.9.396: 90% of boss floors outside the fixed special ones (5 and 10 the coliseum, 15 the station, 20 the hideout, 25 the castle) are the Pillar
+/* 0.9.396: 90% (0.9.421: all) of boss floors outside the fixed special ones (5 and 10 the coliseum, 15 the station, 20 the hideout, 25 the castle) are the Pillar
    Hall. Planned before the floor's kind is picked (from the seed and floor number alone, so every co-op player plans the same): a floor that will be
    the hall is never made a city, mineshaft, railway, frontier town or chance coliseum (a chance coliseum counts as a random boss floor too). ARRB is whether a floor past 4 is a random boss floor (15% as before). */
 let ARRB=0;
 function arPlan(f,col){/* col: the floor would be a chance coliseum, also a random boss floor */ARRB=0;try{if(typeof OW!='undefined'&&OW)return 0;if(typeof CTDF!='undefined'&&CTDF)return 0;/* floor 30 is the Cathedral (0.9.414) */const r=mul((((seed|0)^0x2f6b9a1d)+f*15485863)>>>0);ARRB=f>4&&r()<.15?1:0;const boss=f%5==0&&f>25||(ARRB||col)&&!(f%5==0&&f<=25);if(!boss)return 0;
- if(typeof MAPT!='undefined'&&MAPT||DBGT&&!(typeof NET!='undefined'&&NET)&&!(typeof DM!='undefined'&&DM)||typeof BN!='undefined'&&BN.on)return 0;if((typeof NET!='undefined'&&NET||typeof DM!='undefined'&&DM)&&!(typeof CO=='function'&&CO()))return 0;return r()<.9?1:0}catch(e){return 0}}
+ if(typeof MAPT!='undefined'&&MAPT||DBGT&&!(typeof NET!='undefined'&&NET)&&!(typeof DM!='undefined'&&DM)||typeof BN!='undefined'&&BN.on)return 0;if((typeof NET!='undefined'&&NET||typeof DM!='undefined'&&DM)&&!(typeof CO=='function'&&CO()))return 0;r();return 1}catch(e){return 0}}/* 0.9.421: every random boss floor is the hall (it was 90%), so every boss there has the same odds; the r() call stays so the seed's sequence doesn't change */
 function arWant(f){try{if((typeof NET!='undefined'&&NET||typeof DM!='undefined'&&DM)&&!(typeof CO=='function'&&CO()))return false;if(f.cq||f.hide||f.west||f.wild||f.rail||f.city||f.mine||f.ctf||f.cust||f.br)return false;
  if(typeof REGF=='undefined'||!REGF||N!==REGN)return false;if(typeof ROOFH!='undefined'&&ROOFH>0)return false;if(typeof VXOFF!='undefined'&&VXOFF)return false;if(typeof OW!='undefined'&&OW)return false;if(typeof SPCF!='undefined'&&(SPCF||CASF))return false;
  if(typeof DBGT!='undefined'&&DBGT=='noarena')return false;return !!f.arP}catch(e){return false}}
@@ -31,8 +31,8 @@ function arGen(){const n=N,H0=5,H1=33,LN=[12,19,26];g=new Uint8Array(n*n);const 
  mg.fillStyle='#14121c';mg.fillRect(0,0,n,n);mg.fillStyle='#6d6688';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(!g[y*n+x])mg.fillRect(x,y,1,1);
  ARN={hx0:H0,hy0:H0,hx1:H1,hy1:H1,pil,slabs,t:0,chk:0,ban:{t:3.6,nm:'The Pillar Hall',sub:'Bring the roof down on it'},msg:'',msgT:0,fl,first:{}};ARB=null}
 /* ---------- the boss ---------- */
-function arBoss(){/* half the time one of the usual boss-floor bosses, half the time a lord */const r=R(),kinds=OWBKS,pick=r<.5?null:kinds[Math.min(5,Math.floor((r-.5)/.5*6))];
- if(!pick){const b=mkBoss(19,10,undefined,false);E.push(b);ARN.bossE=b;return}
+function arBoss(){/* 0.9.420: all eight equally likely: the knight, the summoner, or one of the six lords (it was half the usual two, half the lords) */const r=R(),kinds=OWBKS,i=Math.min(7,Math.floor(r*8)),pick=i<2?null:kinds[i-2];
+ if(!pick){const b=mkBoss(19,10,undefined,i==0,i==1);E.push(b);ARN.bossE=b;return}
  const lv=fl,bk=OWBK[pick],hp=Math.round((900+lv*190)*(pick=='cinder'?1.2:1)*COHP()*BOSSHP),L={x:19,y:19,r:14.6,lvl:lv,k:pick,z:'arena',posts:[[8,8],[30,8],[8,30],[30,30],[19,7],[19,31],[7,19],[31,19]]};
  const e={x:19.01,y:11,hp,mhp:hp,spd:1.6,dmg:(12+lv*2.1)*fScl(lv),sc:2.6,r:.85,hr:1.15,traits:[],name:bk.nm,spr:null,fr:alFrames(0),cd:2.4,aggro:1,burn:0,slow:0,flash:0,tp:3,boss:1,owm:pick,owlair:L,st:'idle',stT:0,anim:0,fa:Math.PI/2,hit:0,fly:1,ar:1};
  e.z=0;if(pick=='wyrm'){e.rise=0;e.st='under';e.owinv=1}if(pick=='scarecrow'){e.x=19.01;e.y=7.9}

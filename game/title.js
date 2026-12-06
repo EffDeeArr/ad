@@ -5,6 +5,10 @@
    The menu eases in (the logo drops into place, the buttons slide up one after another) and a calm theme plays: slow pads, a soft plucked line and a deep
    bass from the floor-music engine (fmus.js), no drums.
    Off when the 3D renderer isn't in use, in the classic UI, or while the GPU warning is showing. */
+/* 0.9.419: the page first draws the menu before this file's hooks run (they wait for the page to finish loading), so for a moment the old, plain menu
+   showed before the city and the entrance. Until the title screen is set up, the menu is hidden on a dark background. */
+/* (the hiding itself is in ui.js, which loads in the page's head) */
+function tfReady(){try{document.documentElement.classList.add('tfready')}catch(e){}}
 const TF={on:0,built:0,segs:[],si:0,u:0,fade:1,lt:0,a0:0,ph:0,fail:0};
 const TF_SEED=424242;
 function tfOk(){try{return !UICL&&!!(window.GLR&&GLR.ok&&GLR.want)&&!gpuBad()&&!NET&&!DM&&!BN.on}catch(e){return false}}
@@ -58,15 +62,16 @@ function tfCss(){if(document.getElementById('tfcss'))return;const st=document.cr
 @keyframes tfLogo{from{opacity:0;transform:translateY(-6vmin) rotate(-8deg) scale(1.15)}to{opacity:1;transform:rotate(-3deg)}}
 @keyframes tfBtn{from{opacity:0;transform:translateY(3.5vmin)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#ov .mmh.tfin,#ov .mmb.tfin>*,#ver.tfin{animation:none}}`;document.head.appendChild(st)}
-function tfOnTitle(){try{if(!UICL){const h=ov.querySelector('.mmh'),b=ov.querySelector('.mmb'),v=document.getElementById('ver');if(h)h.classList.add('tfin');if(b)b.classList.add('tfin');if(v)v.classList.add('tfin')}
- if(tfOk()&&tfBuild()){TF.on=1;TF.fade=1;ov.classList.add('tfon')}
+function tfOnTitle(){try{if(tfOk()&&tfBuild()){TF.on=1;TF.fade=1;ov.classList.add('tfon')}
+ /* the entrance starts after the city is built (building it holds everything up for a moment), and only then is the menu shown at all */
+ if(!UICL){const h=ov.querySelector('.mmh'),b=ov.querySelector('.mmb'),v=document.getElementById('ver');for(const el of[h,b,v])if(el){el.classList.remove('tfin');void el.offsetWidth;el.classList.add('tfin')}}tfReady()
  /* the theme starts with the title (the desktop app lets sound play without a click first; a browser waits for the first click or key) */try{initAudio()}catch(e){}}catch(e){console.error(e)}}
 addEventListener('pointerdown',()=>{try{initAudio()}catch(e){}},{once:true});addEventListener('keydown',()=>{try{initAudio()}catch(e){}},{once:true});
 addEventListener('load',()=>{
  tfCss();
  {const _t=title;title=function(...a){const r=_t.apply(this,a);tfOnTitle();return r}}
  /* the first title screen went up before this file's hooks did */
- if(state=='menu'&&document.getElementById('go'))tfOnTitle();
+ if(state=='menu'&&document.getElementById('go'))tfOnTitle();tfReady();
  /* anything that builds a floor for real ends the fly-through (and makes the next title screen build its city again) */
  {const _s=startFloor;startFloor=function(...a){if(!TF.building)tfDrop();return _s.apply(this,a)}}
  {const _l=loop;loop=function(t){try{const up=TF.on&&tfTitleUp();if(!up&&ov.classList.contains('tfon')&&state!='menu')ov.classList.remove('tfon');

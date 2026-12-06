@@ -38,7 +38,10 @@ const UI_CSS=`
 @keyframes uiGlow{0%,100%{box-shadow:0 0 10px 2px var(--aram-glow),0 0 26px 6px #f2c14e66}50%{box-shadow:0 0 18px 5px var(--gold),0 0 40px 12px #d69cff77}}
 @keyframes uiIn{from{opacity:0;transform:translateY(2.5vmin)}to{opacity:1;transform:none}}
 .ui-in{animation:uiIn var(--t-slow) var(--ease-pop) both}
-@media (prefers-reduced-motion:reduce){.ui-in,.ui-glow{animation:none}}`;
+@media (prefers-reduced-motion:reduce){.ui-in,.ui-glow{animation:none}}
+/* until the title screen is set up (title.js), the menu stays hidden on a dark background, so the plain menu never flashes up first */
+html:not(.tfready) #ov{background:#07050d!important}html:not(.tfready) #ov>*{visibility:hidden!important}`;
+setTimeout(()=>{try{document.documentElement.classList.add('tfready')}catch(e){}},8000);
 (function(){try{const st=document.createElement('style');st.id='uitokens';st.textContent=UI_CSS;(document.head||document.documentElement).appendChild(st)}catch(e){}})();
 /* the tokens for canvas drawing */
 const UIK={};
