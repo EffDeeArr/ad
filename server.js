@@ -1258,8 +1258,8 @@ function startServer(port, hostToken, opts) {
             break;
           }
           case 'amx': { // co-op ARAM (0.9.400): a guest's augment asks the host's monsters for something (charm one, chase a decoy, wake a mimic, push the ghost back, the guest's size); the host tells everyone where the ghost and the sappers' charges are
-            if (!running || cfg.mode !== 'coop' || !['chm', 'dec', 'sz', 'mim', 'ghh', 'gh', 'chg', 'pnc', 'bh', 'kd', 'kdh'].includes(o.k)) break;
-            if ((o.k === 'gh' || o.k === 'chg' || o.k === 'kd') && id !== hostId) break; // 0.9.412: kd = someone was knocked down (host), kdh = a guest's hit on the host's stagger meter
+            if (!running || cfg.mode !== 'coop' || !['chm', 'dec', 'sz', 'mim', 'ghh', 'gh', 'chg', 'pnc', 'bh', 'kd', 'kdh', 'tl'].includes(o.k)) break;
+            if ((o.k === 'gh' || o.k === 'chg' || o.k === 'kd' || o.k === 'tl') && id !== hostId) break; // 0.9.413: tl = a monster's attack tell (host) // 0.9.412: kd = someone was knocked down (host), kdh = a guest's hit on the host's stagger meter
             const r = { t: 'amx', from: id, fl: num(o.fl, 0, 9999) | 0, k: o.k };
             for (const k of ['n', 'x', 'y', 'vx', 'vy', 's']) if (typeof o[k] === 'number' && isFinite(o[k])) r[k] = +num(o[k], -500, 1e7).toFixed(2);
             all(r, id);

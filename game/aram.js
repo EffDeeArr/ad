@@ -47,7 +47,7 @@ const RAMM=[
  {k:'m_zerk',t:2,n:'Berserkers',d:'Monsters get faster and hit harder the more hurt they are.'},
  {k:'m_reinf',t:2,n:'Reinforcements',d:'A fresh pack of three monsters arrives every 25 seconds until the portal opens.'},
  {k:'m_raise',t:2,n:'Restless Dead',d:'One in four slain monsters gets back up 3 seconds later at half health.'}];
-const RAMTN=['Silver','Gold','Prismatic'],RAMTC=['#c8d0de','#f2c14e','#d69cff'],RAMTI=['#5a6272','#8a6210','#6e2fa0'];
+const RAMTN=['Silver','Gold','Prismatic'],RAMTC=['#c8d0de','#f2c14e','#d69cff'],RAMTI=['#5a6272','#8a6210','#6e2fa0'];/* (the same colours are the --tier-N tokens in ui.js, for the menus) */
 let RAM=null;
 const ramOn=()=>typeof rmOn=='function'&&rmOn('aram')&&!(typeof OW!='undefined'&&OW);
 const ramHas=k=>!!(RAM&&RAM.a.includes(k)),ramMut=k=>!!(RAM&&RAM.m.includes(k));
