@@ -1238,6 +1238,14 @@ function startServer(port, hostToken, opts) {
             if (c.length) all({ t: 'vxc', fl: num(o.fl, 0, 9999) | 0, c }, id);
             break;
           }
+          case 'ctd': { // co-op (0.9.414): floor 30, the Static Cantor. Host only (its pose, its attacks, messages), except a guest's hit on one of its hands (hh)
+            if (!running || cfg.mode !== 'coop' || !['p', 'hz', 'm', 'hh'].includes(o.k)) break;
+            if (o.k !== 'hh' && id !== hostId) break;
+            const r = { t: 'ctd', from: id, fl: num(o.fl, 0, 9999) | 0, k: o.k };
+            for (const k of ['n', 'x', 'y', 'z', 'a', 'b', 'c', 'd', 'u', 'v', 'w', 's', 'g', 'o', 'h', 'f', 'l', 'i', 'j']) if (typeof o[k] === 'number' && isFinite(o[k])) r[k] = +num(o[k], -1e7, 1e7).toFixed(4);
+            all(r, id);
+            break;
+          }
           case 'arb': { // co-op (0.9.394): the Pillar Hall boss's pose, host only
             if (id !== hostId || !running || cfg.mode !== 'coop') break;
             all({ t: 'arb', fl: num(o.fl, 0, 9999) | 0, s: txt(o.s, 8), a: +num(o.a, -2, 30).toFixed(2), r: +num(o.r, -2, 4).toFixed(2), g: +num(o.g, -2, 30).toFixed(2), z: +num(o.z, -10, 60).toFixed(2), f: +num(o.f, -100, 100).toFixed(2), b: num(o.b, 0, 127) | 0 }, id);

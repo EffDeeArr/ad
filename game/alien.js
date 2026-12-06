@@ -1,7 +1,7 @@
 /* ===== The alien world: floors 26+ (and the cutscene that takes you there) =====
    Same level themes as before, but grown out of pearl stone and living crystal: violet-teal textures with glowing veins,
    a floating-spire skyline, alien props, hover-pods instead of cars, and no humans. */
-const alienOn=()=>fl>25&&(!DM||(typeof CO=='function'&&CO()))&&!BN.on&&!MAPT&&!SHOPF&&!isCm()&&!(typeof CASF!='undefined'&&CASF)&&!(typeof SPCF!='undefined'&&SPCF)&&!(typeof TH!='undefined'&&TH&&(TH.shop||TH.hide));
+const alienOn=()=>(fl>25&&fl<31)&&(!DM||(typeof CO=='function'&&CO()))&&!BN.on&&!MAPT&&!SHOPF&&!isCm()&&!(typeof CASF!='undefined'&&CASF)&&!(typeof SPCF!='undefined'&&SPCF)&&!(typeof TH!='undefined'&&TH&&(TH.shop||TH.hide));
 let ALNSKY=null,ALNSKY0=null,ALNAMB=null;
 const aln_px=(r,g,b)=>(255<<24|(b>255?255:b<0?0:b|0)<<16|(g>255?255:g<0?0:g|0)<<8|(r>255?255:r<0?0:r|0))>>>0;
 /* recolour a texture: shadows go indigo, mid-tones teal-violet, highlights pearl, then panel seams and a few glowing veins */
@@ -49,7 +49,7 @@ function alnUpper(hue){const tint=ALN_TINT[Math.abs(hue|0)%8];return mkT(g=>{con
 function alnSky(on){if(on){if(!ALNSKY0)ALNSKY0=SKYT||mkTowers();if(!ALNSKY){const S=ALNSKY0;ALNSKY=new Uint32Array(S.length);for(let i=0;i<S.length;i++){const v=S[i];if((v>>>24)<128){ALNSKY[i]=v;continue}const r=v&255,g=(v>>8)&255,b=(v>>16)&255,l=r*.3+g*.59+b*.11;
 ALNSKY[i]=aln_px(26+Math.min(l,110)*.3,18+Math.min(l,110)*.25,60+Math.min(l,110)*.45)}}SKYT=ALNSKY}else if(ALNSKY0&&SKYT===ALNSKY)SKYT=ALNSKY0}
 /* ceiling and floor gradients (called right after the normal ones are built) */
-const alnGradOk=()=>alienOn()||(fl>25&&(!DM||(typeof CO=='function'&&CO()))&&typeof TH!='undefined'&&TH&&TH.shop);
+const alnGradOk=()=>alienOn()||((fl>25&&fl<31)&&(!DM||(typeof CO=='function'&&CO()))&&typeof TH!='undefined'&&TH&&TH.shop);
 function alnGrad(){if(!alnGradOk())return;for(let y=0;y<H/2;y++){const t=y/(H/2),k=t*t,r=26+60*k|0,g=14+50*k|0,b=64+90*k|0;CL[y]=(255<<24|b<<16|g<<8|r)>>>0;const d=Math.max(.14,(H/2-y)/(H/2));FL[H-1-y]=sh(hsl(262,.3,.14),256*d)}}
 /* drifting light motes and a faint aurora tint over the whole view */
 function alnFx(){const t=T;ctx.save();for(let i=0;i<12;i++){const a=(i*0.6180339)%1,b=(i*0.3819660+i*i*.013)%1,x=(a*LW+Math.sin(t*.4+i)*9)%LW,y=((b*LH-t*(3+(i%5)*1.5))%LH+LH)%LH,m=i%3,c=m==0?'110,255,230':m==1?'210,140,255':'140,200,255';ctx.fillStyle=`rgba(${c},${.1+.12*Math.sin(t*2+i*3)**2})`;ctx.fillRect(x,y,1,1)}

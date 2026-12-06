@@ -147,3 +147,6 @@ addEventListener('load',()=>{{const _u=update;update=function(dt){_u(dt);try{if(
 addEventListener('load',()=>{
  {const _e=envSplash;envSplash=function(a,wd,w,base,sl){const sv=VXSPL;VXSPL=base>0?base:0;try{return _e(a,wd,w,base,sl)}finally{VXSPL=sv}}}
  {const _h=hit;hit=function(e,a,w){const sv=VXSPL;VXSPL=w&&!w.m&&a>0?a:sv;try{return _h(e,a,w)}finally{VXSPL=sv}}}});
+/* 0.9.414: a floor that isn't built from the grid (the castle, the station, the cathedral, custom maps) never calls g3dBuild, so the last floor's breakable
+   walls stayed behind: drawn in the new map and solid in it. Every floor now starts without them; g3dBuild makes new ones for a grid floor. */
+addEventListener('load',()=>{const _sf=startFloor;startFloor=function(...a){try{VX=null;vxGLClear();VXDB=[]}catch(e){}return _sf.apply(this,a)}});
