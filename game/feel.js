@@ -34,7 +34,7 @@ let FES=null;function feTex(){if(FES)return FES;const T_={};
  T_.glintR=mk(g=>{g.translate(32,32);const r=g.createRadialGradient(0,0,0,0,0,12);r.addColorStop(0,'#fff0f0');r.addColorStop(.4,'#ff3a2a');r.addColorStop(1,'rgba(255,40,20,0)');g.fillStyle=r;g.fillRect(-14,-14,28,28);g.fillStyle='#ff5a40';for(let k=0;k<4;k++){g.rotate(Math.PI/2);g.beginPath();g.moveTo(-2.6,0);g.lineTo(0,-28);g.lineTo(2.6,0);g.fill()}});
  return FES=T_}
 /* one impact noise: a short filtered burst and a tone; quiet, placed in the room */
-let FEIT=0;function feImpSnd(m,x,y){const t=performance.now();if(t-FEIT<28)return;FEIT=t;const src={x,y,r:3};try{
+let FEIT=0;/* 0.9.422: silent: the bullet-impact pings and the casing tinks squeaked on every shot */function feImpSnd(m,x,y){return;const t=performance.now();if(t-FEIT<28)return;FEIT=t;const src={x,y,r:3};try{
  if(m=='m'){snd(2100+Math.random()*900,.07,'sine',.035,-300,src);snd(4200+Math.random()*800,.03,'square',.008,-1500,src);if(Math.random()<.22)setTimeout(()=>snd(2600+Math.random()*1400,.24,'sine',.022,-1300,src),20)}
  else if(m=='w'){snd(240+Math.random()*60,.07,'triangle',.06,-90,src);snd(820,.03,'square',.012,-400,src)}
  else{snd(180+Math.random()*50,.05,'square',.03,-80,src);snd(1500+Math.random()*700,.04,'sawtooth',.012,-900,src)}}catch(e){}}
@@ -49,7 +49,7 @@ function feImpact(a,wd,melee,hz){const c=Math.cos(a),s=Math.sin(a),d=Math.max(.0
  if(!melee)feImpSnd(m,x,y);
  if(VX)try{vxShot(a,wd,melee,hz)}catch(er){}}
 /* ---------- casings ---------- */
-function feTink(kind,sc){const n=kind=='shell'?2:3;for(let i=0;i<n;i++)setTimeout(()=>{try{if(kind=='shell')snd(520+Math.random()*160,.05,'triangle',.03/(i+1),-120);else snd((kind=='big'?2400:3400)+Math.random()*1400,.035,'triangle',.016/(i+1)*(sc||1),-400)}catch(e){}},360+i*(110+Math.random()*60)+Math.random()*80)}
+function feTink(kind,sc){return;const n=kind=='shell'?2:3;for(let i=0;i<n;i++)setTimeout(()=>{try{if(kind=='shell')snd(520+Math.random()*160,.05,'triangle',.03/(i+1),-120);else snd((kind=='big'?2400:3400)+Math.random()*1400,.035,'triangle',.016/(i+1)*(sc||1),-400)}catch(e){}},360+i*(110+Math.random()*60)+Math.random()*80)}
 function feEject(kind,sc){try{if(PTC.length>700)return;const X=feTex(),a=P.a,rx=-Math.sin(a),ry=Math.cos(a),sp=.9+Math.random()*.9,t=kind=='shell'?X.shell:kind=='big'?X.bigb:S.brass;if(!t)return;
  ptcPush({x:P.x+Math.cos(a)*.25+rx*.12,y:P.y+Math.sin(a)*.25+ry*.12,z:.38,vx:rx*sp+Math.cos(a)*.2,vy:ry*sp+Math.sin(a)*.2,vz:1.3+Math.random()*1.1,life:1.1,l0:1.1,t,s:(kind=='shell'?.05:kind=='big'?.05:.035)*(sc||1)+.02,g:9});feTink(kind,sc)}catch(e){}}
 /* ---------- tells ---------- */
