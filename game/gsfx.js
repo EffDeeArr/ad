@@ -7,7 +7,7 @@
    sounds, quieter and panned with distance. Until the samples are ready (or if anything fails) the old blip plays. */
 const GS={buf:{},ld:0,ok:0,v:{}};
 /* 0.9.433: every gunshot 25% quieter (heard so often, they were rough on the ears) */
-const GS_VOL=.75;
+const GS_VOL=.375;
 /* gun -> [sample, loudness, pitch spread, most at once] */
 /* 0.9.424: the samples are crunchier and fuller now (16-bit console style), so a little quieter.
    0.9.425: the last number is the base speed: the two lasers a bit slower (deeper). (0.9.426: the gunpowder guns back at normal speed) */
