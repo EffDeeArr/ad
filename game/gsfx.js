@@ -1,0 +1,29 @@
+/* ===== gsfx.js (0.9.423): recorded gunshots =====
+   Each gun fires a real recorded shot instead of the old synth blip (the samples are in gsfx_data.js, loaded once sound starts):
+   Pistol a Walther PPQ, Twin fang a Bersa .380, Hand cannon a .38 revolver, Scattergun a Nova pump shotgun, Fan gun a Model 12 shotgun,
+   Rattler a Carl Gustav M45 SMG, Minigun an AK-47 (cut short), Marksman an AR-15, Sniper a Mosin-Nagant, Needler and Lance sci-fi shots.
+   Every shot is pitched a hair up or down at random so fast fire doesn't sound like one sample looping. The automatic guns keep only a few
+   shots ringing at once (the oldest is cut short) so they stay tight instead of smearing. Other players' shots in multiplayer use the same
+   sounds, quieter and panned with distance. Until the samples are ready (or if anything fails) the old blip plays. */
+const GS={buf:{},ld:0,ok:0,v:{}};
+/* gun -> [sample, loudness, pitch spread, most at once] */
+const GSK={Pistol:['pistol',.62,.05,4],'Twin fang':['twin',.5,.06,4],'Hand cannon':['hcannon',.8,.04,3],Scattergun:['scatter',.8,.04,3],'Fan gun':['fan',.7,.05,3],
+ Rattler:['rattler',.42,.06,3],Minigun:['minigun',.36,.07,3],Marksman:['marksman',.72,.04,3],Sniper:['sniper',.85,.03,2],Needler:['needler',.26,.08,3],Lance:['lance',.6,.03,2]};
+function gsLoad(){if(GS.ld)return;GS.ld=1;try{const s=document.createElement('script');s.src='gsfx_data.js';s.onload=()=>{GS.ld=2;gsDecode()};s.onerror=()=>{GS.ld=0};document.head.appendChild(s)}catch(e){GS.ld=0}}
+function gsDecode(){try{if(!window.GSFX_DATA||!AC||GS.ok||GS.dec)return;GS.dec=1;let n=0;const ks=Object.keys(GSFX_DATA);
+ for(const k of ks){const b=atob(GSFX_DATA[k]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+  AC.decodeAudioData(u.buffer,buf=>{GS.buf[k]=buf;if(++n==ks.length)GS.ok=1},()=>{if(++n==ks.length)GS.ok=1})}}catch(e){}}
+/* play one shot: vol scales it, pan -1..1 */
+function gsShot(k,vol,pan){const d=GSK[k];if(!d||!AC||AC.state!=='running')return false;const buf=GS.buf[d[0]];if(!buf)return false;try{
+ const A=AC,n=A.currentTime,s=A.createBufferSource(),g=A.createGain();s.buffer=buf;s.playbackRate.value=1+(Math.random()*2-1)*d[2];g.gain.value=d[1]*vol;s.connect(g);
+ let out=g;if(pan&&A.createStereoPanner){const p=A.createStereoPanner();p.pan.value=pan;g.connect(p);out=p}out.connect(A.destination);
+ /* a little of the room (sfx.js's reverb) */if(typeof SFX!='undefined'&&SFX.rv&&SFX.cx===A){const sg=A.createGain();sg.gain.value=.22;out.connect(sg);sg.connect(SFX.rv)}
+ s.start(n);const L=GS.v[k]||(GS.v[k]=[]);L.push({s,g,t:n});while(L.length>d[3]){const o=L.shift();try{o.g.gain.setTargetAtTime(0,n,.012);o.s.stop(n+.08)}catch(e){}}
+ s.onended=()=>{const i=L.findIndex(o=>o.s===s);if(i>=0)L.splice(i,1)};return true}catch(e){return false}}
+/* your own shot (fire() in index.html); false = play the old sound */
+function gsPlay(w,tw){if(typeof BN!='undefined'&&BN.on)return true;if(!AC||AC.state!=='running')try{initAudio()}catch(e){}if(!GS.ok){gsLoad();if(GS.ld==2)gsDecode();return false}
+ const ok=gsShot(w.k,tw?.85:1,0);if(ok)try{if(typeof sfxDuck=='function')sfxDuck(.12,.12)}catch(e){}return ok}
+/* someone else's shot (multiplayer) */
+function gsRemote(o){try{if(!GS.ok||!P)return false;const rp=RP.find(q=>q.id==o.id);if(!rp||!GSK[rp.gun])return false;const dx=o.x-P.x,dy=o.y-P.y,dd=Math.hypot(dx,dy),r=5;let v=.75*Math.max(0,1-dd/(r*8))/(1+(dd/r)*(dd/r)*.5);if(v<.01)return true;
+ const pan=dd>.5?Math.max(-.9,Math.min(.9,(-dx*Math.sin(P.a)+dy*Math.cos(P.a))/dd*Math.min(1,dd/3))):0;return gsShot(rp.gun,v,pan)}catch(e){return false}}
+addEventListener('load',()=>{{const _i=initAudio;initAudio=function(){_i();try{if(AC){gsLoad();if(GS.ld==2)gsDecode()}}catch(e){}}}try{if(AC){gsLoad()}}catch(e){}});
