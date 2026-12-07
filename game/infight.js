@@ -33,5 +33,5 @@ addEventListener('load',()=>{
  /* shots hitting monsters, before everything moves */
  {const _u=update;update=function(dt){try{if(ifOn())ifShots()}catch(e){console.error(e)}return _u(dt)}}
  /* your hits can win a monster back */
- {const _h=hit;hit=function(e,a,w){if(e&&e.ift&&Math.random()<.33)e.ift=null;return _h(e,a,w)}}
+ {const _h=hit;hit=function(e,a,w){if(e&&e.ift&&!(e.rabT>T)&&Math.random()<.33)e.ift=null;return _h(e,a,w)}}
 });

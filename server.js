@@ -1247,8 +1247,8 @@ function startServer(port, hostToken, opts) {
             break;
           }
           case 'kdr': { // co-op (0.9.427): key doors: someone picked up the floor's key (g) or opened door n (o); anyone may send it
-            if (!running || cfg.mode !== 'coop' || !['g', 'o'].includes(o.k)) break;
-            all({ t: 'kdr', from: id, fl: num(o.fl, 0, 9999) | 0, k: o.k, n: num(o.n, 0, 15) | 0 }, id);
+            if (!running || cfg.mode !== 'coop' || !['g', 'o', 'r', 'b'].includes(o.k)) break; // 0.9.429: r = Rabble Rouser on monster n, b = Architect wall at x,y facing a
+            all({ t: 'kdr', from: id, fl: num(o.fl, 0, 9999) | 0, k: o.k, n: num(o.n, 0, 99999) | 0, x: num(o.x, -1e4, 1e4), y: num(o.y, -1e4, 1e4), a: num(o.a, -100, 100) }, id);
             break;
           }
           case 'arb': { // co-op (0.9.394): the Pillar Hall boss's pose, host only
