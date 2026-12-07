@@ -1,7 +1,7 @@
 /* ===== newpow.js (0.9.429): six new powers =====
    Rabble Rouser: your hits sometimes turn a monster on its nearest neighbour (infight.js does the fighting).
    Recall Rounds: shots that miss stay stuck in the walls, glowing; starting a reload rips them all back to you, through anything in the way.
-   Copycat: killing a monster with traits (swift, armored, volatile...) gives you the same trait for 10 seconds.
+   Copycat: killing a monster with traits (swift, armored, volatile...) gives you the same trait for 5 seconds (0.9.430: was 10).
    Architect: hold crouch for a second and a waist-high wall of the floor's own stone rises in front of you (breakable, like any wall).
    Blood Money: at a shop's register, whatever you can't cover in money you can pay in HP, a dollar a point.
    Bloodhound: the floor's key, its chests and its secret rooms are marked on your minimap.
@@ -33,8 +33,8 @@ function npSlugMesh(){if(NWPSL)return NWPSL;const{bx}=LM;NWPSL=[...bx(0,0,0,.05,
 const NWPT={swift:{n:'SWIFT',on:()=>{P.sp+=.35},off:p=>{p.sp-=.35}},armored:{n:'ARMORED',on:()=>{P.am=(P.am||1)*.6},off:p=>{p.am=(p.am||1)/.6}},
  splitter:{n:'SPLITTER',pw:'boom'},phaser:{n:'PHASER',pw:'ifr'},regen:{n:'REGEN',pw:'rreg'},volatile:{n:'VOLATILE',pw:'corpse'},shooter:{n:'SHOOTER',pw:'pierce'},
  charger:{n:'CHARGER',on:()=>{P.dm*=1.3},off:p=>{p.dm/=1.3}},frenzied:{n:'FRENZIED',on:()=>{P.rf*=1.4},off:p=>{p.rf/=1.4}}};
-function npCopy(tr){const d=NWPT[tr];if(!d)return;if(NWP.cpP!==P){NWP.cp={};NWP.cpP=P}const c=NWP.cp[tr];if(c){c.t=10;return}
- NWP.cp[tr]={t:10};if(d.pw)P.pw[d.pw]=(P.pw[d.pw]|0)+1;else d.on();npSay('COPIED: '+d.n,1.6);try{snd(700,.1,'triangle',.05,500);setTimeout(()=>snd(1100,.12,'triangle',.05,300),70)}catch(e){}}
+function npCopy(tr){const d=NWPT[tr];if(!d)return;if(NWP.cpP!==P){NWP.cp={};NWP.cpP=P}const c=NWP.cp[tr];if(c){c.t=5;return}
+ NWP.cp[tr]={t:5};if(d.pw)P.pw[d.pw]=(P.pw[d.pw]|0)+1;else d.on();npSay('COPIED: '+d.n,1.6);try{snd(700,.1,'triangle',.05,500);setTimeout(()=>snd(1100,.12,'triangle',.05,300),70)}catch(e){}}
 function npCopyStep(dt){if(NWP.cpP!==P){NWP.cp={};NWP.cpP=P;return}for(const k in NWP.cp){const c=NWP.cp[k];c.t-=dt;if(c.t<=0){const d=NWPT[k];if(d.pw){P.pw[d.pw]=(P.pw[d.pw]|0)-1;if(P.pw[d.pw]<=0)delete P.pw[d.pw]}else d.off(P);delete NWP.cp[k]}}}
 
 /* ---- Architect ---- */
@@ -58,6 +58,22 @@ function npHound(mx,my,MSx,ox,oy,scroll){if(!nwp('hound'))return;const c=ctx,pt=
  if(typeof KD!='undefined'&&KD&&!KD.got&&ok(KD.key.x,KD.key.y)){const[a,b]=pt(KD.key.x,KD.key.y),col=KDC[KD.col].h;c.fillStyle='#1a1424';c.beginPath();c.arc(a,b-1,2.6,0,6.2832);c.fill();c.fillRect(a-1.2,b,2.4,4.5);c.fillStyle=col;c.beginPath();c.arc(a,b-1,1.7,0,6.2832);c.fill();c.fillRect(a-.5,b,1,3.8);c.fillRect(a,b+2.6,1.6,.9)}
  c.restore()}
 
+/* ---- shop shelf models: a bullhorn, a magnet pulling bullets, a cat-eared mask, bricks and a trowel, a coin and a drop of blood, a magnifier over a map ---- */
+function npShopIcon(id){const B=vmBox,C=(x,y,z,r,l,c,o)=>vmCyl(x,y,z,r,l,c,Object.assign({ax:'y',n:8},o)),Z=(x,y,z,r,l,c,o)=>vmCyl(x,y,z,r,l,c,Object.assign({ax:'z',n:12},o)),S=shSph,
+ RD=[206,48,56],YL=[255,214,70],GY=[150,154,166],DG=[70,72,84],BK=[30,30,38],GD=[232,184,60],WH=[244,244,238],CY=[120,230,255],BR=[150,104,62],ST=[132,128,140];
+ switch(id){
+ case'rabble':return[...Z(0,.13,-.07,.026,.13,RD,{r2:.075}),...Z(0,.13,.06,.078,.014,YL),...Z(0,.13,-.085,.03,.02,DG),...B(0,.07,-.035,.026,.08,.026,BK),...B(0,.115,-.02,.02,.02,.05,BK)];
+ case'recall':return[...B(-.052,.085,0,.036,.12,.042,RD),...B(.052,.085,0,.036,.12,.042,RD),...B(0,.03,0,.14,.036,.042,RD),...B(-.052,.155,0,.038,.03,.044,GY),...B(.052,.155,0,.038,.03,.044,GY),
+  ...C(-.03,.21,0,.012,.035,GD),...C(-.03,.245,0,.012,.012,[200,120,40],{r2:.003}),...C(.035,.235,0,.012,.035,GD),...C(.035,.27,0,.012,.012,[200,120,40],{r2:.003}),...B(0,.205,0,.012,.012,.012,[255,240,170],{e:1}),...B(.005,.25,0,.01,.01,.01,[255,240,170],{e:1})];
+ case'copy':return[...B(0,.11,0,.17,.12,.022,WH),...B(0,.045,0,.12,.02,.022,WH),...B(-.06,.185,0,.045,.045,.022,WH,{rz:.78}),...B(.06,.185,0,.045,.045,.022,WH,{rz:.78}),...B(-.06,.18,.012,.022,.022,.004,[240,150,170],{rz:.78}),...B(.06,.18,.012,.022,.022,.004,[240,150,170],{rz:.78}),
+  ...B(-.04,.12,.012,.035,.022,.006,BK),...B(.04,.12,.012,.035,.022,.006,BK),...B(0,.085,.012,.014,.01,.006,[240,150,170]),...B(-.045,.075,.012,.04,.004,.004,DG,{rz:.15}),...B(.045,.075,.012,.04,.004,.004,DG,{rz:-.15})];
+ case'arch':return[...B(-.045,.025,0,.085,.045,.07,ST),...B(.045,.025,0,.085,.045,.07,[120,116,128]),...B(0,.073,0,.085,.045,.07,[140,136,150]),...B(-.09,.073,0,.04,.045,.07,ST),...B(.09,.073,0,.04,.045,.07,[120,116,128]),
+  ...B(.03,.135,.01,.09,.008,.06,[200,204,214],{rz:-.35}),...B(-.025,.155,.01,.03,.014,.014,DG,{rz:-.35}),...B(-.06,.172,.01,.05,.022,.022,BR,{rz:-.35})];
+ case'blood':return[...Z(-.03,.09,0,.07,.018,GD),...Z(-.03,.09,.018,.05,.004,[255,226,120]),...B(-.03,.09,.021,.012,.06,.003,[190,140,40]),...B(-.03,.09,.021,.04,.012,.003,[190,140,40]),
+  ...S(.065,.05,.02,.035,[200,24,40]),...C(.065,.06,.02,.03,.06,[200,24,40],{r2:.002})];
+ case'hound':return[...B(0,.012,0,.21,.012,.16,[236,222,180]),...B(-.05,.02,-.03,.03,.004,.004,RD,{ry:.78}),...B(-.05,.02,-.03,.03,.004,.004,RD,{ry:-.78}),...B(.03,.02,.04,.05,.004,.004,BR),...B(.0,.02,-.05,.004,.004,.06,BR),
+  ...Z(.035,.115,0,.055,.014,DG),...Z(.035,.115,.002,.045,.012,CY,{e:1}),...B(-.025,.05,.006,.022,.085,.022,BR,{rz:-.72}),...B(-.004,.074,.006,.026,.02,.026,DG,{rz:-.72})];
+ }return null}
 /* ---- the little HUD: copied traits, and messages ---- */
 function npHud(){if(state!='play'||typeof ctx=='undefined')return;const c=ctx;c.save();c.setTransform(U,0,0,U,0,0);const lh=c.canvas.height/U;c.textBaseline='middle';
  const ks=Object.keys(NWP.cp);if(ks.length&&NWP.cpP===P){c.textAlign='left';c.font='6px "DotGothic16",monospace';let y=lh-62;for(const k of ks){const t=Math.ceil(NWP.cp[k].t),s=NWPT[k].n+' '+t;c.fillStyle='#1a1424';c.fillText(s,9,y+1);c.fillStyle=UIK.gold||'#ffc24a';c.fillText(s,8,y);y-=8}}
@@ -69,11 +85,13 @@ addEventListener('load',()=>{
  POW.push(
   {id:'rabble',n:'Rabble Rouser',get sp(){return NWPV()},d:'Hits have a 5% chance to turn the target on the nearest monster.'},
   {id:'recall',n:'Recall Rounds',get sp(){return NWPV()},d:'Missed shots stick in walls. Reloading pulls them back through enemies.'},
-  {id:'copy',n:'Copycat',get sp(){return NWPV()},d:'Kill a monster with a trait to copy that trait for 10s.'},
+  {id:'copy',n:'Copycat',get sp(){return NWPV()},d:'Kill a monster with a trait to copy that trait for 5s.'},
   {id:'arch',n:'Architect',get sp(){return NWPV()},d:'Hold crouch for 1s to raise a stone wall in front of you. 5s cooldown.'},
   {id:'blood',n:'Blood Money',get sp(){return NWPV()},d:'Pay for shop items with HP when you are short on money.'},
   {id:'hound',n:'Bloodhound',get sp(){return NWPV()},d:'Keys, chests and secret rooms show on your minimap.'});
  try{for(const k of['rabble','recall','copy','arch','blood','hound'])UNIQ.add(k);GUNPW.add('recall')}catch(e){}
+ /* their shop models (0.9.430) */
+ {const _si=shIcon0;shIcon0=function(id,col,dk){const m=npShopIcon(id);return m||_si(id,col,dk)}}
  /* Rabble Rouser and Copycat watch your hits */
  {const _h=hit;hit=function(e,a,w){const r=_h(e,a,w);try{if(e){e.lastPH=T;if(nwp('rabble')&&!e.dead&&Math.random()<.05){if(typeof CLI=='function'&&CLI()){if(e.nid!==undefined)netSend({t:'kdr',fl,k:'r',n:e.nid})}else npRabble(e)}}}catch(er){}return r}}
  {const _k=kill;kill=function(e,...a){try{if(e&&!e.dead&&nwp('copy')&&T-(e.lastPH||-9)<.7&&Array.isArray(e.traits))for(const t of e.traits)npCopy(t)}catch(er){}return _k(e,...a)}}
