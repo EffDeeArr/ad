@@ -1246,6 +1246,11 @@ function startServer(port, hostToken, opts) {
             all(r, id);
             break;
           }
+          case 'kdr': { // co-op (0.9.427): key doors: someone picked up the floor's key (g) or opened door n (o); anyone may send it
+            if (!running || cfg.mode !== 'coop' || !['g', 'o'].includes(o.k)) break;
+            all({ t: 'kdr', from: id, fl: num(o.fl, 0, 9999) | 0, k: o.k, n: num(o.n, 0, 15) | 0 }, id);
+            break;
+          }
           case 'arb': { // co-op (0.9.394): the Pillar Hall boss's pose, host only
             if (id !== hostId || !running || cfg.mode !== 'coop') break;
             all({ t: 'arb', fl: num(o.fl, 0, 9999) | 0, s: txt(o.s, 8), a: +num(o.a, -2, 30).toFixed(2), r: +num(o.r, -2, 4).toFixed(2), g: +num(o.g, -2, 30).toFixed(2), z: +num(o.z, -10, 60).toFixed(2), f: +num(o.f, -100, 100).toFixed(2), b: num(o.b, 0, 127) | 0 }, id);
