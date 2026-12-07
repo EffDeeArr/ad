@@ -7,15 +7,17 @@
    sounds, quieter and panned with distance. Until the samples are ready (or if anything fails) the old blip plays. */
 const GS={buf:{},ld:0,ok:0,v:{}};
 /* gun -> [sample, loudness, pitch spread, most at once] */
-const GSK={Pistol:['pistol',.62,.05,4],'Twin fang':['twin',.5,.06,4],'Hand cannon':['hcannon',.8,.04,3],Scattergun:['scatter',.8,.04,3],'Fan gun':['fan',.7,.05,3],
- Rattler:['rattler',.42,.06,3],Minigun:['minigun',.36,.07,3],Marksman:['marksman',.72,.04,3],Sniper:['sniper',.85,.03,2],Needler:['needler',.26,.08,3],Lance:['lance',.6,.03,2]};
+/* 0.9.424: the samples are crunchier and fuller now (16-bit console style), so a little quieter.
+   0.9.425: the last number is the base speed: the two lasers a bit slower (deeper). (0.9.426: the gunpowder guns back at normal speed) */
+const GSK={Pistol:['pistol',.53,.05,4,1],'Twin fang':['twin',.43,.06,4,1],'Hand cannon':['hcannon',.68,.04,3,1],Scattergun:['scatter',.68,.04,3,1],'Fan gun':['fan',.6,.05,3,1],
+ Rattler:['rattler',.36,.06,3,1],Minigun:['minigun',.31,.07,3,1],Marksman:['marksman',.61,.04,3,1],Sniper:['sniper',.72,.03,2,1],Needler:['needler',.22,.08,3,.88],Lance:['lance',.51,.03,2,.88]};
 function gsLoad(){if(GS.ld)return;GS.ld=1;try{const s=document.createElement('script');s.src='gsfx_data.js';s.onload=()=>{GS.ld=2;gsDecode()};s.onerror=()=>{GS.ld=0};document.head.appendChild(s)}catch(e){GS.ld=0}}
 function gsDecode(){try{if(!window.GSFX_DATA||!AC||GS.ok||GS.dec)return;GS.dec=1;let n=0;const ks=Object.keys(GSFX_DATA);
  for(const k of ks){const b=atob(GSFX_DATA[k]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
   AC.decodeAudioData(u.buffer,buf=>{GS.buf[k]=buf;if(++n==ks.length)GS.ok=1},()=>{if(++n==ks.length)GS.ok=1})}}catch(e){}}
 /* play one shot: vol scales it, pan -1..1 */
 function gsShot(k,vol,pan){const d=GSK[k];if(!d||!AC||AC.state!=='running')return false;const buf=GS.buf[d[0]];if(!buf)return false;try{
- const A=AC,n=A.currentTime,s=A.createBufferSource(),g=A.createGain();s.buffer=buf;s.playbackRate.value=1+(Math.random()*2-1)*d[2];g.gain.value=d[1]*vol;s.connect(g);
+ const A=AC,n=A.currentTime,s=A.createBufferSource(),g=A.createGain();s.buffer=buf;s.playbackRate.value=(d[4]||1)*(1+(Math.random()*2-1)*d[2]);g.gain.value=d[1]*vol;s.connect(g);
  let out=g;if(pan&&A.createStereoPanner){const p=A.createStereoPanner();p.pan.value=pan;g.connect(p);out=p}out.connect(A.destination);
  /* a little of the room (sfx.js's reverb) */if(typeof SFX!='undefined'&&SFX.rv&&SFX.cx===A){const sg=A.createGain();sg.gain.value=.22;out.connect(sg);sg.connect(SFX.rv)}
  s.start(n);const L=GS.v[k]||(GS.v[k]=[]);L.push({s,g,t:n});while(L.length>d[3]){const o=L.shift();try{o.g.gain.setTargetAtTime(0,n,.012);o.s.stop(n+.08)}catch(e){}}
