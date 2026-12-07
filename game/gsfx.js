@@ -6,6 +6,8 @@
    shots ringing at once (the oldest is cut short) so they stay tight instead of smearing. Other players' shots in multiplayer use the same
    sounds, quieter and panned with distance. Until the samples are ready (or if anything fails) the old blip plays. */
 const GS={buf:{},ld:0,ok:0,v:{}};
+/* 0.9.433: every gunshot 25% quieter (heard so often, they were rough on the ears) */
+const GS_VOL=.75;
 /* gun -> [sample, loudness, pitch spread, most at once] */
 /* 0.9.424: the samples are crunchier and fuller now (16-bit console style), so a little quieter.
    0.9.425: the last number is the base speed: the two lasers a bit slower (deeper). (0.9.426: the gunpowder guns back at normal speed) */
@@ -15,10 +17,12 @@ function gsLoad(){if(GS.ld)return;GS.ld=1;try{const s=document.createElement('sc
 function gsDecode(){try{if(!window.GSFX_DATA||!AC||GS.ok||GS.dec)return;GS.dec=1;let n=0;const ks=Object.keys(GSFX_DATA);
  for(const k of ks){const b=atob(GSFX_DATA[k]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
   AC.decodeAudioData(u.buffer,buf=>{GS.buf[k]=buf;if(++n==ks.length)GS.ok=1},()=>{if(++n==ks.length)GS.ok=1})}}catch(e){}}
+/* 0.9.434: every shot goes through one gentle low-pass that rounds off the harshest crunch at the top (the body and the punch stay) */
+function gsLP(A){if(GS.lp&&GS.lpc===A)return GS.lp;const f=A.createBiquadFilter();f.type='lowpass';f.frequency.value=4200;f.Q.value=.5;const h=A.createBiquadFilter();h.type='highshelf';h.frequency.value=2500;h.gain.value=-4;f.connect(h);h.connect(A.destination);GS.lp=f;GS.lpc=A;return f}
 /* play one shot: vol scales it, pan -1..1 */
 function gsShot(k,vol,pan){const d=GSK[k];if(!d||!AC||AC.state!=='running')return false;const buf=GS.buf[d[0]];if(!buf)return false;try{
- const A=AC,n=A.currentTime,s=A.createBufferSource(),g=A.createGain();s.buffer=buf;s.playbackRate.value=(d[4]||1)*(1+(Math.random()*2-1)*d[2]);g.gain.value=d[1]*vol;s.connect(g);
- let out=g;if(pan&&A.createStereoPanner){const p=A.createStereoPanner();p.pan.value=pan;g.connect(p);out=p}out.connect(A.destination);
+ const A=AC,n=A.currentTime,s=A.createBufferSource(),g=A.createGain();s.buffer=buf;s.playbackRate.value=(d[4]||1)*(1+(Math.random()*2-1)*d[2]);g.gain.value=d[1]*vol*GS_VOL;s.connect(g);
+ let out=g;if(pan&&A.createStereoPanner){const p=A.createStereoPanner();p.pan.value=pan;g.connect(p);out=p}out.connect(gsLP(A));
  /* a little of the room (sfx.js's reverb) */if(typeof SFX!='undefined'&&SFX.rv&&SFX.cx===A){const sg=A.createGain();sg.gain.value=.22;out.connect(sg);sg.connect(SFX.rv)}
  s.start(n);const L=GS.v[k]||(GS.v[k]=[]);L.push({s,g,t:n});while(L.length>d[3]){const o=L.shift();try{o.g.gain.setTargetAtTime(0,n,.012);o.s.stop(n+.08)}catch(e){}}
  s.onended=()=>{const i=L.findIndex(o=>o.s===s);if(i>=0)L.splice(i,1)};return true}catch(e){return false}}
