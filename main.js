@@ -591,6 +591,16 @@ const mcOpen = dir => {
   } catch (x) { mcInfo.problems = [String(x && x.message || x)]; }
 };
 app.whenReady().then(() => mcOpen(readSettings().mcDir || ''));
+// Older updaters kept a backup folder for every version ever installed (resources/app-backup-*). Keep only the newest one.
+app.whenReady().then(() => setTimeout(() => {
+  try {
+    const res = path.dirname(__dirname);
+    if (path.basename(__dirname) !== 'app') return;   // only in an installed copy, never in a dev folder
+    const bk = fs.readdirSync(res, { withFileTypes: true }).filter(e => e.isDirectory() && /^app-backup-/.test(e.name))
+      .map(e => ({ f: path.join(res, e.name), t: fs.statSync(path.join(res, e.name)).mtimeMs })).sort((a, b) => b.t - a.t);
+    for (const b of bk.slice(1)) fs.rm(b.f, { recursive: true, force: true }, () => {});
+  } catch (e) {}
+}, 5000));
 ipcMain.handle('mc:status', e => trusted(e) ? mcInfo : null);
 ipcMain.handle('mc:choose', async e => {
   if (!trusted(e)) return null;

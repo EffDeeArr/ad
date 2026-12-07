@@ -99,6 +99,12 @@ function put(dst, data) {
 }
 // removes leftovers of renamed-aside files from earlier updates
 function sweep(dir) { try { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const f = path.join(dir, e.name); if (e.isDirectory()) { if (e.name !== 'node_modules') sweep(f); } else if (/\.old-\d+$/.test(e.name)) { try { fs.unlinkSync(f); } catch (x) {} } } } catch (e) {} }
+// only one backup is kept: the version being replaced now. Backups of older versions go.
+function pruneBackups(appDir, keep) {
+  const res = path.dirname(appDir);
+  try { for (const e of fs.readdirSync(res, { withFileTypes: true })) { const f = path.join(res, e.name); if (e.isDirectory() && /^app-backup-/.test(e.name) && f !== keep) { try { fs.rmSync(f, { recursive: true, force: true }); } catch (x) {} } } } catch (e) {}
+  try { fs.rmSync(keep, { recursive: true, force: true }); } catch (e) {}   // a fresh copy, not files from an older run mixed in
+}
 // downloads the release and installs it into appDir; throws before touching anything if the download is not valid
 // prog (optional): { onTry(attempt, url), onProg(got, total), onCheck() } for an updating screen
 async function download(f, rel, prog) { prog = prog || {}; const buf = await getRetry(f, [[rel.url, 'application/octet-stream'], [rel.api, 'application/octet-stream']], 200 << 20, prog.onTry, prog.onProg); if (prog.onCheck) prog.onCheck(); verify(buf, rel); return buf; }
@@ -123,6 +129,7 @@ function apply(buf, appDir, rel, curVer) {
   }
   sweep(appDir);
   const bak = path.join(path.dirname(appDir), 'app-backup-' + String(curVer).replace(/[\\/:]/g, '_'));
+  pruneBackups(appDir, bak);
   let n = 0;
   for (const [name, data] of files) {
     if (name === 'patch.json') continue;
