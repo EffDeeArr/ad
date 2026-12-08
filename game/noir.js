@@ -4,7 +4,9 @@
    It rides on the city engine: floorKind() says 'city' for the floor, and genCity / mkCityTex / cityProps hand over to the functions here. */
 let NOIR=0,NOIRFORCE=0,NOIRD=null;const NOIR_P=.05;
 function noirMode(){return(!DM&&!NET||CO())&&!MAPT&&!(typeof OW!='undefined'&&OW)}
-function noirRoll(f){f=f|0;if(f<1||f>14||f==5||f==10)return 0;if(NOIRFORCE)return NOIRFORCE==f?1:0;return mul(((seed|0)^0x2c1b3c6d)+f*104729)()<NOIR_P?1:0}
+let NRFK0=null;
+function noirRoll(f){f=f|0;if(f<1||f>14||f==5||f==10)return 0;if(NOIRFORCE)return NOIRFORCE==f?1:0;if(mul(((seed|0)^0x2c1b3c6d)+f*104729)()<NOIR_P)return 1;
+ /* 0.9.464: and about 5.5% of the floors that would have been ordinary dungeons (2 points of floors 1-14 move from the dungeon to here) */const k=NRFK0?NRFK0(f):'';return k&&k[0]=='t'&&mul(((seed|0)^0x51ed2741)+f*7919)()<.0547?1:0}
 const nrH=(a,b,c)=>{let h=Math.imul(a|0,374761393)^Math.imul(b|0,668265263)^Math.imul((c|0)+7,1274126177);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
 
 /* ---------- the street plan ---------- */
@@ -184,7 +186,7 @@ function noirSpawn(){if(!NOIR||!NOIRD)return;const keep=[],hum=[];for(const e of
  E=keep.concat(out)}
 
 /* ---------- lights: red neon over the signs, a bulb over every warehouse door ---------- */
-function noirLights(){if(!NOIR||!NOIRD||!LT)return;for(const l of LT){l.r*=1.25;l.k*=1.4;l.c=[1,.95,.85]}
+function noirLights(){if(!NOIR||!NOIRD||!LT||!GR||!GR.city||GR.shop)return;for(const l of LT){l.r*=1.25;l.k*=1.4;l.c=[1,.95,.85]}
  /* a bulb over every door with a name, and over the warehouse doors */{const seen=new Set();let n=0;for(let i=0;i<N*N&&n<26;i++){const v=g[i],c=v&&CB[v-1];if(!c||!c.n||c.n=='~'||c.n=='~2')continue;const x=i%N,y=i/N|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*N+x+dx;if(j<0||j>=N*N||g[j])continue;const key=(x>>1)+'|'+(y>>1);if(seen.has(key))break;seen.add(key);LT.push({x:x+.5+dx*.62,y:y+.5+dy*.62,z:1.45,r:4.5,c:[1,.92,.78],k:.9,dx:0,dy:0,fk:.01,ph:x+y});n++;break}}}
  let k=0;const seen=new Set(),NE={JAZZ:1,BAR:1,DINER:1,HOTEL:1,LOANS:1,CAFE:1,BILLIARDS:1,BOXING:1,'BAIL BONDS':1,'SHOP+':1};
  for(let i=0;i<N*N&&k<16;i++){const v=g[i],c=v&&CB[v-1];if(!c||!NE[c.n]||seen.has(c.n+(i%N>>2)+'|'+((i/N|0)>>2)))continue;const x=i%N,y=i/N|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*N+x+dx;if(g[j])continue;seen.add(c.n+(x>>2)+'|'+(y>>2));LT.push({x:x+.5+dx*.75,y:y+.5+dy*.75,z:1.3,r:4.2,c:[1,.16,.12],k:1.1,dx:0,dy:0,fk:.05,ph:x*3+y});k++;break}}
@@ -228,7 +230,7 @@ function nrMusic(){let want=0;try{want=!!NOIR&&!!GR&&!!GR.city&&!GR.shop&&['play
  else if(!want&&NRMU){const m=NRMU;NRMU=null;m.gg.gain.setTargetAtTime(0,AC.currentTime,.4);setTimeout(()=>{try{m.s.stop()}catch(e){}},2000)}}catch(e){}}
 
 addEventListener('load',()=>{
- {const _fk=floorKind;floorKind=function(f){const k=_fk(f);try{if(noirMode()&&noirRoll(Math.max(1,f|0)))return'city'}catch(e){}return k}}
+ {const _fk=floorKind;NRFK0=_fk;floorKind=function(f){const k=_fk(f);try{if(noirMode()&&noirRoll(Math.max(1,f|0)))return'city'}catch(e){}return k}}
  {const _g=genCity;genCity=function(){NOIR=0;NOIRD=null;try{if(noirMode()&&noirRoll(fl)){NOIR=1;return genNoir()}}catch(e){console.error(e);NOIR=0}return _g()}}
  {const _t=mkCityTex;mkCityTex=function(h){if(NOIR&&NOIRD)return noirTex();return _t(h)}}
  {const _p=cityProps;cityProps=function(){if(NOIR&&NOIRD)return noirProps();return _p()}}
@@ -237,3 +239,31 @@ addEventListener('load',()=>{
  if(typeof fmuWanted=='function'){const _w=fmuWanted;fmuWanted=function(){if(NOIR&&GR&&GR.city&&!GR.shop)return false;return _w.apply(this,arguments)}}
  requestAnimationFrame(nrFrame);setInterval(nrMusic,500)});
 const NOIRT={n:'Noir',city:1,w:[],f:2,c:230,cl:.06,fk:.2};
+
+/* ---------- 0.9.464: Box of Cigars, sold for $30 only in the noir floor's speakeasy. Once you have hit an enemy it moves 40% slower for good.
+   Owning it also puts a lit cigar in your mouth, at the bottom of the first-person view (the card doesn't say so). ---------- */
+const nrCig=()=>typeof P=='object'&&P&&P.pw&&(P.pw.cigar|0)>0;
+function nrCigIcon(){try{const B=vmBox,WD=[110,70,40],WD2=[80,50,28],IN=[150,40,40],CG=[120,78,46],BD=[200,30,30],GD=[220,180,80],f=[];
+ f.push(...B(0,.03,0,.3,.06,.2,WD),...B(0,.008,0,.31,.016,.21,WD2),...B(0,.058,0,.28,.004,.18,IN));
+ f.push(...B(0,.13,-.12,.3,.14,.012,WD,{rx:-.35,pv:[0,.06,-.1]}),...B(0,.14,-.118,.18,.07,.004,BD,{rx:-.35,pv:[0,.06,-.1]}),...B(0,.14,-.116,.12,.03,.004,GD,{rx:-.35,pv:[0,.06,-.1]}));
+ for(let k=0;k<4;k++){const x=-.09+k*.06;f.push(...vmCyl(x,.075,-.08,.022,.17,CG,{ax:'z',n:8}),...vmCyl(x,.075,.02,.0235,.018,BD,{ax:'z',n:8}))}
+ f.push(...vmCyl(.12,.016,.1,.016,.1,CG,{ax:'x',n:8,ry:.5,pv:[.12,.016,.1]}));return shScale(f,.62,0,0,0)}catch(e){return null}}
+let NRCG={t:-1};
+function nrCigDraw(){if(!nrCig()||typeof state=='undefined'||state!='play'||!(P.hp>0)||typeof ctx=='undefined')return;if(typeof SPEC!='undefined'&&SPEC)return;if(NRCG.t===T)return;NRCG.t=T;
+ const W_=typeof LW=='number'?LW:cv.width,H_=typeof LH=='number'?LH:cv.height,t=(typeof T=='number'?T:performance.now()/1000),sw=Math.sin(t*1.3)*.004*H_,bx=W_*.45,by=H_*1.08,tx=W_*.488+sw,ty=H_*.8,r0=H_*.072,r1=H_*.05,dx=tx-bx,dy=ty-by,L=Math.hypot(dx,dy),nx=-dy/L,ny=dx/L;
+ ctx.save();const q=(a,b,ra,rb)=>{ctx.beginPath();ctx.moveTo(a[0]+nx*ra,a[1]+ny*ra);ctx.lineTo(b[0]+nx*rb,b[1]+ny*rb);ctx.lineTo(b[0]-nx*rb,b[1]-ny*rb);ctx.lineTo(a[0]-nx*ra,a[1]-ny*ra);ctx.closePath();ctx.fill()},lp=(k)=>[bx+dx*k,by+dy*k],rr_=k=>r0+(r1-r0)*k;
+ ctx.fillStyle='#5a3a22';q(lp(0),lp(.86),rr_(0),rr_(.86));ctx.fillStyle='rgba(255,220,170,.16)';q(lp(0),lp(.86),rr_(0)*.35,rr_(.86)*.35);
+ ctx.fillStyle='#b01818';q(lp(.18),lp(.27),rr_(.18)*1.04,rr_(.27)*1.04);ctx.fillStyle='#d8b050';q(lp(.21),lp(.24),rr_(.21)*1.05,rr_(.24)*1.05);
+ ctx.fillStyle='#8a8884';q(lp(.86),lp(.96),rr_(.86),rr_(.96)*.96);const gl=.75+.25*Math.sin(t*3.1);ctx.fillStyle=`rgba(255,${60+50*gl|0},30,${.85*gl})`;q(lp(.955),lp(1),rr_(.955)*.9,rr_(1)*.75);
+ ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=Math.max(1,H_*.003);ctx.beginPath();ctx.moveTo(bx+nx*r0,by+ny*r0);ctx.lineTo(tx+nx*r1,ty+ny*r1);ctx.moveTo(bx-nx*r0,by-ny*r0);ctx.lineTo(tx-nx*r1,ty-ny*r1);ctx.stroke();
+ /* the smoke curling up from the tip */for(let k=0;k<7;k++){const ph=((t*.35+k/7)%1),sx=tx+Math.sin(t*1.7+k*2.3)*H_*.02*ph+ph*H_*.03,sy=ty-ph*H_*.22,rad=H_*(.008+.03*ph);ctx.fillStyle=`rgba(200,200,205,${.22*(1-ph)})`;ctx.beginPath();ctx.arc(sx,sy,rad,0,6.3);ctx.fill()}
+ ctx.restore()}
+addEventListener('load',()=>{try{
+ POW.push({id:'cigar',n:'Box of Cigars',shop:1,get sp(){return typeof DM!='undefined'&&DM&&!(typeof CO=='function'&&CO())},d:'Once you hit an enemy, it moves 40% slower for good. Sold only in the noir floor\'s speakeasy.'});
+ try{UNIQ.add('cigar');CAPN.cigar=1}catch(er){}
+ {const _h=hit;hit=function(e,a,w){try{if(nrCig()&&e&&!e.dead&&!e.cgr&&typeof e.spd=='number'){e.cgr=1;e.spd*=.6}}catch(er){}return _h(e,a,w)}}
+ {const _si=shIcon0;shIcon0=function(id,col,dk){if(id=='cigar'){const m=nrCigIcon();if(m)return m}return _si(id,col,dk)}}
+ {const _r=render;render=function(){const r=_r.apply(this,arguments);try{nrCigDraw()}catch(er){}return r}}
+}catch(er){console.error('noir cigar',er)}});
+/* the speakeasy's stock: the cigars on the first shelf spot, $30 (called from startShop0) */
+function shopExtra(stock,bk){if(!NOIR||bk||!Array.isArray(stock))return;const p=POW.find(q=>q.id=='cigar');if(!p||P.pw.cigar>0&&!CO())return;stock.unshift({p:Object.assign({},p),price:30,rare:0,deal:0})}

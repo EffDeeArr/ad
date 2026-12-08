@@ -11,12 +11,12 @@ function ifKind(e){return e.hum?'h':e.rb?'rb':e.zomb?'z':e.shv?'sv':e.kind!==und
 function ifCan(e){return!!e&&!e.dead&&!e.boss&&!e.kn&&!e.al&&!e.pa&&!e.mb&&!e.fx&&!e.rp&&!e.pup&&!e.tur&&!e.dsp&&!e.rtu&&!e.pac&&!e.peace&&!e.ctd&&!e.owm&&!e.pet&&!e.ally}
 function ifOn(){return state=='play'&&!(typeof DM!='undefined'&&DM&&!CO())&&!(typeof NET!='undefined'&&NET&&!CO())&&!(typeof CLI=='function'&&CLI())&&!(typeof BN!='undefined'&&BN.on)}
 /* v got hurt by a: v turns on a */
-function ifProvoke(v,a){if(!a||a===v||a.dead||v.dead||!ifCan(v)||!E.includes(a))return;if(ifKind(a)===ifKind(v)&&!a.hum)return;v.iftT=T;v.aggro=1;if(v.ift===a)return;v.ift=a;v.ift0=T;try{snd(150+Math.random()*60,.2,'sawtooth',.05,-60,v)}catch(e){}}
+function ifProvoke(v,a){if(!a||a===v||a.dead||v.dead||!ifCan(v)||!E.includes(a))return;if(ifKind(a)===ifKind(v)&&!a.hum)return;if(a.noir&&v.noir)return;v.iftT=T;v.aggro=1;if(v.ift===a)return;v.ift=a;v.ift0=T;try{snd(150+Math.random()*60,.2,'sawtooth',.05,-60,v)}catch(e){}}
 function ifDmg(v,a,d){if(!v||v.dead||!(d>0)||v.owinv)return;v.hp-=d;v.flash=.12;v.aggro=1;if(v.hp<=0){kill(v);return}ifProvoke(v,a)}
 /* monsters' shots against the other monsters */
 function ifShots(){if(!B.length||E.length<2)return;const SS=SW?SW.SS:1;
  for(const b of B){if(b.life<=0||b.rf)continue;const o=b.by||b.src;if(!o||o===P||!E.includes(o))continue;const ok=ifKind(o),hb=o.hum;
-  for(const v of E){if(v===o||v.dead||v.tur||v.rp||v.pup||v.dsp)continue;if(!hb&&ifKind(v)===ok)continue;
+  for(const v of E){if(v===o||v.dead||v.tur||v.rp||v.pup||v.dsp)continue;if(!hb&&ifKind(v)===ok)continue;if(o.noir&&v.noir)continue;/* 0.9.464: the noir floor's mob never shoots its own */
    if(Math.hypot(v.x-b.x,v.y-b.y)>(v.r||.3)+.12)continue;
    if(SW&&b.z!==undefined){const vz=v.z!==undefined?v.z:0,top=vz+(v.sc||1)*(SW.HH||.875)*1.05;if(b.z<vz-.1||b.z>top)continue}
    ifDmg(v,o,b.dmg||0);b.life=0;try{ptcPush({x:b.x,y:b.y,z:b.z!==undefined?b.z:.4,vx:0,vy:0,vz:0,life:.08,l0:.08,t:S.spark,s:.2,g:0},b.z!==undefined?null:v.z)}catch(e){}break}}}
