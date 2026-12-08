@@ -485,7 +485,7 @@ function owService(e){const T=OWG.towns[e.owt];keys={};mdown=0;snd(620,.12,'tria
  if(e.owsvc=='inn'){const cost=OW.days?5:0;choose('Innkeeper','"A bed for the night'+(cost?', $'+cost+'.':', the first night is free.')+'" Sleeping heals you, refills the badlands and saves the game. You have $'+(P.money|0)+'.',[{n:'Sleep here'+(cost?'  -  $'+cost:''),d:'If you are knocked out, you wake up here.'},{n:'Any news?',d:'Hear what folk are saying.'},{n:'Leave',d:''}],k=>{state='play';if(k==1){owRumour(T);return}if(k!==0)return;if((P.money|0)<cost){owMsg('"Money first, friend."',2.4);return}P.money-=cost;OW.homeHouse=0;owRest(T);owMsg('RESTED AND SAVED IN '+T.nm.toUpperCase(),3);snd(392,.4,'sine',.06,0)});return}
  const items=[{n:'Bandages  -  $8',d:'Heal 50 health.',c:8},{n:'A new gun  -  $45',d:'Pick one of three weapons to swap for the '+((Wp&&Wp.name)||'one you hold')+'.',c:45},{n:'A tonic  -  $90',d:'Pick one of three upgrades.',c:90},{n:'Leave',d:'',c:0}];
  choose('General Store','"Take a look, friend." You have $'+(P.money|0)+'.',items,k=>{state='play';const it=items[k];if(!it||!it.c)return;if((P.money|0)<it.c){owMsg('"You can\'t afford that."',2.4);snd(160,.2,'square',.06,-60);return}P.money-=it.c;
-  if(k==0){P.hp=Math.min(P.mhp,P.hp+50);snd(700,.15,'sine',.06,300)}
+  if(k==0){P.hp=Math.min(P.mhp,P.hp+50*(typeof htMul=='function'?htMul():1));snd(700,.15,'sine',.06,300)}
   else if(k==1){const sv=R;R=Math.random;let ws;try{ws=runWeapons()}finally{R=sv}setTimeout(()=>choose('A new gun','Swap the '+((Wp&&Wp.name)||'one you hold')+' for:',ws.map(w=>({n:w.name,t:wtag(w),d:wdesc(w),w})),j=>{state='play';if(j>=0){Wp=ws[j];P.ammo=MG();P.reload=0}else P.money+=45},'Keep mine'),50)}
   else{const sv=R;R=mul((Math.random()*1e9)|0);const ps=rareSlip(sampleRew(POW.filter(powOk),3+(P.pw.opt|0)).map(rollP));R=sv;setTimeout(()=>choose('A tonic','Pick one.',ps,j=>{if(j>=0)give(ps[j]);else P.money+=90;state='play';if(P.dualPend)dualPick(()=>{state='play'})},'Take none'),50)}})}
 /* a bounty: an outlaw or a beast where the job says */
@@ -662,7 +662,7 @@ function owInv(trunk){if(state!='play'&&!OWMAP)return;OWMAP=1;state='pick';docum
  html+=`</div><small style="opacity:.6;color:#f7eed6">$${P.money|0}  &middot;  1-8 or the scroll wheel switch weapons</small><button id="owmx" style="min-width:0;padding:1vmin 4vmin">Close (I)</button></div>`;
  ov.innerHTML=html;document.getElementById('owmx').onclick=owMapClose;
  for(const b of ov.querySelectorAll('button[data-a]'))b.onclick=()=>{const a=b.dataset.a,c=a.slice(0,2),i=a.slice(2);
-  if(a=='band'){I.band--;P.hp=Math.min(P.mhp,P.hp+50);snd(700,.15,'sine',.06,300)}
+  if(a=='band'){I.band--;P.hp=Math.min(P.mhp,P.hp+50*(typeof htMul=='function'?htMul():1));snd(700,.15,'sine',.06,300)}
   else if(c=='eq')owSlot(+i);else if(c=='dw')owDropW(+i);
   else if(c=='sw'){const w=I.w[+i];owDropW(+i);w.am=-1;ST.w.push(w)}
   else if(c=='tw'){if(I.w.length<8){I.w.push(ST.w.splice(+i,1)[0])}}
