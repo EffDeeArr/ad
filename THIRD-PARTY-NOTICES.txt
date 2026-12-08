@@ -80,3 +80,5 @@ The game can read your own copies of Minecraft worlds and game files, and
 Source-engine maps (.bsp) and textures (.vpk), so you can play on them. None of
 that content is included in this project and none of it is uploaded anywhere.
 Use only content you own or have the right to use.
+
+- Noir floor music: an original arrangement of "In a Mist" by Bix Beiderbecke (published 1927/1928 by Robbins Music), a composition in the public domain in the United States. Performed and recorded for this game; no existing recording is used.
