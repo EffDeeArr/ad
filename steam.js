@@ -173,7 +173,11 @@ function create(opts) {
     },
     invite() {
       if (!sw || !lobby || !lobbyIsHost) return { ok: false, error: 'Host a game first.' };
-      try { lobby.openInviteDialog(); return { ok: true }; } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+      try { lobby.openInviteDialog(); } catch (e) { if (process.platform !== 'darwin') return { ok: false, error: String(e && e.message || e) }; }
+      // (0.9.462) On a Mac, Steam's overlay often can't draw over the game, so its invite window may not appear: open Steam's friends list
+      // as well. Friends can also right-click you there and pick Join Game (that arrives as GameLobbyJoinRequested, handled above).
+      if (process.platform === 'darwin') { try { require('electron').shell.openExternal('steam://open/friends'); } catch (e) {} return { ok: true, msg: 'Pick friends in the Steam window, or have them right-click you in Steam and choose Join Game.' }; }
+      return { ok: true };
     },
 
     // Join a friend's lobby and give back a local port the game can connect its WebSocket to.

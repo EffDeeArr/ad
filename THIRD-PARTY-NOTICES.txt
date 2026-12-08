@@ -34,6 +34,8 @@ ws (WebSocket library, used for multiplayer)
 steamworks.js (optional, Steam integration)
   https://github.com/ceifa/steamworks.js
   MIT License, Copyright (c) the steamworks.js authors.
+  The installers also include Valve's Steamworks API library (steam_api64.dll / libsteam_api.dylib),
+  redistributed under the Steamworks SDK Access Agreement.
 
 Electron (the desktop shell; includes Chromium and Node.js)
   https://www.electronjs.org
