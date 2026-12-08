@@ -46,7 +46,7 @@ function genNoir(){g=new Uint8Array(N*N).fill(1);ct.fill(0);AL=[];
   const b=bs[id-1],mid=x==((b.xa+b.xb)>>1)||y==((b.ya+b.yb)>>1),ph=((Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(fl|0,83492791))>>>0)%20;g[i]=tid(b.mat,mid&&b.name?b.name:b.south&&ph<7?'~W':ph<5?'~':ph<9?'~2':null,0)}
  CSHOP=CB.findIndex(c=>c.n=='SHOP+')+1;ARC=null;
  rooms=[];const RM=(x,y,w,h,o)=>{const r=Object.assign({x,y,w,h,cx:x+(w>>1),cy:y+(h>>1)},o||{});rooms.push(r);return r};
- RM(1,by-1,4,5);RM(5,by-1,ax-6,5);RM(ax+4,by-1,N-6-ax,5);RM(ax-1,1,5,by-2);RM(sx-1,by+4,4,dy-by-4);RM(1,dy,(N-2)>>1,3);RM(1+((N-2)>>1),dy,(N-2)-((N-2)>>1),3);if(plaza)RM(plaza.x,plaza.y,plaza.w,plaza.h);for(const c of court)RM(c.x,c.y,c.w,c.h);
+ RM(1,by-1,4,5);RM(5,by-1,ax-6,5);RM(ax+4,by-1,N-6-ax,5);RM(ax-1,1,5,by-2);RM(sx-1,by+4,4,dy-by-4);RM(1,dy,(N-2)>>1,3);RM(1+((N-2)>>1),dy,(N-2)-((N-2)>>1),3);if(plaza)RM(plaza.x,plaza.y,plaza.w,plaza.h);/* the courtyards stay out of the room list: the exit portal used to land in one, at the end of a narrow alley where nobody could find it */
  for(const r of rooms){r.cx=Math.min(r.x+r.w-1,Math.max(r.x,r.cx));r.cy=Math.min(r.y+r.h-1,Math.max(r.y,r.cy))}
  mg.fillStyle='#101012';mg.fillRect(0,0,N,N);const mc=['','#4a4a50','#9a9aa0','#6a6660','#4a4a50','#4a4a50'];for(let i=0;i<N*N;i++)if(ct[i]){mg.fillStyle=mc[ct[i]];mg.fillRect(i%N,i/N|0,1,1)}
  BLD={bid,bs};NOIRD={by,ax,sx,dy,plaza,bh,court,cells:null}}
@@ -78,7 +78,7 @@ const NRTC={};function nrFacade(n,mi,sd){sd&=3;const key='f'+TSZ+(window.ANIME&&
  const door=(x)=>{g.fillStyle='#14110f';g.fillRect(x-1,22,20,42);g.fillStyle='#2e2620';g.fillRect(x,24,18,40);g.fillStyle='rgba(240,220,170,.55)';g.fillRect(x+2,26,14,6);g.fillStyle='#3a3028';g.fillRect(x+2,35,14,12);g.fillRect(x+2,50,14,12);g.fillStyle='#c8b890';g.fillRect(x+14,46,2,3)};
  const shopwin=(x,w,lit)=>{g.fillStyle='#14110f';g.fillRect(x-1,23,w+2,36);g.fillStyle=lit?'#d8c690':'#0e1216';g.fillRect(x,24,w,34);if(!lit){g.fillStyle='rgba(180,200,220,.2)';g.beginPath();g.moveTo(x,58);g.lineTo(x+w*.6,24);g.lineTo(x+w*.85,24);g.lineTo(x+w*.25,58);g.fill()}else{g.fillStyle='rgba(40,30,20,.35)';for(let k=0;k<4;k++)g.fillRect(x+3+k*(w-6)/4,40,4,18)}g.fillStyle='#2a2420';g.fillRect(x-1,58,w+2,6)};
  const wet=()=>{const gr=g.createLinearGradient(0,52,0,64);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.45)');g.fillStyle=gr;g.fillRect(0,52,64,12)};
- if(n=='~'){/* a drainpipe and a torn poster */g.fillStyle='#2a2a2c';g.fillRect(50,0,4,64);g.fillStyle='#3c3c40';g.fillRect(49,20,6,2);g.fillRect(49,48,6,2);if(nrH(sd,mi,1)<.6){g.fillStyle='#d8d0bc';g.fillRect(12,22,22,28);g.fillStyle='#1a1a1a';g.font='bold 6px Georgia,serif';g.textAlign='center';g.fillText(nrH(sd,2,mi)<.5?'WANTED':'TONIGHT',23,29);g.beginPath();g.arc(23,38,5,0,7);g.fill();g.fillRect(17,42,12,6);g.fillStyle=nrC(NRM[mi%8].b,.9);g.beginPath();g.moveTo(26,50);g.lineTo(34,50);g.lineTo(34,40);g.fill()}wet();return}
+ if(n=='~'){/* a drainpipe and a torn poster */g.fillStyle='#2a2a2c';g.fillRect(50,0,4,64);g.fillStyle='#3c3c40';g.fillRect(49,20,6,2);g.fillRect(49,48,6,2);if(nrH(sd,mi,1)<.6){g.fillStyle='#d8d0bc';g.fillRect(12,22,22,28);g.fillStyle='#1a1a1a';{const pt=nrH(sd,2,mi)<.5?'WANTED':'TONIGHT';let fs=6;g.font='bold '+fs+'px Georgia,serif';while(g.measureText(pt).width>18&&fs>3){fs-=.25;g.font='bold '+fs+'px Georgia,serif'}g.textAlign='center';g.textBaseline='alphabetic';g.fillText(pt,23,29)}g.beginPath();g.arc(23,38,5,0,7);g.fill();g.fillRect(17,42,12,6);g.fillStyle=nrC(NRM[mi%8].b,.9);g.beginPath();g.moveTo(26,50);g.lineTo(34,50);g.lineTo(34,40);g.fill()}wet();return}
  if(n=='~2'){nrWin(g,22,26,18,16,0,sd);g.fillStyle='#222';for(let k=0;k<4;k++)g.fillRect(24+k*4.5,25,1.2,18);wet();return}
  if(n=='~W'){/* a warehouse door: a big rolling shutter under a lamp */g.fillStyle='#1c1c1e';g.fillRect(6,14,52,50);for(let y=16;y<64;y+=3){g.fillStyle=y%6?'#5a5c60':'#46484c';g.fillRect(8,y,48,2)}g.fillStyle='#262626';g.fillRect(4,10,56,5);g.fillStyle='#fffae0';g.fillRect(29,5,6,3);g.fillStyle='#202020';g.fillRect(27,3,10,2);if(nrH(sd,mi,4)<.5){g.fillStyle='#e8e0cc';g.font='bold 7px Georgia,serif';g.textAlign='center';g.fillText(''+(1+(nrH(sd,mi,5)*19|0)),32,30)}wet();return}
  if(n=='SHOP+'){/* the speakeasy: a heavy door with a peephole slot, one bulb, and a small red OPEN in the window */g.fillStyle='#161210';g.fillRect(19,14,26,50);g.fillStyle='#2a1e18';g.fillRect(21,16,22,48);g.fillStyle='#0a0808';g.fillRect(27,26,10,3);g.fillStyle='#c8a860';g.fillRect(38,40,2,3);for(const y of[20,32,46,58]){g.fillStyle='#1a1410';g.fillRect(21,y,22,1.5)}
@@ -135,6 +135,19 @@ function noirMeshes0(){const M=[],CH=[214,214,220],TY=[18,18,20],WW=[226,226,222
  {const f=[],S=[150,148,140],K=[96,98,92];/* 11 the statue: a plinth and a bronze figure in a long coat holding up a lantern */f.push(...vmBox(0,.12,0,.9,.24,.9,S),...vmBox(0,.5,0,.62,.52,.62,[134,132,124]),...vmBox(0,.79,0,.72,.06,.72,S));
   f.push(...vmCyl(0,.82,0,.2,.62,K,{ax:'y',n:10,r2:.12}),...vmCyl(0,1.44,0,.13,.14,K,{ax:'y',n:10,r2:.1}),...shSph(0,1.66,0,.1,K),...vmCyl(0,1.74,0,.17,.02,K,{ax:'y',n:12}),...vmCyl(0,1.76,0,.1,.08,K,{ax:'y',n:10}));
   f.push(...vmCyl(.12,1.48,0,.045,.42,K,{ax:'y',n:6,rz:-.5,pv:[.12,1.48,0]}),...vmBox(.33,1.94,0,.08,.12,.08,[230,220,180],{e:1}),...vmCyl(-.13,1.48,0,.045,.34,K,{ax:'y',n:6,rz:2.8,pv:[-.13,1.48,0]}));M.push(f)}
+ /* 12/13 the exit: a 1950s taxi (12 door shut, 13 the curbside back door open with the dome light on). The door is on the +x side */
+ for(const op of[0,1]){const f=[],Y_=[236,198,40],K=[18,18,20],WT=[240,240,236];
+  f.push(...vmExt([[-.5,.12],[.5,.12],[.5,.22],[.47,.3],[.36,.33],[-.38,.33],[-.48,.29],[-.5,.22]],-.27,.27,Y_));
+  f.push(...vmExt([[-.27,.33],[.2,.33],[.13,.5],[.08,.52],[-.17,.52],[-.24,.48]],-.23,.23,Y_));
+  f.push(...vmExt([[-.25,.345],[.185,.345],[.12,.49],[-.16,.49],[-.225,.46]],-.235,.235,GL));
+  for(const sx of[-1,1])for(let k=0;k<14;k++)f.push(...vmBox(sx*.272,.26,-.42+k*.06,.006,.03,.06,(k&1)?K:WT),...vmBox(sx*.272,.29,-.42+k*.06,.006,.03,.06,(k&1)?WT:K));
+  f.push(...vmBox(0,.165,.52,.58,.07,.06,CH),...vmBox(0,.165,-.52,.58,.07,.06,CH),...vmBox(0,.245,.505,.34,.08,.02,CH));
+  f.push(...vmBox(0,.56,-.04,.2,.07,.07,[250,246,220],{e:1}),...vmBox(0,.53,-.04,.22,.015,.09,K));
+  for(const sx of[-1,1]){f.push(...vmBox(sx*.2,.255,.505,.09,.06,.02,[255,250,220],{e:1}),...vmBox(sx*.22,.25,-.505,.06,.06,.02,[230,30,30],{e:1}));for(const sz of[-1,1]){f.push(...vmCyl(sx*.25,.12,sz*.31,.11,.07*sx,TY,{ax:'x',n:10}),...vmCyl(sx*.25+.072*sx,.12,sz*.31,.065,.004*sx,WW,{ax:'x',n:10}))}}
+  if(!op)f.push(...vmBox(.276,.31,-.12,.008,.3,.28,Y_),...vmBox(.279,.42,-.12,.004,.08,.22,GL),...vmBox(.281,.3,-.02,.004,.02,.05,CH));
+  else{/* the opening, the seat inside, the light on, and the door swung out on its front hinge */f.push(...vmBox(.274,.31,-.12,.006,.3,.28,[34,30,28]),...vmBox(.2,.24,-.15,.1,.08,.22,[150,30,30]),...vmBox(0,.5,-.1,.08,.01,.08,[255,246,200],{e:1}));
+   const pv=[.276,.3,.02];f.push(...vmBox(.276,.31,-.12,.02,.3,.28,Y_,{ry:-1.1,pv}),...vmBox(.288,.42,-.12,.004,.08,.22,GL,{ry:-1.1,pv}),...vmBox(.288,.26,-.12,.004,.03,.26,K,{ry:-1.1,pv}))}
+  M.push(f)}
  return M}
 function nrPut(x,y,k,yaw,h,pr){const c=(y|0)*N+(x|0);blk[c]=1;PRP.push({x,y,t:PS[0],s:.62,fl:0,fb:0,cell:c,m:5000+k,yaw,h,pr})}
 function noirProps(){const D=NOIRD;if(!D)return;const free=(x,y)=>{if(x<1||y<1||x>N-2||y>N-2)return 0;const i=y*N+x;if(g[i]||blk[i])return 0;if(Math.hypot(x+.5-P.x,y+.5-P.y)<3||Math.hypot(x+.5-ex.x,y+.5-ex.y)<2)return 0;for(const e of E)if(Math.hypot(x+.5-e.x,y+.5-e.y)<1)return 0;return 1};
@@ -143,6 +156,9 @@ function noirProps(){const D=NOIRD;if(!D)return;const free=(x,y)=>{if(x<1||y<1||
  /* cars parked at the kerb: the outer lanes of the boulevard and the avenue */
  const cand=[];for(let x=2;x<N-2;x++)for(const y of[D.by,D.by+2])cand.push([x,y,(R()<.5?0:3.1416)+1.5708]);for(let y=2;y<D.by-2;y++)for(const x of[D.ax,D.ax+2])cand.push([x,y,R()<.5?0:3.1416]);
  for(let i=0;i<10&&cand.length;i++){const[x,y,yw]=cand.splice(Math.floor(R()*cand.length),1)[0];if(put.some(p=>Math.hypot(p.x-x-.5,p.y-y-.5)<2.2))continue;tryP(x,y,ri(0,3),yw+rr(-.05,.05),.55,.46)}
+ /* the exit: a taxi parked beside the exit cell, its door towards it */{const x=ex.x|0,y=ex.y|0;for(const[dx,dy]of[[0,-1],[0,1],[-1,0],[1,0]]){const tx=x+dx,ty=y+dy,i=ty*N+tx;if(tx<1||ty<1||tx>N-2||ty>N-2||g[i]||blk[i])continue;blk[i]=1;
+  /* the door side (+x in the mesh) faces the exit: at yaw 0 the car runs along y with +x to the east */const yw=dx==0?(dy<0?1.5708:-1.5708)*-1:(dx<0?0:3.1416);
+  PRP.push({x:tx+.5-dx*.12,y:ty+.5-dy*.12,t:PS[0],s:.62,fl:0,fb:0,cell:i,m:5012,yaw:yw,h:.6,pr:.46,taxi:1});NOIRD.taxi=PRP[PRP.length-1];put.push(PRP[PRP.length-1]);break}}
  /* street furniture on the sidewalks (never in front of a door) */
  const sw=[];for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++)if(ct[y*N+x]==2&&!g[y*N+x]&&!door(x,y))sw.push([x,y]);
  for(const[k,n,h,pr]of[[4,1,1.15,.24],[5,3,.45,.18],[6,3,.36,.14],[7,2,.6,.2],[8,4,.47,.18],[9,2,.5,.3]])for(let i=0;i<n&&sw.length;i++){const[x,y]=sw.splice(Math.floor(R()*sw.length),1)[0];
@@ -190,6 +206,7 @@ function noirLights(){if(!NOIR||!NOIRD||!LT||!GR||!GR.city||GR.shop)return;for(c
  /* a bulb over every door with a name, and over the warehouse doors */{const seen=new Set();let n=0;for(let i=0;i<N*N&&n<26;i++){const v=g[i],c=v&&CB[v-1];if(!c||!c.n||c.n=='~'||c.n=='~2')continue;const x=i%N,y=i/N|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*N+x+dx;if(j<0||j>=N*N||g[j])continue;const key=(x>>1)+'|'+(y>>1);if(seen.has(key))break;seen.add(key);LT.push({x:x+.5+dx*.62,y:y+.5+dy*.62,z:1.45,r:4.5,c:[1,.92,.78],k:.9,dx:0,dy:0,fk:.01,ph:x+y});n++;break}}}
  let k=0;const seen=new Set(),NE={JAZZ:1,BAR:1,DINER:1,HOTEL:1,LOANS:1,CAFE:1,BILLIARDS:1,BOXING:1,'BAIL BONDS':1,'SHOP+':1};
  for(let i=0;i<N*N&&k<16;i++){const v=g[i],c=v&&CB[v-1];if(!c||!NE[c.n]||seen.has(c.n+(i%N>>2)+'|'+((i/N|0)>>2)))continue;const x=i%N,y=i/N|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*N+x+dx;if(g[j])continue;seen.add(c.n+(x>>2)+'|'+(y>>2));LT.push({x:x+.5+dx*.75,y:y+.5+dy*.75,z:1.3,r:4.2,c:[1,.16,.12],k:1.1,dx:0,dy:0,fk:.05,ph:x*3+y});k++;break}}
+ /* a pale light over the exit, so the portal shows up in the dark */if(typeof ex=='object'&&ex)LT.push({x:ex.x,y:ex.y,z:1.8,r:5.5,c:[.9,.95,1],k:1.2,dx:0,dy:0,fk:.02,ph:7});
  if(NOIRD.sign){const b=BLD.bs.find(q=>q.name=='HOTEL');if(b)LT.push({x:(b.xa+b.xb+1)/2,y:b.yb+1.2,z:WHT+b.h+.8,r:7,c:[1,.14,.1],k:1.3,dx:0,dy:0,fk:.03,ph:3})}}
 
 /* ---------- the look: the screen in black and white with the reds kept, grain, a vignette, rain, lightning ---------- */
@@ -206,7 +223,7 @@ function nrOverlay(){if(NRO)return NRO;const w=document.getElementById('w');if(!
 function nrActive(){return!!NOIR&&typeof state!='undefined'&&(state=='play'||state=='dead')&&!!GR&&!!GR.city&&!GR.shop}
 function nrFrame(ts){requestAnimationFrame(nrFrame);let on=0;try{on=nrActive()}catch(e){}const O=on?nrOverlay():NRO;if(!O)return;const c=document.getElementById('c');
  if(c){const f=c.style.filter||'';if(on&&f.indexOf('nrf')<0)c.style.filter=(f&&f!='none'?f+' ':'')+'url(#nrf)';else if(!on&&f.indexOf('nrf')>=0)c.style.filter=f.replace(/\s*url\(["']?#nrf["']?\)/,'')||''}
- if(on!=O.on){O.on=on;O.cv.style.display=O.vg.style.display=on?'block':'none';nrRain(on)}if(!on)return;
+ try{nrTaxiStep()}catch(er){}if(on!=O.on){O.on=on;O.cv.style.display=O.vg.style.display=on?'block':'none';nrRain(on)}if(!on)return;
  const dt=O.t?Math.min(.05,(ts-O.t)/1000):.016;O.t=ts;const x=O.x,W=480,H=270;x.clearRect(0,0,W,H);
  /* turning the camera drags the rain sideways */const a=typeof P!='undefined'?P.a||0:0;let da=O.a0==null?0:a-O.a0;if(da>3)da-=6.2832;if(da<-3)da+=6.2832;O.a0=a;
  x.strokeStyle='rgba(210,215,225,.32)';x.lineWidth=1;x.beginPath();for(const d of O.drops){d.y+=dt*1.6*d.s;d.x-=da*.9*d.s+dt*.06;if(d.y>1){d.y-=1+d.l;d.x=Math.random()}if(d.x<0)d.x+=1;if(d.x>1)d.x-=1;x.moveTo(d.x*W,d.y*H);x.lineTo(d.x*W-d.l*W*.12,(d.y+d.l)*H)}x.stroke();
@@ -237,7 +254,14 @@ addEventListener('load',()=>{
  {const _l=ltBuild;ltBuild=function(){_l();try{noirLights()}catch(e){}}}
  {const _s=startFloor;startFloor=function(){NOIR=0;NOIRD=null;const r=_s.apply(this,arguments);try{if(NOIR&&NOIRD&&GR&&GR.city){TH=NOIRT;FK=TH.fk;applyGrad();noirSpawn();try{ltBuild()}catch(e){}}else{NOIR=0;NOIRD=null}}catch(e){console.error(e)}return r}}
  if(typeof fmuWanted=='function'){const _w=fmuWanted;fmuWanted=function(){if(NOIR&&GR&&GR.city&&!GR.shop)return false;return _w.apply(this,arguments)}}
+ /* the taxi is the exit: no portal on this floor; its door opens once every enemy is down */
+ {const _sl=swList;swList=function(){const L=_sl.apply(this,arguments);try{if(NOIR&&NOIRD&&NOIRD.taxi&&GR&&GR.city&&!GR.shop){for(let i=L.length-1;i>=0;i--)if(L[i]&&L[i].q==8)L.splice(i,1)}}catch(er){}return L}}
+ {const _pm=pingMini;pingMini=function(mx,my,MSx,ox,oy,sc){try{nrTaxiMini(mx,my,MSx,ox,oy)}catch(er){}return _pm.apply(this,arguments)}}
  requestAnimationFrame(nrFrame);setInterval(nrMusic,500)});
+/* the taxi on the minimap: a little yellow cab (grey on this floor's film) that flashes red once its door is open */
+function nrTaxiMini(mx,my,MSx,ox,oy){if(!NOIR||!NOIRD||!NOIRD.taxi||!GR||!GR.city||GR.shop)return;const t=NOIRD.taxi,x=mx+(t.x-ox)*MSx,y=my+(t.y-oy)*MSx,o=typeof open!='undefined'&&open;
+ ctx.fillStyle='#111';ctx.fillRect(x-3.5,y-2.5,7,5);ctx.fillStyle=o&&Math.sin(T*8)>0?'#ff2020':'#f2c828';ctx.fillRect(x-2.5,y-1.5,5,3);ctx.fillStyle='#111';ctx.fillRect(x-1,y-1.5,2,1)}
+function nrTaxiStep(){const t=NOIRD&&NOIRD.taxi;if(!t)return;const o=typeof open!='undefined'&&open?1:0;t.m=o?5013:5012}
 const NOIRT={n:'Noir',city:1,w:[],f:2,c:230,cl:.06,fk:.2};
 
 /* ---------- 0.9.464: Box of Cigars, sold for $30 only in the noir floor's speakeasy. Once you have hit an enemy it moves 40% slower for good.

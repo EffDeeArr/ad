@@ -157,10 +157,18 @@ let TIN=null,WTXC=null;
 function wRng(s){let x=(s|0)||7;return()=>(x=(Math.imul(x,16807)+11)%2147483647,(x&0x7fffffff)/2147483647)}
 const wcss=(c,a)=>a==null?`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`:`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`,wdk=(c,k)=>c.map(v=>v*k),wlt=(c,k)=>c.map(v=>v+(255-v)*k);
 /* horizontal clapboards */
-function wPlanks(g,y0,y1,c,sd,o){o=o||{};const rn=wRng(sd||3),bh=o.bh||8;for(let y=y0;y<y1;y+=bh){const k=.9+rn()*.18,cc=wdk(c,k);g.fillStyle=wcss(cc);g.fillRect(0,y,64,Math.min(bh,y1-y));
- g.fillStyle=wcss(wdk(c,.55));g.fillRect(0,Math.min(y1,y+bh)-1.2,64,1.2);g.fillStyle=wcss(wlt(cc,.22),.55);g.fillRect(0,y,64,.8);
- if(!o.clean)for(let i=0;i<3;i++){g.fillStyle=wcss(wdk(cc,.8),.5);g.fillRect(rn()*56,y+2+rn()*(bh-4),4+rn()*8,.6)}
- if(o.nails){g.fillStyle='#3a2c22';g.fillRect(2,y+bh/2-.6,1.2,1.2);g.fillRect(61,y+bh/2-.6,1.2,1.2)}}}
+/* 0.9.466: written pixel by pixel into one image and stamped with a single draw call (the old version drew 60+ little rectangles per texture,
+   which made the town by far the slowest floor to load); the same random numbers in the same order, so the boards look as before */
+let WPLC=null;
+function wPlanks(g,y0,y1,c,sd,o){o=o||{};const rn=wRng(sd||3),bh=o.bh||8;if(!WPLC){WPLC=document.createElement('canvas');WPLC.width=WPLC.height=64}
+ const x=WPLC.getContext('2d'),id=x.createImageData(64,64),D=id.data;
+ const put=(px,py,col,a)=>{if(px<0||py<0||px>63||py>63)return;const q=(py*64+px)*4,b=D[q+3]/255;if(a>=1||!b){D[q]=col[0];D[q+1]=col[1];D[q+2]=col[2];D[q+3]=255*Math.max(a,b);if(b&&a<1){D[q]=D[q];}}else{D[q]=D[q]*(1-a)+col[0]*a;D[q+1]=D[q+1]*(1-a)+col[1]*a;D[q+2]=D[q+2]*(1-a)+col[2]*a}};
+ const row=(py,col,a,xa,xb)=>{for(let px=Math.max(0,xa|0);px<Math.min(64,Math.ceil(xb));px++)put(px,py,col,a)};
+ for(let y=y0;y<y1;y+=bh){const k=.9+rn()*.18,cc=wdk(c,k),ye=Math.min(y1,y+bh);for(let py=y|0;py<Math.ceil(ye);py++)row(py,cc,1,0,64);
+  row(Math.ceil(ye)-1,wdk(c,.55),1,0,64);if(Math.ceil(ye)-2>=y)row(Math.ceil(ye)-2,wdk(c,.55),.2,0,64);row(y|0,wlt(cc,.22),.44,0,64);
+  if(!o.clean)for(let i=0;i<3;i++){const sx=rn()*56,sy=y+2+rn()*(bh-4),sw=4+rn()*8;row(sy|0,wdk(cc,.8),.3,sx,sx+sw)}
+  if(o.nails){const ny=(y+bh/2-.6)|0;for(const nx of[2,61]){put(nx,ny,[58,44,34],1);put(nx,ny+1,[58,44,34],.2);put(nx+1,ny,[58,44,34],.2)}}}
+ x.clearRect(0,0,64,64);x.putImageData(id,0,0);g.drawImage(WPLC,0,0,64,64)}
 /* vertical boards */
 function wBoards(g,x0,x1,y0,y1,c,sd,bw){const rn=wRng(sd||5);bw=bw||8;for(let x=x0;x<x1;x+=bw){const cc=wdk(c,.88+rn()*.2);g.fillStyle=wcss(cc);g.fillRect(x,y0,Math.min(bw,x1-x),y1-y0);g.fillStyle=wcss(wdk(c,.5));g.fillRect(Math.min(x1,x+bw)-1,y0,1,y1-y0);
  for(let i=0;i<2;i++){g.fillStyle=wcss(wdk(cc,.78),.5);g.fillRect(x+1+rn()*(bw-3),y0+rn()*(y1-y0-8),.6,4+rn()*8)}}}
