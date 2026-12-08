@@ -1,7 +1,7 @@
 /* ===== gsfx.js (0.9.423): recorded gunshots =====
    Each gun fires a real recorded shot instead of the old synth blip (the samples are in gsfx_data.js, loaded once sound starts):
    Pistol a Walther PPQ, Twin fang a Bersa .380, Hand cannon a .38 revolver, Scattergun a Nova pump shotgun, Fan gun a Model 12 shotgun,
-   Rattler a Carl Gustav M45 SMG, Minigun an AK-47 (cut short), Marksman an AR-15, Sniper a Mosin-Nagant, Needler and Lance sci-fi shots.
+   Rattler a Carl Gustav M45 SMG, MP40 a PPSh, Minigun an AK-47 (cut short), Marksman an AR-15, Sniper a Mosin-Nagant, Needler and Lance sci-fi shots.
    Every shot is pitched a hair up or down at random so fast fire doesn't sound like one sample looping. The automatic guns keep only a few
    shots ringing at once (the oldest is cut short) so they stay tight instead of smearing. Other players' shots in multiplayer use the same
    sounds, quieter and panned with distance. Until the samples are ready (or if anything fails) the old blip plays. */
@@ -12,7 +12,7 @@ const GS_VOL=.375;
 /* 0.9.424: the samples are crunchier and fuller now (16-bit console style), so a little quieter.
    0.9.425: the last number is the base speed: the two lasers a bit slower (deeper). (0.9.426: the gunpowder guns back at normal speed) */
 const GSK={Pistol:['pistol',0.307,.05,4,1],'Twin fang':['twin',0.293,.06,4,1],'Hand cannon':['hcannon',0.273,.04,3,1],Scattergun:['scatter',0.353,.04,3,1],'Fan gun':['fan',0.36,.05,3,1],
- Rattler:['rattler',0.247,.06,3,1],Minigun:['minigun',0.27,.07,3,1],Marksman:['marksman',0.308,.04,3,1],Sniper:['sniper',0.317,.03,2,1],Needler:['needler',0.214,.08,3,.88],Lance:['lance',0.506,.03,2,.88]};
+ Rattler:['rattler',0.247,.06,3,1],Minigun:['minigun',0.27,.07,3,1],Marksman:['marksman',0.308,.04,3,1],Sniper:['sniper',0.317,.03,2,1],Needler:['needler',0.214,.08,3,.88],MP40:['mp40',0.256,.05,3,1],Lance:['lance',0.506,.03,2,.88]};
 function gsLoad(){if(GS.ld)return;GS.ld=1;try{const s=document.createElement('script');s.src='gsfx_data.js';s.onload=()=>{GS.ld=2;gsDecode()};s.onerror=()=>{GS.ld=0};document.head.appendChild(s)}catch(e){GS.ld=0}}
 function gsDecode(){try{if(!window.GSFX_DATA||!AC||GS.ok||GS.dec)return;GS.dec=1;let n=0;const ks=Object.keys(GSFX_DATA);
  for(const k of ks){const b=atob(GSFX_DATA[k]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);

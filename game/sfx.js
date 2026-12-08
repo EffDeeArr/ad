@@ -12,6 +12,7 @@ const GSP={/* lp: body filter, d: body length, nv: body loudness, th: [thump fro
  Pistol:{lp:3200,d:.13,nv:.32,th:[190,60,.09,.32],cr:.06,mech:[[.05,1900,.018,'square',.016]],rv:.5},
  Scattergun:{lp:1500,d:.3,nv:.55,th:[120,42,.17,.55],cr:.035,mech:[[.3,330,.05,'square',.035],[.4,250,.06,'square',.03]],rv:.75},
  Rattler:{lp:2800,d:.08,nv:.24,th:[170,70,.06,.24],cr:.05,rv:.35},
+ MP40:{lp:2400,d:.09,nv:.26,th:[150,62,.06,.26],cr:.05,rv:.35},
  'Twin fang':{lp:3600,d:.1,nv:.24,th:[200,70,.07,.22],cr:.05,rv:.4},
  'Hand cannon':{lp:1700,d:.34,nv:.58,th:[105,38,.2,.62],cr:.11,mech:[[.09,900,.02,'square',.012]],rv:.85},
  'Fan gun':{lp:2200,d:.2,nv:.42,th:[150,50,.11,.4],cr:.04,rv:.55},

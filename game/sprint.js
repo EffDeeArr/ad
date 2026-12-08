@@ -82,8 +82,10 @@ addEventListener('load',()=>{try{
  try{UNIQ.add('tsp');UNIQ.add('sld')}catch(e){}
 
  {const _u=update;update=function(dt){if(tslOff()||!(tslHas('tsp')||tslHas('sld'))){if(TSL.sld||TSL.on)tslReset();return _u(dt)}
-   const d=Math.min(dt,.1);let sv=null;try{sv=tslPre(d)}catch(e){console.error(e)}const sp0=P.sp;const ps=P;P.sp=(P.sp||1)*TSL.k;
-   try{return _u(dt)}finally{if(ps===P&&P.sp===(sp0||1)*TSL.k)P.sp=sp0;try{tslPost(d,sv)}catch(e){if(sv)keys=sv}}}}
+   const d=Math.min(dt,.1);let sv=null;try{sv=tslPre(d)}catch(e){console.error(e)}const sp0=P.sp;const ps=P;P.sp=(P.sp||1)*TSL.k;const spK=P.sp;
+   /* put the base speed back. (This used to compare against TSL.k, which firing changes mid-frame, so a shot while sprinting
+      left the sprint multiplier baked in for good.) Anything the frame added on top, like a speed power, is kept. */
+   try{return _u(dt)}finally{if(ps===P)P.sp=P.sp===spK?sp0:(sp0||1)+(P.sp-spK);try{tslPost(d,sv)}catch(e){if(sv)keys=sv}}}}
  /* shooting or swinging cancels the sprint; the gun takes 0.15 s to come up */
  {const _f=fire;fire=function(...a){if(TSL.on||TSL.pose>.5||TSL.bpose>.5){TSL.on=0;TSL.burst=0;TSL.k=Math.min(TSL.k,1.15);TSL.raise=.15;return}if(TSL.raise>0)return;return _f.apply(this,a)}}
  /* Architect's hold-crouch wall doesn't go off at the end of a slide */

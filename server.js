@@ -647,7 +647,7 @@ function startServer(port, hostToken, opts) {
 
     // ---- Weapon statistics for the host (written to stats.txt). Multiplayer only; co-op is not tracked. ----
     const ARMS_ORDER = ['Sniper', 'Marksman', 'Rattler', 'Flamethrower', 'Hand cannon', 'Lance', 'Scattergun', 'Twin fang', 'Fan gun', 'Needler', 'Pistol', 'Ninja sword', 'Reaper axe', 'Quake hammer', 'Twin daggers'];
-    const STAT_W = ['Pistol', 'Scattergun', 'Rattler', 'Lance', 'Twin fang', 'Hand cannon', 'Fan gun', 'Needler', 'Marksman', 'Sniper', 'Flamethrower', 'Reaper axe', 'Twin daggers', 'Quake hammer', 'Ninja sword', 'Chain flail'];
+    const STAT_W = ['Pistol', 'Scattergun', 'Rattler', 'Lance', 'Twin fang', 'Hand cannon', 'Fan gun', 'Needler', 'Marksman', 'Sniper', 'Flamethrower', 'Reaper axe', 'Twin daggers', 'Quake hammer', 'Ninja sword', 'Chain flail', 'MP40'];
     const ST = {}; for (const w of STAT_W) ST[w] = { t: 0, k: 0, d: 0, w: 0, l: 0 };
     let stDirty = false, stLast = Date.now();
     if (statsFile) {

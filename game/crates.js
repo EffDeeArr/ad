@@ -202,3 +202,20 @@ function bxMsg(o){if(!BRON()&&!crCo())return;const me=bxMe();switch(o.t){
   case'bxb':{const c=bxFind(o.b);if(c)crBreak(c,o.vx||0,o.vy||0,1);break}
   case'btr':{if(typeof brFell=='function')brFell(o.i,o.by===me);break}}}
 
+
+/* ===== standing on them (0.9.447) =====
+   Crates, planks, barrels and the rest hold you up: jump onto one and you stand on it and can walk along it, and a plank lying on the floor
+   is stepped onto rather than kicked. Anything taller than a small step still gets shoved when you walk into it, as before.
+   Only for your own body's movement (swPhys / swMvE on P): the objects whose top is at or below your feet become solid for that moment.
+   Planks use their real long, thin footprint (turned by their yaw); the rest use their square one. */
+let CRSTD=null;
+function crStandList(o){if(!CRT.length||typeof SW!='object'||!SW||!crOn())return null;let L=null;
+ for(const c of CRT){if(c===CRC||c.dead||c.mesh)continue;const dx=c.x-o.x,dy=c.y-o.y;if(dx*dx+dy*dy>9)continue;if(c.z+c.h>o.z+.15)continue;(L||(L=[])).push(c)}return L}
+function crStandHit(x,y,z,r,h){for(const c of CRSTD){const top=c.z+c.h;if(z+h<=c.z+.002||z>=top-.002)continue;const dx=x-c.x,dy=y-c.y;
+  if(c.kind=='plank'){const s=c.k*(SW.SS||1),yc=Math.cos(c.yaw||0),ys=Math.sin(c.yaw||0),lx=dx*yc-dy*ys,ly=dx*ys+dy*yc;if(Math.abs(lx)<s+r&&Math.abs(ly)<.1*s+r)return true}
+  else if(Math.abs(dx)<c.r+r&&Math.abs(dy)<c.r+r)return true}return false}
+addEventListener('load',()=>{try{
+ {const _h=bwHit;bwHit=function(x,y,z,r,h){if(_h(x,y,z,r,h))return true;return !!(CRSTD&&crStandHit(x,y,z,r,h))}}
+ {const _p=swPhys;swPhys=function(o,dt,jump,r){if(o!==P||CRSTD)return _p(o,dt,jump,r);CRSTD=crStandList(o);try{return _p(o,dt,jump,r)}finally{CRSTD=null}}}
+ {const _m=swMvE;swMvE=function(o,nx,ny,r){if(o!==P||CRSTD)return _m(o,nx,ny,r);CRSTD=crStandList(o);try{return _m(o,nx,ny,r)}finally{CRSTD=null}}}
+}catch(er){console.error('crates.js standing',er)}});

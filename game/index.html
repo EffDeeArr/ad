@@ -254,7 +254,7 @@ button.sel{border-color:var(--ac);background:#2c2850}
 <script src="crates.js"></script><script src="notes.js"></script><script src="glnative-shaders.js"></script><script src="glnative.js"></script><script src="anime.js"></script><script src="anime_city.js"></script><script src="cel_chars.js"></script><script src="cel_props.js"></script><script src="anime_art.js"></script><script src="glr.js"></script>
 <script src="runmods.js"></script><script src="apc3d.js"></script>
 <script src="castle.js"></script>
-<script src="west.js"></script><script src="openworld.js"></script><script src="owzones.js"></script><script src="owtown.js"></script><script src="owranch.js"></script><script src="owwater.js"></script><script src="arena.js"></script><script src="owlords.js"></script><script src="coopvx.js"></script><script src="secret.js"></script><script src="aram.js"></script><script src="aram2.js"></script><script src="aram3.js"></script><script src="euph.js"></script><script src="kd.js"></script><script src="feel.js"></script><script src="sfx.js"></script><script src="cathedral.js"></script><script src="ctdcut.js"></script><script src="tele.js"></script><script src="gsfx.js"></script><script src="keys.js"></script><script src="infight.js"></script><script src="newpow.js"></script><script src="rewind.js"></script><script src="sprint.js"></script><script src="bloodymess.js"></script><script src="pbstom.js"></script><script src="vert.js"></script><script src="race.js"></script>
+<script src="west.js"></script><script src="openworld.js"></script><script src="owzones.js"></script><script src="owtown.js"></script><script src="owranch.js"></script><script src="owwater.js"></script><script src="arena.js"></script><script src="owlords.js"></script><script src="coopvx.js"></script><script src="secret.js"></script><script src="aram.js"></script><script src="aram2.js"></script><script src="aram3.js"></script><script src="euph.js"></script><script src="kd.js"></script><script src="feel.js"></script><script src="sfx.js"></script><script src="cathedral.js"></script><script src="ctdcut.js"></script><script src="tele.js"></script><script src="gsfx.js"></script><script src="keys.js"></script><script src="infight.js"></script><script src="newpow.js"></script><script src="rewind.js"></script><script src="sprint.js"></script><script src="bloodymess.js"></script><script src="pbstom.js"></script><script src="mp40.js"></script><script src="vert.js"></script><script src="race.js"></script>
 <script src="ledger.js"></script>
 <script src="dmpick.js"></script>
 <script src="crypt.js"></script><script src="g3d.js"></script><script src="vx.js"></script><script src="dshop.js"></script>
@@ -429,10 +429,11 @@ const POW=[
 {id:'rl',n:'Quick Hands',stat:1,r:[20,50],fd:v=>'Reload '+v+'% faster.'},{id:'mm',n:'Extended Mags',stat:1,r:[25,70],fd:v=>'+'+v+'% magazine size.'},{id:'cdr',n:'Overclock',stat:1,r:[15,40],fd:v=>'Ability cooldowns recharge '+v+'% faster.'},{id:'jump',n:'Spring Heels',stat:1,sp:1,r:[30,60],fd:v=>'Jump '+v+'% higher.'}];
 const WT=[{t:'Pistol',dmg:[15.2,22.8],rate:[3,4.5],pel:[1,1],spr:.02},{t:'Scattergun',dmg:[13.0921875,19.653046875],rate:[1.1,1.6],pel:[6,9],spr:.288},
 {t:'Rattler',dmg:[7.5625,12.1],rate:[9,13],pel:[1,1],spr:.08},{t:'Lance',dmg:[63,99],rate:[.57,.855],pel:[1,1],spr:0,pi:2},{t:'Twin fang',dmg:[10,14],rate:[4,6],pel:[2,2],spr:.1},
-{t:'Hand cannon',dmg:[55,80],rate:[1.2,1.8],pel:[1,1],spr:.01},{t:'Fan gun',dmg:[18,26],rate:[2.5,3.5],pel:[4,5],spr:.5},{t:'Needler',dmg:[4.125,6.875],rate:[18,24],pel:[1,1],spr:.12},{t:'Marksman',dmg:[33.25,47.5],rate:[1.5,2.2],pel:[1,1],spr:0,pi:1},{t:'Sniper',dmg:[90,130],rate:[.5,.8],pel:[1,1],spr:.09,pi:1,sn:1},{t:'Flamethrower',dmg:[4.5,6.5],rate:[13,16],pel:[1,1],spr:.16,pi:1,perk:'burn'},{t:'Minigun',dmg:[5.5,8.1],rate:[16,20],pel:[1,1],spr:.11},{t:'Grenade launcher',dmg:[72,104],rate:[.95,1.25],pel:[1,1],spr:.03},
+{t:'Hand cannon',dmg:[55,80],rate:[1.2,1.8],pel:[1,1],spr:.01},{t:'Fan gun',dmg:[18,26],rate:[2.5,3.5],pel:[4,5],spr:.5},{t:'Needler',dmg:[8.7,14.4],rate:[8.5,10.5],pel:[1,1],spr:.07},{t:'Marksman',dmg:[33.25,47.5],rate:[1.5,2.2],pel:[1,1],spr:0,pi:1},{t:'Sniper',dmg:[90,130],rate:[.5,.8],pel:[1,1],spr:.09,pi:1,sn:1},{t:'Flamethrower',dmg:[4.5,6.5],rate:[13,16],pel:[1,1],spr:.16,pi:1,perk:'burn'},{t:'Minigun',dmg:[5.5,8.1],rate:[16,20],pel:[1,1],spr:.11},{t:'Grenade launcher',dmg:[72,104],rate:[.95,1.25],pel:[1,1],spr:.03},
 {t:'Reaper axe',m:1,dmg:[66,99],rate:[1,1.3],pel:[1,1],spr:0,range:2.1,arc:-.755,kb:.8},{t:'Twin daggers',m:1,dmg:[16,24],rate:[4,5.5],pel:[1,1],spr:0,range:1.4,arc:.6,kb:.1,perk:'leech'},{t:'Quake hammer',m:1,dmg:[45,70],rate:[1.3,1.7],pel:[1,1],spr:0,range:2.6,arc:-1,kb:1.4,perk:'freeze'},
 {t:'Ninja sword',m:1,dmg:[23.46,33.12],rate:[2.42,3.08],pel:[1,1],spr:0,range:1.955,arc:.45,kb:.25},
-{t:'Chain flail',m:1,dmg:[22,32],rate:[2,2.4],pel:[1,1],spr:0,range:2.2,arc:-1,kb:.8}];
+{t:'Chain flail',m:1,dmg:[22,32],rate:[2,2.4],pel:[1,1],spr:0,range:2.2,arc:-1,kb:.8},
+{t:'MP40',dmg:[11,15.5],rate:[7.2,8.6],pel:[1,1],spr:.06,steady:1}];
 const PERK=[null,'burn','freeze','blast','leech'];
 const ADJ=['Gloomy','Rotten','Hungry','Twitchy','Pale','Bloated','Screaming','Hollow','Feral','Gilded'],NOUN=['Mawling','Wretch','Husk','Gorger','Shade','Crawler','Imp','Drone'];
 const TRAITS=['swift','armored','splitter','phaser','regen','volatile','shooter','charger','frenzied'];
@@ -447,7 +448,7 @@ function wName(w){const b=WT.find(x=>x.t==w.k);if(!b)return w.k;if(w.perk&&WPERK
 const pos=(v,lo,hi)=>hi>lo?(v-lo)/(hi-lo):.5,c=[[pos(w.dmg,b.dmg[0],b.dmg[1]),'Heavy','Feeble'],[pos(w.rate,b.rate[0],b.rate[1]),w.m?'Swift':'Rapid','Sluggish']];
 if(w.m){if(b.range)c.push([pos(w.range,b.range*.9,b.range*1.1),'Long','Short'])}else{const m=WM[w.k];if(m){c.push([pos(w.mag,m[0]*.8,m[0]*1.25),'Extended','Stubby']);c.push([1-pos(w.rt,m[1]*.85,m[1]*1.2),'Quick','Clunky'])}if(b.spr>0)c.push([pos(w.spr,b.spr*.85,b.spr*1.15),'Wild','Steady'])}
 let best=null,bv=.3;for(const x of c){const dv=Math.abs(x[0]-.5);if(dv>=bv){bv=dv;best=x}}return(best?(best[0]>.5?best[1]:best[2]):'Standard')+' '+w.k}
-const WTAG={'Pistol': 'Reliable all-round sidearm', 'Scattergun': 'Close-range shotgun blast', 'Rattler': 'Rapid-fire machine gun', 'Lance': 'Slow, huge piercing shots', 'Twin fang': 'Dual pistols, fast fire', 'Hand cannon': 'Slow, heavy-hitting revolver', 'Fan gun': 'Wide spray of pellets', 'Needler': 'Rapid-fire tiny needles', 'Marksman': 'Precise, accurate rifle', 'Sniper': 'Long-range, scoped one-shots', 'Flamethrower': 'Short-range stream of fire', 'Minigun': 'Spins up, then shreds', 'Grenade launcher': 'Bouncing grenades that burst on contact', 'Reaper axe': 'Wide, heavy melee swings', 'Twin daggers': 'Fast, life-stealing stabs', 'Chain flail': 'Spiked ball you swing with the mouse', 'Quake hammer': 'Slow ground-slam melee', 'Hands': 'Fists that infect humans', 'Ninja sword': 'Fast sword, spinning finisher'};const wtag=w=>WTAG[w.k]||'';
+const WTAG={'Pistol': 'Reliable all-round sidearm', 'Scattergun': 'Close-range shotgun blast', 'Rattler': 'Rapid-fire machine gun', 'Lance': 'Slow, huge piercing shots', 'Twin fang': 'Dual pistols, fast fire', 'Hand cannon': 'Slow, heavy-hitting revolver', 'Fan gun': 'Wide spray of pellets', 'Needler': 'Bursts of tiny needles', 'MP40': 'Steady SMG that tightens as you fire', 'Marksman': 'Precise, accurate rifle', 'Sniper': 'Long-range, scoped one-shots', 'Flamethrower': 'Short-range stream of fire', 'Minigun': 'Spins up, then shreds', 'Grenade launcher': 'Bouncing grenades that burst on contact', 'Reaper axe': 'Wide, heavy melee swings', 'Twin daggers': 'Fast, life-stealing stabs', 'Chain flail': 'Spiked ball you swing with the mouse', 'Quake hammer': 'Slow ground-slam melee', 'Hands': 'Fists that infect humans', 'Ninja sword': 'Fast sword, spinning finisher'};const wtag=w=>WTAG[w.k]||'';
 const wdesc=w=>w.k=='Chain flail'?w.dmg+' damage, up to about 3x at full speed. Hold left click and swing with the mouse. Blocks bullets.'+(w.mp?' Minor: '+w.mpd+'.':''):w.m?w.dmg+' damage, '+w.rate.toFixed(1)+' swings/s. '+({'Reaper axe':'Wide cleave with heavy knockback','Twin daggers':'Fast stabs that heal you, and you move 20% faster','Quake hammer':'Slam hits all around and chills','Hands':'Touch a human to infect them','Ninja sword':'Every third swing spins, hitting all around for 30% more'})[w.k]+', blocks bullets.'+(w.mp?' Minor: '+w.mpd+'.':''):`${w.dmg}${w.pel>1?'x'+w.pel:''} damage, ${w.rate.toFixed(1)} shots/s, ${w.mag} rounds, ${w.rt.toFixed(1)}s reload${w.pi?', pierces '+w.pi:''}${w.perk=='burn'?', sets enemies on fire':w.perk=='freeze'?', chills enemies':w.perk=='blast'?', explosive hits':w.perk=='leech'?', heals you 8%':''}${w.k=='Grenade launcher'?(DM&&!CO()?'. Bouncing grenades with splash damage on a 1.8s fuse; one that hits an enemy turret, dispenser or barrier goes off at once':'. Bouncing grenades with splash damage; a direct hit explodes at once'):'. Damage falls off from '+WF[w.k][0]+' tiles to nothing at '+WF[w.k][1]}${w.mp?'. Minor: '+w.mpd:''}${w.sn?'. Right click to scope in':''}`;
 /* sprites */
 const mk=f=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
@@ -1468,7 +1469,7 @@ const ws=runWeapons();
 choose('Roll your weapon',(rmOn('arsenal')?'Arsenal: any weapon in the game.':'Three rolled from this run\'s seed.')+(RMOD?' Modifiers: '+rmList(RMOD)+'.':''),ws.map(w=>({n:w.name,t:wtag(w),d:wdesc(w),w})),i=>{Wp=ws[i];P.ammo=MG();
 const ps=sampleRew(POW.filter(p=>!p.stat&&powOk(p)),3);choose('Roll your power','This is the first piece of your build.',ps,j=>{give(ps[j]);startFloor()})})}
 function nextFloor(){if(typeof OW!='undefined'&&OW&&owNext())return;fl++;/* 0.9.320: a Frontier Town next: make its textures while the player picks a power */try{if((!DM&&!NET||CO())&&floorKind(fl)=='west')westWarm()}catch(er){}for(const k of['dash','chronoCd','novaCd','wallCd','blinkCd','turCd','medCd','wellCd','smkCd','frgCd','dspCd','sturCd','zawCd','mesCd','nanoCd','ag','dfCd'])if(P[k]>0)P[k]=0;P.hp=Math.min(P.mhp,P.hp+P.mhp*.25);R=mul(seed+fl*7+(CO()?((myId|0)+1)*7919:0)/* co-op: each player is offered their own powers */);const bf=bossFl,rp=bf&&(!DM||CO())?POW.filter(p=>p.rare&&!richX(p)&&(p.id!='duo'||P.pw.dual>0)&&!(P.pw[p.id]>0)&&!(ACT.includes(p.id)&&slotCount()>=4)):[],rare=rp.length>0,ps=rare?sample(rp,Math.min(rp.length,4+(P.pw.opt|0))).map(p=>Object.assign({},p)):(bf?sampleRew(POW.filter(powOk),4+(P.pw.opt|0)).map(rollP):rareSlip(sampleRew(POW.filter(powOk),3+(P.pw.opt|0)).map(rollP)));let lb='';if(HATNEW){lb='<br><b style="color:#ff8a2c">New '+COS[HATNEW].k+' unlocked: '+COS[HATNEW].n+'! Wear it from Customize Profile > Cosmetics'+(LOOT.h==HATNEW?' (already equipped)':'')+'.</b>';HATNEW=0}if((!NET&&!DM||CO())&&fl>1&&fl%5==1&&!lootFull()&&(fl!=6||!LOOT.g5)){if(fl==6)LOOT.g5=1;LOOT.b++;lootSave();lb+='<br><b style="color:#ffc24a">Loot Box earned! Open it from Customize Profile > Cosmetics ('+LOOT.b+' waiting). Next one on floor '+(fl+5)+'.</b>'}choose(bf?'Boss down':'Floor '+(fl-1)+' cleared',(bf?(rare?'Boss reward: pick one of four RARE powers, or none.':'Boss reward: pick one of four.'):'Take one upgrade.')+lb,ps,i=>{if(i>=0)give(ps[i]);const go=()=>coGate(()=>{startFloor();if(Wp&&!Wp.m){P.ammo=MG();P.reload=0}if(W2)W2.am=-1;sprot();if(DM){R=Math.random;if(CO()){P.ammo=MG();P.reload=0}}});const go2=()=>{if(P.dualPend)dualPick(go);else go()};if(rmOn('twin')){const q=sampleRew(POW.filter(p=>!p.stat&&powOk(p)),3);choose('Twin powers','Your second upgrade for this floor.',q,j=>{if(j>=0)give(q[j]);go2()},'Take none')}else go2()},'Take none')}
-const GAME_VER='0.9.446';
+const GAME_VER='0.9.450';
 let DEBUG=0;try{DEBUG=localStorage.getItem('ld_debug')=='1'?1:0}catch(e){}
 /* Debug UI: a strip along the top of the screen with the frame rate and the state of the native renderer, DLSS and ray tracing (and when and why anything failed) */
 let DBGUI=0;try{DBGUI=localStorage.getItem('ld_dbgui')=='1'?1:0}catch(e){}
@@ -1610,7 +1611,8 @@ Lance:['A slow, heavy bolt that pierces up to 2 enemies. Tiny magazine.'],
 'Twin fang':['Two guns fired together: every trigger pull sends 2 bullets. Decent fire rate, a bit loose.'],
 'Hand cannon':['A big revolver. Slow, accurate, heavy hits and a small magazine with a long reload.'],
 'Fan gun':['A wide fan of pellets. Strong in a crowd, short range, the widest spread of any gun.'],
-Needler:['Sprays tiny needles very fast. Each barely hurts but they add up, and they carry on-hit effects well.'],
+Needler:['Fires tiny needles in bursts of five. Each barely hurts but they add up, and they carry on-hit effects well.'],
+MP40:['A slow, steady submachine gun. Each bullet hits harder than the Rattler\'s, and the longer you hold the trigger, the tighter its shots group (down to a third of the spread after about a second).'],
 Marksman:['A precise rifle: no spread, pierces 1 extra enemy. Good at mid to long range.'],
 Sniper:['A scoped rifle (right click to scope). Huge damage, pierces 1 extra enemy, tiny magazine. In single player: 3 rounds, 25% faster fire.'],
 Flamethrower:['A short-range stream of fire. The burn gets stronger the longer you hold it on a target. Large magazine.'],
@@ -1853,7 +1855,7 @@ for(const e of E.concat(ET,DSE(),CTDX(),RP.filter(p=>!p.dead&&!ally(p)))){if(e.d
 {const d0_=e.dead,cs_=mCanSlice(e,q);try{const bz=SW?swEZ(e):FHc(e.x,e.y)+(e.z||0),az=EZ+(P.pt||0)*d,f=(az-bz)/(SW?(e.sc||.85)*SW.SS:(e.sc||.85));e.mz=f>=.78?3:f>=.46?2:1;/* head above the neck (~75% of their height), legs below the hips (~46%) */e.mkk=q.k;e.mzt=T}catch(er){e.mz=2}SLICENG=cs_?1:0;try{hit(e,w.dmg*P.dm*(P.pw.aimbot&&e.hum?1.5:1)*(P.pw.zerk&&P.hp<P.mhp/2?1+.4*P.pw.zerk:1)*(Math.random()<.15*(P.pw.crit||0)+(w.cc||0)?3:1),w)}finally{SLICENG=0}HIT_.push(e);if(!d0_&&e.dead){if(cs_)try{mSlice(e,q)}catch(er){console.error(er)}}else if(!e.dead&&!e.rp&&!e.dsp&&!e.rtu)mKnock(e,q,dx/d,dy/d,w)}}
 try{crMelee(w.dmg*P.dm,w.range*SK,c,s)}catch(er){}try{propMelee(w.range*SK,c,s,w.dmg*P.dm)}catch(er){}if(w.fist)try{brChop(w.range*SK,c,s)}catch(er){}P.mhit=HIT_.length>0||P.mhit;if(P.hit>0)P.sh++;for(const b of B){const dx=b.x-P.x,dy=b.y-P.y,d=Math.hypot(dx,dy)||.01;if(d<w.range+.6&&(w.arc<=-1||(dx*c+dy*s)/d>=w.arc))b.life=0}if(HIT_.length)mImpact(HIT_,q)}
 /* recoil: the view kicks up when the four longest-range guns and the scattergun fire, then settles back down */
-const BIGREC=new Set(['Sniper','Lance','Marksman','Hand cannon','Scattergun','Grenade launcher']),RECOIL={'Grenade launcher':.07,Sniper:.085,Lance:.06,Marksman:.045,'Hand cannon':.105,Scattergun:.05,Rattler:.012,'Twin fang':.012,Needler:.007,Minigun:.005};
+const BIGREC=new Set(['Sniper','Lance','Marksman','Hand cannon','Scattergun','Grenade launcher']),RECOIL={'Grenade launcher':.07,Sniper:.085,Lance:.06,Marksman:.045,'Hand cannon':.105,Scattergun:.05,Rattler:.012,'Twin fang':.012,Needler:.007,Minigun:.005,MP40:.009};
 const ZE=()=>Math.max(P.zoom||0,.4*(P.ir||0));
 /* 0.9.406: a gun's spread right now (moving adds up to 35%). The sniper is the least accurate gun of all from the hip (7 times its listed spread, wider than the Fan gun's
    fan) and the most accurate scoped (scoping takes away 99.5% of it; other guns lose 92%) */
@@ -2214,6 +2216,7 @@ else if(k=='Lance'){bar(-3,-24,6,50,mt);for(let i=0;i<4;i++){bar(-7,-18+i*10,14,
 else if(k=='Twin fang'){for(const ox of[-14,14]){bar(ox-4,-2,8,24,mt);bar(ox-4,-2,8,3,a);ctx.fillStyle=a;ctx.beginPath();ctx.moveTo(ox-3,20);ctx.lineTo(ox,28);ctx.lineTo(ox+3,20);ctx.fill();bar(ox-3,-5,6,4,dk);bar(ox-4,22,8,18,dk);grain(ox-4,22,8,18);glove(ox,34)}tip=[-14,-6]}
 else if(k=='Hand cannon'){bar(-8,-8,16,32,mt);bar(-3,-8,6,8,'#000');bar(-2,-12,4,4,a);bar(-9,16,18,14,dk);for(let i=0;i<4;i++){ctx.fillStyle=mt;ctx.fillRect(-7+i*4,17,2,12)}bar(8,10,4,8,mt);bar(-6,30,12,22,wd);grain(-6,30,12,22);bar(-7,50,14,3,'#c9a227');glove(0,40);tip=[0,-12]}
 else if(k=='Fan gun'){ctx.save();ctx.translate(0,26);for(let i=-2;i<=2;i++){ctx.save();ctx.rotate(i*.17);bar(-2,-34,4,34,mt);bar(-2,-34,4,3,a);ctx.restore()}ctx.restore();bar(-16,20,32,14,dk);for(let i=0;i<5;i++)bar(-14+i*6,22,5,10,i%2?a:mt);bar(-5,34,10,20,dk);grain(-5,34,10,20);glove(0,40);tip=[0,-12]}
+else if(k=='MP40'){bar(-3,-16,6,40,dk);bar(-4,-18,8,4,mt);bar(-5,-2,10,22,mt);bar(-5,-2,10,3,a);bar(-3,4,6,26,'#1e2028');bar(-4,30,8,3,mt);bar(-4,20,8,22,'#4a2418');grain(-4,20,8,22);glove(0,36);tip=[0,-18]}
 else if(k=='Needler'){bar(-3,-12,6,36,mt);glow(-1,-12,2,34,'#7fffd4');ctx.fillStyle='#fff';ctx.fillRect(0,-20,1,9);for(let i=0;i<3;i++)bar(-5,-4+i*10,10,3,dk);ctx.fillStyle='rgba(120,255,160,.55)';ctx.fillRect(-9,0,5,16);ctx.strokeStyle='#0b0a12';ctx.strokeRect(-9,0,5,16);bar(-7,22,14,10,mt);bar(-7,22,14,3,a);bar(-4,32,8,18,dk);grain(-4,32,8,18);glove(0,36);tip=[0,-20]}
 else if(k=='Sniper'){bar(-2,-30,4,70,mt);bar(-4,-34,8,10,dk);bar(-3,-34,6,2,a);bar(-6,-10,12,28,'#1e2330');bar(-7,-10,14,3,mt);bar(-7,15,14,3,mt);glow(-4,-9,8,2,'#8cf');bar(-5,2,10,2,mt);bar(4,32,7,3,mt);bar(9,30,3,7,a);bar(-6,36,12,12,mt);bar(-7,48,14,14,wd);grain(-7,48,14,14);glove(0,44);tip=[0,-34]}
 else{bar(-3,-16,6,52,mt);bar(-5,-20,10,5,dk);bar(-5,-2,10,24,'#1e2330');bar(-6,-2,12,3,mt);bar(-6,19,12,3,mt);glow(-3,-1,6,2,'#8cf');bar(4,28,6,3,mt);bar(8,26,3,6,a);bar(-6,34,12,10,mt);bar(-7,44,14,16,wd);grain(-7,44,14,16);glove(0,40);tip=[0,-20]}
@@ -2920,7 +2923,7 @@ let NET=null,DM=0,RP=[],FEED=[],LOBBY=[],myId=0,hostId=0,DMS={limit:20,scores:[]
 if(LOOT.nm)NAME=LOOT.nm;
 const LV=()=>CFG.mode=='oitc'||CFG.mode=='royale';const GGM=()=>CFG.mode=='gungame'||CFG.mode=='arms';
 const MODENAME={dm:'Deathmatch',tdm:'Team Deathmatch',classic:'Arberia Deathmatch',team:'Arberia Team Deathmatch',brighton:'Brighton Deathmatch',ctf:'Capture the Flag',coop:'Co-op',cash:'Cash Deathmatch',defuse:'Bomb Defusal',gungame:'Gun Game',arms:'Arms Race',infection:'Infection',oitc:'One in the Chamber',airhockey:'Air Hockey (1v1)',royale:'Battle Royale'},MAPS=['random','dungeon','cavern','lab','crypt','manor','foundry','city','mineshaft','coliseum','station','ctf','custom','royale'],TEAMN=['Red','Blue'],TEAMC=['#ff6b6b','#6bb8ff'],ARSX=['chrono','ember','well','corpse'];
-const DMPOOL=['eshield','dash','blink','vamp','crit','regen','pierce','aegis','phoenix','zerk','glass','momentum','loader','adren'],GM={Minigun:'smg',Scattergun:'shotgun','Fan gun':'shotgun',Rattler:'smg',Needler:'smg','Twin fang':'smg',Lance:'rifle',Marksman:'garand',Sniper:'rifle'};
+const DMPOOL=['eshield','dash','blink','vamp','crit','regen','pierce','aegis','phoenix','zerk','glass','momentum','loader','adren'],GM={Minigun:'smg',Scattergun:'shotgun','Fan gun':'shotgun',Rattler:'smg',Needler:'smg',MP40:'smg','Twin fang':'smg',Lance:'rifle',Marksman:'garand',Sniper:'rifle'};
 let SPEC=null; // spectator state while watching a match (null when playing)
 const netSend=o=>{if(NET&&NET.readyState==1)NET.send(JSON.stringify(o))};
 /* Everything arriving from the network is untrusted: clamp numbers, whitelist strings, escape before it touches HTML. */
@@ -5580,6 +5583,7 @@ vmBox(0,-.03,.09,.04,.012,.2,MT),vmBox(0,-.06,-.04,.075,.17,.09,WD,{rx:-.28}),vm
 else if(k=='Fan gun'){const sp=[-.34,-.17,0,.17,.34];grp={1:{pv:[0,.04,.0]}};for(let i=0;i<5;i++){push(vmCyl(0,.04,.0,.02,.5,MT,{n:6,ry:sp[i],pv:[0,.04,0]}),vmCyl(0,.04,.5,.026,.04,A,{n:6,ry:sp[i],pv:[0,.04,0]}))}
 push(vmBox(0,.0,.02,.15,.07,.16,DK),...[-2,-1,0,1,2].map(i=>vmBox(i*.036,.06,.02,.026,.016,.2,i%2?A:MT)),vmBox(0,-.07,-.04,.07,.15,.08,DK,{rx:-.2}),vmBox(0,-.035,.04,.12,.02,.14,MT),vmTag(vmPtTray(A),12));hands=[[0,-.085,-.04]];tip=[[-.2,.04,.5],[-.1,.04,.52],[0,.04,.53],[.1,.04,.52],[.2,.04,.5]]}
 else if(k=='Needler'){const m=vmNeedler(A,A2);push(m.F);hands=m.hands;tip=m.tip}
+else if(k=='MP40'){const m=vmMP40(A);push(m.F);hands=m.hands;tip=m.tip;left=m.left}
 else if(k=='Flamethrower'){ // 0.9.305 redesign, about 170 polygons: a compact anime-prop "flame projector". Gunmetal box body, a fat safety-orange fuel canister riding on top, a square light-grey shroud with three vents, side panels in the gun's colour, a wide flat duckbill nozzle with a glowing slot, an angled grip and a foregrip
 const GM=[72,78,100],GL=[196,200,212],BK=[26,26,32],RU=[40,40,46],GLW=[255,150,50];
 const seg=(a,b,r,c,n)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],L=Math.hypot(dx,dy,dz);return vmCyl(a[0],a[1],a[2],r,L,c,{n,rx:-Math.asin(dy/L),ry:Math.atan2(dx,dz),pv:a,open:1})};
@@ -5817,6 +5821,43 @@ vmRlSpec(k,{g:Object.assign({20:{pv}},o.g||{}),f:f.sort((a,b)=>a.t-b.t),cues:o.c
 const vmMagP=(w,h,d,c,tilt,y)=>{const f=[...vmBox(0,y||.05,0,w,h,d,c),...vmBox(0,(y||.05)-h/2,0,w*1.25,.012,d*1.2,[28,28,34])];for(const q of f){q.hm=1;q.vb=null}if(tilt)vmTurn(f,[0,y||.05,0],tilt,0,0);return f};
 const vmCylP=(r,l,c,y)=>{const f=[...vmCyl(0,y||.05,0,r,l,c,{n:10,ax:'y'}),...vmCyl(0,(y||.05)+l/2,0,r*.8,.014,[220,190,90],{n:10,ax:'y'})];for(const q of f){q.hm=1;q.vb=null}return f};
 /* the Flamethrower's fuel canister (0.9.305): safety orange with a white band, a black cap and a domed nose; built around its seat (0,.125,.27), moved by (dy,dz) */
+/* the MP40 (0.9.450, under 200 polygons). Drawn from a side photo: every outline below is a point on that photo (pixels, gun 1150 px long),
+   turned into model units by mpP, so the parts sit exactly where they do on the real gun and every part overlaps the one it is fixed to.
+   Side outlines (grip, rear cap, magazine well, barrel rest, front sight, trigger guard) are extruded with vmExt; round parts are cylinders.
+   The magazine is group 12 (the reload takes it out). */
+const MP4OZ=.229,MP4K=.000783;
+const mpP=(px,py)=>[.6-(px-30)*MP4K+MP4OZ,.05-(py-135)*MP4K];
+const mpZ=px=>.6-(px-30)*MP4K+MP4OZ,mpY=py=>.05-(py-135)*MP4K;
+function vmPtMP40Mag(){const DK=[30,32,38],MT=[70,74,88],B=vmBox,zc=mpZ(598),yc=mpY(472);
+ return[...B(0,yc,zc,.026,(660-285)*MP4K,(645-552)*MP4K,DK),...B(0,mpY(661),zc,.03,.01,(650-548)*MP4K,MT),...B(-.0135,mpY(475),mpZ(586),.002,(640-310)*MP4K,.005,MT),...B(-.0135,mpY(475),mpZ(612),.002,(640-310)*MP4K,.005,MT)]}
+function vmMP40(A){const F=[],push=(...a)=>{for(const x of a)F.push(...x)},BL=[44,48,58],BL2=[60,65,78],DK=[22,24,30],BK=[72,36,46],BK2=[58,29,38],
+ X=(pts,w,c,o)=>vmExt(pts.map(q=>mpP(q[0],q[1])),-w/2,w/2,c,o),R=MP4K;
+/* receiver tube (and its two bands) with the hex nut in front */
+push(vmCyl(0,.05,mpZ(1060),.0275,(1060-470)*R,BL,{n:8}),vmCyl(0,.05,mpZ(530),.0295,.012,BL2,{n:8}),vmCyl(0,.05,mpZ(690),.0295,.012,BL2,{n:8}));
+push(vmCyl(0,.05,mpZ(480),.031,(480-405)*R,BL,{n:6}));
+/* rear cap: round on top, sweeping down into the back of the frame */
+push(X([[1045,98],[1120,98],[1160,112],[1185,145],[1190,185],[1176,214],[1045,214]],.058,BL2));
+/* barrel: tapers from the nut to the muzzle, then the crown */
+push(vmCyl(0,.05,mpZ(408),.0165,(408-60)*R,BL,{n:8,r2:.011}),vmCyl(0,.05,mpZ(60),.0135,(60-28)*R,DK,{n:6}));
+/* barrel rest: the flat bar under the barrel and its plate hanging down, one piece fixed to the barrel */
+push(X([[100,140],[205,140],[205,165],[188,205],[168,207],[100,162]],.009,BL));
+/* front sight: hood on its base, sitting on the barrel */
+push(X([[62,132],[64,86],[74,72],[96,72],[106,86],[110,132]],.02,BL));
+/* magazine well and its ribs (left side) */
+push(X([[535,160],[692,160],[692,245],[668,292],[538,292]],.05,BL));for(const py of[210,250])push(vmBox(-.0255,mpY(py),mpZ(597),.002,.007,(630-565)*R,DK));
+push(vmTag(vmPtMP40Mag(),12));
+/* lower frame with its bakelite side panels, from the magazine well back to the rear cap */
+push(X([[680,148],[1150,148],[1172,200],[1172,252],[680,252]],.05,BK));
+/* grip, one piece with the frame */
+push(X([[1062,245],[1172,245],[1198,300],[1226,410],[1216,442],[1182,456],[1150,440]],.046,BK2));
+/* trigger guard: a closed loop from the frame round to the grip, and the trigger inside it */
+push(X([[982,248],[1000,248],[1002,312],[990,318],[980,305]],.012,BL),X([[980,305],[990,318],[1004,326],[1100,326],[1100,340],[1000,340],[985,328]],.012,BL));
+push(X([[1030,250],[1042,250],[1052,290],[1046,306],[1040,302],[1042,288]],.006,DK));
+/* the stock folded under: its strut along the left of the frame, the butt bar under the frame */
+push(vmCyl(-.027,mpY(215),mpZ(1165),.007,(1165-770)*R,BL2,{n:6}),vmBox(0,mpY(264),mpZ(765),.034,(280-248)*R,(880-650)*R,BL));
+/* cocking knob on the left of the receiver, rear sight on top */
+push(vmCyl(-.03,mpY(118),mpZ(752),.014,.02,DK,{ax:'x',n:8}),vmBox(0,mpY(98),mpZ(868),.024,(110-88)*R,(905-830)*R,BL));
+return{F,hands:[[0,mpY(300),mpZ(1150)]],tip:[[0,.05,mpZ(28)]],left:[0,mpY(240),mpZ(610)]}}
 function vmFlTank(dy,dz){const OR=[226,112,42],OR2=[246,150,70],WH=[236,232,220],BK=[26,26,32],y=.125+dy;
  return[...vmCyl(0,y,.1+dz,.05,.3,OR,{n:8}),...vmCyl(0,y,.4+dz,.05,.05,OR2,{n:8,r2:.022}),...vmCyl(0,y,.15+dz,.0515,.035,WH,{n:8}),...vmCyl(0,y+.045,.3+dz,.016,.018,BK,{n:5,ax:'y'})]}
 VM_RLX.Flamethrower={hidG:[20],mag:()=>{/* a fresh canister, identical to the one on the gun, held .07 above the hand */const f=vmFlTank(-.125+.07,-.27);for(const q of f){q.hm=1;q.vb=null}return f}};
@@ -5826,6 +5867,7 @@ VM_RLX.Rattler={hidG:[20],mag:c=>vmHM(vmPtDrum(c.A),VM_H.Rattler)};
 VM_H.Minigun=[-.13,-.11,-.02];VM_H['Grenade launcher']=[-.11,.02,.075];VM_RLX['Grenade launcher']={hidG:[20],mag:c=>vmHM(vmTag(vmPtGLDrum(c.A),0),VM_H['Grenade launcher'])};
 VM_RLX.Minigun={hidG:[20],mag:c=>vmHM(vmTag(vmPtAmmoBox(c.A),0),VM_H.Minigun)};
 VM_RLX.Needler={hidG:[20],mag:c=>vmHM(vmPtNeedMag(),VM_H.Needler)};
+VM_H.MP40=[0,mpY(472),mpZ(598)];VM_RLX.MP40={hidG:[20],mag:c=>vmHM(vmPtMP40Mag(),VM_H.MP40)};
 VM_RLX.Lance={hidG:[20],mag:c=>vmHM(vmPtLanceCell(),VM_H.Lance)};
 VM_RLX['Hand cannon']={hidG:[20],mag:c=>vmHM(vmPtLoader(),VM_H['Hand cannon'])};
 VM_RLX.Marksman={hidG:[20],mag:c=>vmHM(vmPtClip(),VM_H.Marksman)};
@@ -5848,6 +5890,7 @@ vmRlSwap('Minigun',{g:6,pv:[-.13,-.11,-.02],H:VM_H.Minigun,A:[-.14,-.06,0],F:[-.
 /* the launcher's drum slides straight out to the left (nothing of the frame is in its way there), then falls; the fresh one comes in the same way */
 vmRlSwap('Grenade launcher',{g:6,pv:[0,.02,.075],H:VM_H['Grenade launcher'],A:[-.14,0,0],F:[-.36,-.34,-.02],pose:{gx:-.04,gy:.08,gz:.06,pt:.1,yw:-.7,rl:-.2},out:[{tx:-.012},{tx:-.1},{tx:-.42,ty:-.32,rz:1.4,rx:.3}],ex:[{t:.3,'6_y':0,'6_rz':0,'6_rx':0},{t:.38,'6_y':0,'6_rz':0,'6_rx':0},{t:.4,'6_y':0,'6_rz':0,'6_rx':0}],cues:[[.22,'brk'],[.42,'mo'],[.66,'mi'],[.84,'cls']]});
 vmRlSwap('Rattler',{g:3,pv:[0,-.045,.14],H:VM_H.Rattler,A:[0,-.12,0],F:[-.34,-.36,.04],pose:{gx:-.04,gy:.21,gz:-.05,pt:.06,yw:-.08,rl:-.4},out:[{ty:-.012},{ty:-.08,ry:.9},{ty:-.45,ry:2.2,tx:-.06,rz:.4}],cues:[[.3,'brk'],[.42,'mo'],[.66,'mi'],[.8,'pump'],[.88,'cls']]});
+vmRlSwap('MP40',{g:12,pv:[0,mpY(290),mpZ(598)],H:VM_H.MP40,A:[0,-.12,0],F:[-.34,-.36,.04],pose:{gx:-.04,gy:.2,gz:-.05,pt:.06,yw:-.1,rl:-.35},out:[{ty:-.012},{ty:-.09,rz:.15},{ty:-.5,rz:.9,tx:.05,rx:.3}],cues:[[.3,'brk'],[.42,'mo'],[.66,'mi'],[.8,'pump'],[.88,'cls']]});
 vmRlSwap('Needler',{g:12,pv:[-.062,.04,.12],H:VM_H.Needler,A:[-.16,-.03,0],F:[-.36,-.3,-.04],pose:{gx:-.03,gy:.14,gz:-.04,pt:.04,yw:.12,rl:-.15},out:[{tx:-.012},{tx:-.1,ty:-.01},{tx:-.26,ty:-.2,rz:.7}],cues:[[.3,'cell'],[.42,'mo'],[.66,'cell'],[.84,'cls']]});
 vmRlSwap('Lance',{g:12,pv:[0,-.052,.11],H:VM_H.Lance,A:[0,-.1,0],F:[-.34,-.34,-.04],pose:{gx:-.02,gy:.2,gz:-.05,pt:.06,yw:-.05,rl:-.3},out:[{ty:-.01},{ty:-.08,rz:.3},{ty:-.5,rz:1.2,tx:.06,rx:.4}],cues:[[.3,'cell'],[.66,'cell'],[.76,'cell'],[.86,'cls']]});
 vmRlSwap('Fan gun',{g:12,pv:[0,-.064,.03],H:VM_H['Fan gun'],A:[0,-.12,0],F:[-.34,-.34,-.04],pose:{gx:-.03,gy:.2,gz:-.05,pt:.06,yw:-.05,rl:-.3},out:[{ty:-.012},{ty:-.08,rx:.3},{ty:-.5,rx:1.4,tx:.05}],cues:[[.3,'brk'],[.42,'mo'],[.66,'ins'],[.84,'cls']]});
@@ -5932,10 +5975,10 @@ vmRlHand('Fan gun',{pose:{gx:-.06,gy:.1,gz:-.06,pt:.14,yw:.3,rl:.35},ins:[-.01,-
 
 /* ===== Fire animations: a damped spring gives every shot a smooth kick and recovery, and guns with moving parts cycle them (pistol slide, bolt, operating rod). Reload moments play sounds in time with the animation. ===== */
 
-const VM_BRS=new Set(['Pistol','Marksman','Rattler','Twin fang','Minigun']);
+const VM_BRS=new Set(['Pistol','Marksman','Rattler','Twin fang','Minigun','MP40']);
 function ejectBrass(sc){try{if(PTC.length>700||P.reload>0)return;const S_=S;if(!S_.brass)S_.brass=mk(g=>{g.fillStyle='#8a6420';g.fillRect(27,22,10,20);g.fillStyle='#e8bf58';g.fillRect(28,22,8,18);g.fillStyle='#fff2b0';g.fillRect(28,22,3,16);g.fillStyle='#6b4a14';g.fillRect(27,38,10,4)});const a=P.a,rx=-Math.sin(a),ry=Math.cos(a),sp=.9+Math.random()*.9;ptcPush({x:P.x+Math.cos(a)*.25+rx*.12,y:P.y+Math.sin(a)*.25+ry*.12,z:.38,vx:rx*sp+Math.cos(a)*.2,vy:ry*sp+Math.sin(a)*.2,vz:1.3+Math.random()*1.1,life:.9,l0:.9,t:S_.brass,s:.035*sc+.02,g:9})}catch(e){}}
 const VMS={z:0,vy:0,y:0,la:null,lp:0,vz:0,p:0,vp:0,r:0,vr:0,x:0,vx:0,n:0,T:0};
-const VM_KM={'Grenade launcher':[1.35,20],Pistol:[1,30],Scattergun:[1.35,22],'Hand cannon':[1.45,21],Sniper:[1.5,19],Marksman:[1.1,24],Rattler:[.6,34],Needler:[.55,34],Flamethrower:[.25,30],Minigun:[.35,36],'Fan gun':[.9,28],Lance:[.8,26],'Twin fang':[.8,32]};
+const VM_KM={'Grenade launcher':[1.35,20],Pistol:[1,30],Scattergun:[1.35,22],'Hand cannon':[1.45,21],Sniper:[1.5,19],Marksman:[1.1,24],Rattler:[.6,34],Needler:[.55,34],MP40:[.5,30],Flamethrower:[.25,30],Minigun:[.35,36],'Fan gun':[.9,28],Lance:[.8,26],'Twin fang':[.8,32]};
 function vmSpring(w){const S=VMS,km=VM_KM[w.k]||[1,28],dt=Math.min(.05,Math.max(0,T-(S.T||T)));
 if(S.n!==(P.fsN|0)){const first=S.n!==(P.fsN|0);S.n=P.fsN|0;const K=(P.fsK||1)*km[0]*1.3;S.z=Math.min(S.z,0)-.065*K;S.z=Math.max(S.z,-.22);S.p+=.105*K;S.p=Math.min(S.p,.34);S.vr+=(Math.random()-.5)*.7*K;S.vy-=.35*K;S.vx+=(Math.random()-.5)*.25*K;S.vp+=.3*K;S.vz-=.1*K;
 if(w.k=='Marksman'&&P.ammo<=0)setTimeout(()=>{snd(2600,.55,'sine',.045,-300);snd(3100,.4,'sine',.02,-200)},90)}
@@ -6184,7 +6227,7 @@ function hmCtx(){if(!HM_G){const c=document.createElement('canvas');c.width=c.he
    ellipsoids for the head, joints and hands, and a few plain boxes for the gun and gear. Every piece is a list of flat polygons that carry their own normal. */
 /* third-person weapons are the same models the first-person view uses (built by vmBuild), shrunk and posed in the character's hands */
 const HMG={pistol:'Pistol',shotgun:'Scattergun',smg:'Rattler',rifle:'Lance',garand:'Marksman'},HM_WC={},HM_SKN=['150,116,96','110,84,70','34,46,60'],
-HM_LEN={'Chain flail':9,'Grenade launcher':13,Minigun:16,Pistol:8,'Hand cannon':9.5,'Twin fang':8,'Fan gun':11,Needler:13,Rattler:14,Flamethrower:13,Scattergun:21,Lance:22,Marksman:23,Sniper:26};
+HM_LEN={'Chain flail':9,'Grenade launcher':13,Minigun:16,Pistol:8,'Hand cannon':9.5,'Twin fang':8,'Fan gun':11,Needler:13,Rattler:14,MP40:13,Flamethrower:13,Scattergun:21,Lance:22,Marksman:23,Sniper:26};
 /* where the muzzle of a gun is on a character holding it, in the drawn model's units: [side, height, forward] (the front faces of the gun, standing pose) */
 const HM_MZ={};function hmMuzzle(name){if(HM_MZ[name]!==undefined)return HM_MZ[name];let r=null;try{const sp=humFrames(210,name,[],null,'',0,0).spec,G=hmMeshOf(sp,hmGeo(sp,0,0));let mz=-1e9;for(const f of G)for(const q of f.p)if(q[2]>mz)mz=q[2];let c=[0,0,0],n=0;for(const f of G)if(f.p.every(q=>q[2]>mz-.6))for(const q of f.p){c[0]+=q[0];c[1]+=q[1];c[2]+=q[2];n++}if(n)r=[c[0]/n,c[1]/n,c[2]/n+.3]}catch(e){}return HM_MZ[name]=r}
 function hmWeapon(name,hue){if(!WT.some(b=>b.t==name))name='Pistol';const hq=(Math.round((hue||0)/30)%12)*30,key=name+'|'+hq;let W=HM_WC[key];if(W)return W;
@@ -7314,8 +7357,8 @@ function hitPlayer(e,a,w){e.lw=w;e.la=a;e.lzn=LZN;e.lt=T;if(P.pw.ovh&&P.hp>=P.mh
 const bm=(P.pw.boom||0)+(w.perk=='blast'?1:0);if(bm){boom(e.x,e.y,1.5);for(const o of RP)if(o!==e&&!o.dead&&!ally(o)&&Math.hypot(o.x-e.x,o.y-e.y)<1.5&&brAreaOk(e,o))dealP(o,a*.25*bm)}
 if(P.pw.chain){let nb=null,bd=20;for(const o of RP)if(o!==e&&!o.dead&&!ally(o)){const dd=(o.x-e.x)**2+(o.y-e.y)**2;if(dd<bd&&brAreaOk(e,o)){bd=dd;nb=o}}if(nb){BOLT.push({x1:e.x,y1:e.y,x2:nb.x,y2:nb.y,life:.3,sd:Math.random()*99});dealP(nb,a*.4*P.pw.chain)}}
 const hl=a*(.1*(P.pw.vamp||0)+(w.perk=='leech'?.08:0)+(w.ls||0));if(hl>0&&P.hp<P.mhp){P.hp=Math.min(P.mhp,P.hp+hl);P.ht=.9;P.hv=(P.hv||0)+hl;P.heal=.18}}
-const WM={'Grenade launcher':[6,2.8],Minigun:[120,3.4],Pistol:[12,1.1],Scattergun:[6,2.1],Rattler:[40,1.8],Lance:[4,2],'Twin fang':[25,1.5],'Hand cannon':[6,4.31],'Fan gun':[8,1.9],Needler:[60,2.1],Marksman:[5,2],Sniper:[2,3.12],Flamethrower:[70,2.4]};
-const WF={'Grenade launcher':[16,16,1],Minigun:[3,15,0],Pistol:[4,18,0],Scattergun:[2.12625,9.9225,0],Rattler:[3,16,0],Lance:[20,60,0],'Twin fang':[3,15,0],'Hand cannon':[8,32,0],'Fan gun':[1.625,8.125,0],Needler:[4,14,0],Marksman:[18,60,0],Sniper:[30,90,0],Flamethrower:[2.5,7,0]};
+const WM={'Grenade launcher':[6,2.8],Minigun:[120,3.4],Pistol:[12,1.1],Scattergun:[6,2.1],Rattler:[40,1.8],Lance:[4,2],'Twin fang':[25,1.5],'Hand cannon':[6,4.31],'Fan gun':[8,1.9],Needler:[60,2.1],MP40:[32,1.6],Marksman:[5,2],Sniper:[2,3.12],Flamethrower:[70,2.4]};
+const WF={'Grenade launcher':[16,16,1],Minigun:[3,15,0],Pistol:[4,18,0],Scattergun:[2.12625,9.9225,0],Rattler:[3,16,0],Lance:[20,60,0],'Twin fang':[3,15,0],'Hand cannon':[8,32,0],'Fan gun':[1.625,8.125,0],Needler:[4,14,0],MP40:[6,22,0],Marksman:[18,60,0],Sniper:[30,90,0],Flamethrower:[2.5,7,0]};
 function fall(w,t){if(SW)t/=SW.SC;if(P.pw&&P.pw.rangi&&(w===Wp||w===W2))t/=1.3;const f=WF[w.k];if(!f)return 1;const k=Math.min(1,Math.max(0,(t-f[0])/(f[1]-f[0])));return 1-(1-f[2])*Math.pow(k,1.3)}
 /* Bomb Defusal carries two weapons: Wp is the one in hand, W2 the one on your back (slot numbers 1 and 2 stay put) */
 const mgOf=w=>Math.max(1,Math.round(w.mag*(P.mm||1)));
@@ -8556,7 +8599,7 @@ if(BRUP&&P.deadT<=0){const a=.16+.06*Math.sin(T*6),g2=ctx.createRadialGradient(L
 if(BRCV)brCvDraw();else{const nc=brNearChest();if(nc&&P.deadT<=0){ctx.fillStyle='#ffe27a';ctx.textAlign='center';ctx.fillText(nc.seen?'Press F to look in the chest again':'Press F to look in the chest',LW/2,LH/2+20);ctx.textAlign='left'}}}
 function brLine(){const al=RP.filter(q=>!q.dead&&q.team!=2).length+((P&&P.lv>0&&P.deadT<=0)?1:0),me=(DMS.scores||[]).find(p=>p.id==myId);return 'Battle Royale  Alive '+al+'  Kills '+(me?me.k:0)+(me&&me.ping!=null?'  '+me.ping+'ms':'')+'   '+Wp.name}
 /* ---- chests ---- */
-const BRW=[['Minigun',1],['Grenade launcher',1.2],['Pistol',6],['Rattler',6],['Twin fang',6],['Twin daggers',5],['Scattergun',6],['Fan gun',3],['Needler',3],['Marksman',3],['Reaper axe',2.5],['Ninja sword',2.5],['Chain flail',2],['Lance',1.2],['Hand cannon',1.4],['Flamethrower',1.2],['Quake hammer',1.2],['Sniper',.9]];
+const BRW=[['Minigun',1],['Grenade launcher',1.2],['Pistol',6],['Rattler',6],['Twin fang',6],['Twin daggers',5],['Scattergun',6],['Fan gun',3],['Needler',3],['MP40',4],['Marksman',3],['Reaper axe',2.5],['Ninja sword',2.5],['Chain flail',2],['Lance',1.2],['Hand cannon',1.4],['Flamethrower',1.2],['Quake hammer',1.2],['Sniper',.9]];
 
 /* what is in a chest is fixed by the match seed and the chest number, so everybody who looks sees the same thing */
 let BRCV=null;
