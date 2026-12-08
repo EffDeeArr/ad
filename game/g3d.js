@@ -123,6 +123,7 @@ function*g3dBuildG(SLICE){
           for(const[P0,sx,sy]of[[A,-ex,-ey],[B,ex,ey]]){const ax=x+sx,ay=y+sy;if(G(ax,ay))continue;const k=ay*n+ax;if(CMASK[k]&&G(ax+DX[d],ay+DY[d]))continue;
             quad([[P0[0],P0[1],zc],[P0[0],P0[1],top],[P0[0]+ix*ins,P0[1]+iy*ins,top],[P0[0]+ix*ins*.5,P0[1]+iy*ins*.5,top-.18]],[[0,1-zc],[0,1-top],[ins,1-top],[ins*.5,1-top+.18]],mat(CMASK[k]?TX[2]||rv.portal:rv.portal),.8,[sx,sy,0])}}}}}}
   if(WST&&typeof westG3d=='function')westG3d({quad,box,mat,bnd,flipOf,DX,DY,top});
+  if(typeof NOIR!='undefined'&&NOIR&&typeof noirG3d=='function')noirG3d({quad,box,mat,bnd,flipOf,DX,DY,top});
   if(WIN&&typeof owG3d=='function')owG3d({quad,box,mat,bnd,flipOf,DX,DY,top,WX0,WY0,WX1,WY1});
   /* walls as collision boxes: runs along x, solid all the way up so nothing can fly over a wall the old grid kept it behind */
   for(let y=WY0;y<WY1;y++){let x=WX0;while(x<WX1){if(!g[y*n+x]){x++;continue}let x1=x+1;while(x1<WX1&&g[y*n+x1])x1++;box(x,y,ZB,x1,y+1,ZT);x=x1}}

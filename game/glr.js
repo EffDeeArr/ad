@@ -97,7 +97,18 @@ float cl(vec3 p){return vn(p)*.6+vn(p*2.1+5.3)*.28+vn(p*4.3+1.7)*.12;}
 float cumSh(float a,float vv,float base,float hg){float tt=(vv-base)/hg;if(tt<0.)return -9.;float n=cl(vec3(cos(a)*3.2,sin(a)*3.2,vv*5.5));float gap=vn(vec3(cos(a)*2.3,sin(a)*2.3,base*3.));return n+.42-tt*.62+(gap-.5)*.8;}
 /* 90s cel sky (0.9.242): a deep cobalt that pales toward the horizon, big cumulus painted in three flat tones (white where the sun hits, a pink body, periwinkle underneath), and two rows of far wooded hills on the horizon. m=1 day, m=2 evening */
 float hillH(float a,float f,float sd){vec3 q=vec3(cos(a),sin(a),0.);return vn(q*f+vec3(sd,sd*.7,1.3))*.6+vn(q*f*2.7+vec3(sd*1.9,3.,sd))*.28+vn(q*f*7.+vec3(1.,sd,5.))*.12;}
-vec3 animeSky(float a,float v,float m){bool des=m>2.5,ash=m>3.5&&m<4.5,aln=m>4.5,day=(m<1.5||des)&&!ash&&!aln;
+/* 0.9.463 the noir floor's night: an overcast black sky lit grey from below by the city, a moon behind the clouds, and a far skyline of lit windows with red lights on the towers */
+vec3 noirSky(float a,float v){vec3 c=mix(vec3(.20,.20,.21),vec3(.015,.015,.02),smoothstep(-.02,.55,v));vec3 q=vec3(cos(a)*1.8,sin(a)*1.8,v*3.5);
+ float n=cl(q*1.4+vec3(1.3,2.,0.));c=mix(c,vec3(.17,.17,.18)*(.55+.8*smoothstep(.5,.05,v)),smoothstep(.42,.72,n)*smoothstep(.0,.2,v)*.9);
+ float da=atan(sin(a-.9),cos(a-.9))*.55,dv=v-.38,mr=length(vec2(da,dv));if(mr<.05)c=vec3(.88,.88,.84)*(.82+.18*vn(vec3(da*70.,dv*70.,3.)));else c+=vec3(.6)*exp(-(mr-.05)*16.)*.22;
+ c=mix(c,vec3(.1,.1,.11),smoothstep(.6,.82,cl(q*2.2+vec3(5.,1.,2.)))*.75*smoothstep(.1,.35,v));
+ c+=vec3(.24,.22,.21)*exp(-max(v,0.)*12.)*.7;
+ float b=floor(a*9.5),hb=h3(vec3(b,1.,7.)),hh=.015+.11*hb*hb,tw=hb>.78?.04*(1.-abs(fract(a*9.5)-.5)*2.):0.;
+ float b2=floor(a*23.+.5),hh2=.01+.05*h3(vec3(b2,3.,9.));float sk=max(hh+tw*step(.35,fract(a*9.5))*step(fract(a*9.5),.65),hh2);
+ if(v<sk){c=vec3(.035,.035,.04);float wx=fract(a*260.),wy=fract(v*140.);if(wx>.25&&wx<.7&&wy>.3&&wy<.75&&h3(vec3(floor(a*260.),floor(v*140.),2.))>.84&&v<sk-.004)c=vec3(.55,.52,.44);}
+ if(hb>.78&&abs(fract(a*9.5)-.5)<.025&&abs(v-(hh+.04+.003))<.004)c=vec3(1.,.08,.06);
+ return c;}
+vec3 animeSky(float a,float v,float m){if(m>5.5)return noirSky(a,v);bool des=m>2.5,ash=m>3.5&&m<4.5,aln=m>4.5,day=(m<1.5||des)&&!ash&&!aln;
  vec3 top=day?vec3(.055,.17,.62):vec3(.10,.07,.30),mid=day?vec3(.13,.36,.86):vec3(.42,.20,.50),hor=des?vec3(.98,.86,.62):day?vec3(.50,.74,.97):vec3(1.,.62,.42);
  if(ash){top=vec3(.16,.08,.07);mid=vec3(.42,.18,.12);hor=vec3(.78,.42,.24);}if(aln){top=vec3(.06,.05,.2);mid=vec3(.55,.30,.62);hor=vec3(1.,.62,.62);}
  vec3 c=v>.22?mix(mid,top,smoothstep(.22,.75,v)):mix(hor,mid,smoothstep(-.02,.22,v));
@@ -549,7 +560,7 @@ gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthF
 /* background: gradient above and below the horizon (and the tower skyline in the colosseum) */
 {const pr=P_.bg;gl.useProgram(pr.p);gl.disable(gl.DEPTH_TEST);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,lineTex('cl',CL,h,0xff000000,H));gl.uniform1i(pr.u.uCL,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,lineTex('fl',FL,h,0xff000000,H));gl.uniform1i(pr.u.uFL,1);
 const cq=GR&&GR.cq;if(cq){if(!SKYT)SKYT=mkTowers();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,texOf(SKYT,1024,128,false));if(animeOn()){gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT)}gl.uniform1i(pr.u.uSky,2)}else{gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,whiteT);gl.uniform1i(pr.u.uSky,2)}
-gl.uniform4f(pr.u.uB,h,hH,0,w);gl.uniform4f(pr.u.uD,dX,dY,plX,plY);gl.uniform1f(pr.u.uCQ,cq?1:0);gl.uniform1f(pr.u.uSkyM,!animeOn()?0:(typeof BRV!='undefined'&&BRV||cq)?1:GR&&GR.west?(typeof alienOn=='function'&&alienOn()?5:typeof apocOn=='function'&&apocOn()?4:3):GR&&(GR.city||GR.rail)?2:0);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);gl.activeTexture(gl.TEXTURE0)}
+gl.uniform4f(pr.u.uB,h,hH,0,w);gl.uniform4f(pr.u.uD,dX,dY,plX,plY);gl.uniform1f(pr.u.uCQ,cq?1:0);gl.uniform1f(pr.u.uSkyM,typeof NOIR!='undefined'&&NOIR&&GR&&GR.city?6:!animeOn()?0:(typeof BRV!='undefined'&&BRV||cq)?1:GR&&GR.west?(typeof alienOn=='function'&&alienOn()?5:typeof apocOn=='function'&&apocOn()?4:3):GR&&(GR.city||GR.rail)?2:0);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);gl.activeTexture(gl.TEXTURE0)}
 /* the level */
 if((window.ARBN&&ARBN.rtOn&&ARBN.rtOn()&&LF&&LF.sh>0)||window.GLR_FORCE_OCC){try{occPass(dX,dY,plX,plY,inv,hH)}catch(e){}}
 if(SW)bspDraw(dX,dY,plX,plY,ps);else{if(BS)bspDrop();const pr=P_.world;setCam(pr,dX,dY,ps);gl.uniform1f(pr.u.uFK,FKU);gl.uniform1f(pr.u.uAT,0);gl.uniform1f(pr.u.uWash,animeOn()&&!(typeof SHOPF!='undefined'&&SHOPF)?1:0);gl.uniform1i(pr.u.uTex,0);gl.activeTexture(gl.TEXTURE0);
