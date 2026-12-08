@@ -248,7 +248,7 @@ function nrMusic(){let want=0;try{want=!!NOIR&&!!GR&&!!GR.city&&!GR.shop&&['play
 
 addEventListener('load',()=>{
  {const _fk=floorKind;NRFK0=_fk;floorKind=function(f){const k=_fk(f);try{if(noirMode()&&noirRoll(Math.max(1,f|0)))return'city'}catch(e){}return k}}
- {const _g=genCity;genCity=function(){NOIR=0;NOIRD=null;try{if(noirMode()&&noirRoll(fl)){NOIR=1;return genNoir()}}catch(e){console.error(e);NOIR=0}return _g()}}
+ {const _g=genCity;genCity=function(){NOIR=0;NOIRD=null;try{/* the title screen's fly-through city: the noir one a fifth of the time, the regular city otherwise */const tf=typeof TF!='undefined'&&TF&&TF.building;if(tf?Math.random()<.2:noirMode()&&noirRoll(fl)){NOIR=1;return genNoir()}}catch(e){console.error(e);NOIR=0}return _g()}}
  {const _t=mkCityTex;mkCityTex=function(h){if(NOIR&&NOIRD)return noirTex();return _t(h)}}
  {const _p=cityProps;cityProps=function(){if(NOIR&&NOIRD)return noirProps();return _p()}}
  {const _l=ltBuild;ltBuild=function(){_l();try{noirLights()}catch(e){}}}
