@@ -16,3 +16,5 @@ addEventListener('load',()=>{try{
  /* a burst carries on after you let go of the trigger */
  {const _u=update;update=function(dt){const r=_u(dt);try{const w=Wp;if(NDBU.n>0){if(!w||w.k!='Needler'||w!==NDBU.w||P.reload>0||P.ammo<=0)NDBU.n=0;else if(state=='play'&&!mdown&&P.cd<=0)fire()}}catch(e){}return r}}
 }catch(er){console.error('mp40.js',er)}});
+/* 0.9.470: twin daggers deal 1% more damage in runs (single-player and co-op, not versus) */
+addEventListener('load',()=>{try{const _h=hit;hit=function(e,a,w){try{if(w&&w.k=='Twin fang'&&typeof a=='number'&&(!DM||(typeof CO=='function'&&CO())))a*=1.01}catch(er){}return _h.call(this,e,a,w)}}catch(er){console.error('twin fang',er)}});

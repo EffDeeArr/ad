@@ -6,8 +6,10 @@ multiplayer.
 
 ## Play
 
-- **Windows:** download `ArberiaDeathmatch-Desktop-vX.XX.zip` from the [latest release](https://github.com/EffDeeArr/ad/releases/latest),
-  unpack it and run it (or build it with `BUILD.bat`).
+- **Windows:** download `ArberiaDeathmatchInstaller.exe` from the [latest release](https://github.com/EffDeeArr/ad/releases/latest) and run it
+  (it can also add the game to Steam). Or download `ArberiaDeathmatch-Desktop-vX.XX.zip`, unpack it and run it, or build it with `BUILD.bat`.
+- **Mac:** download `ArberiaDeathmatchInstaller-Mac.zip` from the [latest release](https://github.com/EffDeeArr/ad/releases/latest), unzip it and open
+  *Arberia Deathmatch Installer* (it can also add the game to Steam). The app isn't signed yet, so macOS blocks it the first time: go to **System Settings → Privacy & Security** and click **Open Anyway** (on older macOS, right-click it and choose **Open**).
 - **Linux:** `./BUILD.sh` makes a folder build in `dist/linux-unpacked` that updates itself from GitHub; start it with `./PLAY-LINUX.sh`. (`./BUILD.sh appimage` makes a single AppImage, which cannot self-update.)
 
 ## Updating
