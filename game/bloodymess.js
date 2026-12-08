@@ -4,7 +4,7 @@
    gore burst gets a second, silent pass of blood and gibs), people bleed more (a second silent gore pass on their ragdoll,
    and a 40% chance to lose a limb), and every ragdoll is thrown twice as hard. All of that is only how your own game draws it. */
 
-let BMGO=0;
+let BMGO=0;const BMRK=[3,1.8];
 const bmHas=()=>typeof P=='object'&&P&&P.pw&&(P.pw.bmess|0)>0;
 function bmQuiet(fn){/* run a second gore pass without its sounds (snd() returns early during the benchmark) */const was=BN.on;BN.on=1;try{fn()}catch(e){}finally{BN.on=was}}
 
@@ -33,7 +33,8 @@ addEventListener('load',()=>{try{
  /* people: a silent second gore pass, a 40% chance to lose a limb, and the body thrown twice as hard */
  {const _rs=ragSpawn;ragSpawn=function(e,mode){const n0=RAG.length,last0=RAG[RAG.length-1];const r=_rs(e,mode);
    try{if(!bmHas())return r;const rr=RAG[RAG.length-1];if(!rr||rr===last0||rr.gib)return r;
-    for(const p of rr.pts){p.px=p.x-(p.x-p.px)*2;p.py=p.y-(p.y-p.py)*2;p.ph=p.h-(p.h-p.ph)*2}
+    /* 0.9.455: thrown much harder: three times the push away from the shot and 1.8 times the lift, so bodies actually fly (doubling it left them sliding a few inches) */
+    for(const p of rr.pts){p.px=p.x-(p.x-p.px)*BMRK[0];p.py=p.y-(p.y-p.py)*BMRK[0];p.ph=p.h-(p.h-p.ph)*BMRK[1]}
     const hx=(e.kbx||e.x-P.x)||1,hy=(e.kby||e.y-P.y)||0,hl=Math.hypot(hx,hy)||1;
     if(state=='play'||state=='dead'){bmQuiet(()=>hGore(rr,e,hx/hl,hy/hl,mode));if(Math.random()<.4){const parts=[5,6,1,2];bmQuiet(()=>ragSever(rr,parts[(Math.random()*4)|0],hx/hl,hy/hl))}}
    }catch(er){}return r}}
