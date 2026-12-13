@@ -235,7 +235,7 @@ function circProps(){const D=CIRCD;if(!D)return;const n=N,I=(x,y)=>y*n+x;
  const free=(x,y,r)=>{if(x<1||y<1||x>n-2||y>n-2)return 0;const i=I(x,y);if(g[i]||blk[i])return 0;if(Math.hypot(x+.5-P.x,y+.5-P.y)<(r||2.5)||Math.hypot(x+.5-ex.x,y+.5-ex.y)<2)return 0;for(const e of E)if(Math.hypot(x+.5-e.x,y+.5-e.y)<1)return 0;return 1};
  const keepOpen=(cells)=>{for(const c of cells)blk[c]=1;let ok=true;try{ok=pathOk()}catch(e){}if(!ok)for(const c of cells)blk[c]=0;return ok};
  /* the carousel in the middle of the plaza */
- {const p=D.PL,cx=p.x+p.w/2,cy=p.y+p.h/2,cells=[];for(let y=Math.floor(cy-1.6);y<=Math.floor(cy+1.4);y++)for(let x=Math.floor(cx-1.6);x<=Math.floor(cx+1.4);x++)cells.push(I(x,y));if(cells.every(c=>!g[c])){ciPut(cx,cy,0,0,2.3,1.75,1,cells);D.carousel={x:cx,y:cy}}}
+ {const p=D.PL,cx=p.x+p.w/2,cy=p.y+p.h/2,cells=[];for(let y=Math.floor(cy-1.6);y<=Math.floor(cy+1.4);y++)for(let x=Math.floor(cx-1.6);x<=Math.floor(cx+1.4);x++)cells.push(I(x,y));if(cells.every(c=>!g[c])){/* 0.9.500: only the cells under the round platform block you, and shots meet it at its real edge */ciPut(cx,cy,0,0,2.3,1.55,1,cells.filter(c=>Math.hypot(c%n+.5-cx,(c/n|0)+.5-cy)<1.3));D.carousel={x:cx,y:cy}}}
  /* the two games at opposite corners of the plaza, facing in */
  {const p=D.PL,spots=[[p.x+1.5,p.y+.7,0,15],[p.x+p.w-1.5,p.y+p.h-.7,Math.PI,16]];for(const[x,y,yaw,k]of spots){const c=I(x|0,y|0),cells=[c];if(cells.some(q=>g[q]))continue;const pr=ciPut(x,y,k,yaw,k==15?.35:.9,.95,1,cells);D.games.push({kind:k==15?'mole':'gallery',x,y,yaw,prop:pr,st:0})}}
  /* the big top: the curtain behind the exit, the trapeze over the ring, the cannon, bleachers along the walls, pedestals in the ring */
@@ -458,8 +458,8 @@ function ciModMesh(type,w,a,t){const P=ciPoseOf(type,w,a,t),iL=ciQ(CI_AA,P.aL),i
 /* the old block bodies stay only as a fallback if the model data is missing */
 {const _b=ciBodyMesh;ciBodyMesh=function(type,w,a,t,flip,fell,lo){if(typeof CIMOD=='undefined'||!CIMOD.m[type])return _b.apply(this,arguments);
  CILO=lo==2?'^':lo?'~':'';const key='M'+CILO+'|'+type+'|'+Math.round(w*6)+'|'+(a?1:0)+'|'+(Math.round(t*24)%24)+'|'+Math.round((flip||0)*8/6.283)%8+'|'+(fell?1:0);let m=CIBC[key];if(m)return m;
- m=ciModMesh(type,fell?0:w,fell?0:a,t);
- if(flip||fell){const an=fell?-1.45:Math.round(flip*8/6.283)/8*6.283,c=Math.cos(an),s=Math.sin(an),cy=fell?0:.5,f=v=>{const y=v[1]-cy,z=v[2];return[v[0],y*c-z*s+cy,y*s+z*c]};
+ const sfell=fell&&type=='stilt';m=sfell?ciStiltFell(w,a,t):ciModMesh(type,fell?0:w,fell?0:a,t);
+ if(flip||(fell&&!sfell)){const an=fell?-1.45:Math.round(flip*8/6.283)/8*6.283,c=Math.cos(an),s=Math.sin(an),cy=fell?0:.5,f=v=>{const y=v[1]-cy,z=v[2];return[v[0],y*c-z*s+cy,y*s+z*c]};
   m=m.map(q=>{const r={p:q.p.map(f),n:[q.n[0],q.n[1]*c-q.n[2]*s,q.n[1]*s+q.n[2]*c],c:q.c};if(q.e)r.e=1;return r});if(fell)m=m.map(q=>({...q,p:q.p.map(v=>[v[0],v[1]+.12,v[2]])}))}
  m.__la=1;/* 0.9.494: no anime line-art pass on the performers (it was most of their cost and they are smooth) */if(Object.keys(CIBC).length>400)for(const k in CIBC)delete CIBC[k];return CIBC[key]=m}}
 
@@ -570,7 +570,7 @@ addEventListener('load',()=>{try{
 let CMBUF=null,CMLD=0,CMMU=null;
 function ciMusic(){let want=0;try{want=!!CIRC&&!!CIRCD&&!!GR&&!!GR.city&&!GR.shop&&['play','dead','paused','scratch'].includes(state)}catch(e){}
  try{if(want&&!CMBUF&&!CMLD&&typeof AC!='undefined'&&AC){CMLD=1;const go=()=>{try{const b=atob(window.CIRCMUS),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);AC.decodeAudioData(u.buffer,d=>{CMBUF=d},()=>{})}catch(e){}};if(window.CIRCMUS)go();else{const sc=document.createElement('script');sc.src='music/circus.js';sc.onload=go;document.head.appendChild(sc)}}
- if(want&&CMBUF&&!CMMU){const s=AC.createBufferSource(),gg=AC.createGain();s.buffer=CMBUF;s.loop=true;gg.gain.value=0;s.connect(gg);gg.connect(audMus());s.start();gg.gain.setTargetAtTime(.7,AC.currentTime,1.2);CMMU={s,gg}}
+ if(want&&CMBUF&&!CMMU){const s=AC.createBufferSource(),gg=AC.createGain();s.buffer=CMBUF;s.loop=true;gg.gain.value=0;s.connect(gg);gg.connect(audMus());s.start();gg.gain.setTargetAtTime(.35,AC.currentTime,1.2);CMMU={s,gg}}
  else if(!want&&CMMU){const m=CMMU;CMMU=null;m.gg.gain.setTargetAtTime(0,AC.currentTime,.4);setTimeout(()=>{try{m.s.stop()}catch(e){}},2000)}}catch(e){}}
 addEventListener('load',()=>{setInterval(ciMusic,500)});
 
@@ -599,11 +599,11 @@ function ciTentProps(){if(!CIRCD||!BLD)return;const n=N,I=(x,y)=>y*n+x,R2=mul(((
 /* 0.9.494: above the fence: a dark treeline only (the pickets are on the lower texture), so the fence no longer repeats up the wall */
 function ciTreeline(m){return mkT(g=>{g.fillStyle='#1c1630';g.fillRect(0,0,64,64);for(let i=0;i<16;i++){const x=ciH(i,m,11)*64,h=30+ciH(m,i,12)*34;g.fillStyle=i%2?'#241d3a':'#2c2446';g.beginPath();g.moveTo(x-11,64);g.lineTo(x,64-h);g.lineTo(x+11,64);g.fill()}})}
 /* 0.9.496: the carousel is the sculpted one (circcar.js) */
-function ciCarMesh(){const D=CICAR,q=1/D.q,dec=(b,T)=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new T(u.buffer)},F=[];
- for(const k in D.g){const G=D.g[k],v=dec(G.v,Int16Array),f=dec(G.f,Uint16Array),c=dec(G.c,Uint8Array),n=dec(G.n,Int8Array);
+function ciCarMesh(only){const D=CICAR,q=1/D.q,dec=(b,T)=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new T(u.buffer)},F=[];
+ for(const k in D.g){if(only&&!only.includes(k))continue;const G=D.g[k],v=dec(G.v,Int16Array),f=dec(G.f,Uint16Array),c=dec(G.c,Uint8Array),n=dec(G.n,Int8Array);
   for(let i=0;i<c.length;i++){const p=[0,1,2].map(j=>{const a=f[i*3+j];return[v[a*3]*q,v[a*3+1]*q,v[a*3+2]*q]}),nx=n[i*3],ny=n[i*3+1],nz=n[i*3+2],l=Math.hypot(nx,ny,nz)||1;F.push({p,n:[nx/l,ny/l,nz/l],c:D.pal[c[i]].slice()})}}
  return F}
-{const _cm2=circMeshes;circMeshes=function(){const M=_cm2();if(M&&!M.__car&&typeof CICAR!='undefined'){M.__car=1;try{M[0]=ciCarMesh()}catch(e){}}return M}}
+{const _cm2=circMeshes;circMeshes=function(){const M=_cm2();if(M&&!M.__car&&typeof CICAR!='undefined'){M.__car=1;try{M[0]=ciCarMesh(['base','top'])}catch(e){}}return M}}
 
 /* 0.9.497: the props that were broken (sideways drums, loose parts) are the sculpted ones in circprops.js */
 function ciPrMesh(k){const D=CIPR,G=D.g[k];if(!G)return null;const q=1/D.q,dec=(b,T)=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new T(u.buffer)},F=[];
@@ -623,3 +623,18 @@ function ciDeadFrames(type,fell){const key=type+(fell?'f':'');if(CIDF[key])retur
   const mm=F.map(q=>{const r={p:q.p.map(f),n:[q.n[0],q.n[1]*c-q.n[2]*s,q.n[1]*s+q.n[2]*c],c:q.c};if(q.e)r.e=1;return r});mm.__la=1;out.push(mm)}
  CILO='';return CIDF[key]=out}
 addEventListener('load',()=>{try{if(typeof ragSpawn=='function'){const _r=ragSpawn;ragSpawn=function(e){if(e&&e.circ&&typeof CIRC!='undefined'&&CIRC)return;return _r.apply(this,arguments)}}}catch(e){}});
+
+/* 0.9.500: the carousel turns: its poles and horses go round (half a turn every ~6 s) and the two sets of horses rise and fall in turn */
+let CICARG=null;
+function ciCarList(L){if(!CIRC||!CIRCD||!CIRCD.carousel||typeof CICAR=='undefined')return;if(!CICARG){CICARG={p:ciCarMesh(['poles']),a:ciCarMesh(['horsesA']),b:ciCarMesh(['horsesB'])};for(const k in CICARG){CICARG[k].__la=1;/* moving things get the hard three-tone light; tip the faces' light a little upward so the horses read as lit like the rest of the carousel */for(const f of CICARG[k]){const n=f.n,x=n[0],y=n[1]+.9,z=n[2],l=Math.hypot(x,y,z)||1;f.n=[x/l,y/l,z/l]}}}
+ const c=CIRCD.carousel,ss=typeof SW!='undefined'&&SW&&SW.SS?SW.SS:1,fz=cgFloor(c.x,c.y),yaw=T*.5,bob=Math.sin(T*2.2)*.09;
+ for(const[m,z]of[[CICARG.p,0],[CICARG.a,bob],[CICARG.b,-bob]])L.push({q:12,cr:{x:c.x,y:c.y,z:fz+z,s:1/ss,yaw,mesh:m,life:99,flash:0},x:c.x,y:c.y})}
+addEventListener('load',()=>{try{const _s=swList;swList=function(){const L=_s.apply(this,arguments);try{ciCarList(L)}catch(e){}return L}}catch(e){}});
+
+/* 0.9.500: a stilt walker whose stilts broke stands on its own short legs (it was drawn lying down): the body drops to normal height
+   and the long striped legs are squashed to a person's */
+function ciStiltFell(w,a,t){const P_=ciPoseOf('stilt',w,a,t),piv=CIMOD.m.stilt.piv,hip=piv.legL[1],newHip=.5,drop=hip-newHip,k=newHip/hip;
+ const mv=(F,dy)=>F.map(q=>{const r={p:q.p.map(v=>[v[0],v[1]-dy,v[2]]),n:q.n,c:q.c};if(q.e)r.e=1;return r});
+ const sq=F=>F.map(q=>{const r={p:q.p.map(v=>[v[0],v[1]*k,v[2]]),n:q.n,c:q.c};if(q.e)r.e=1;return r});
+ const swing=(w||0)*.5,m=mv(ciGrp('stilt','core'+CILO),drop).concat(mv(ciLimb('stilt','armL','',ciQ(CI_AA,P_.aL)),drop),mv(ciLimb('stilt','armR','',ciQ(CI_AA,P_.aR)),drop),
+  sq(ciLimb('stilt','legL','',ciQ(CI_LA,swing),1)),sq(ciLimb('stilt','legR','',ciQ(CI_LA,-swing),1)));m.__la=1;return m}
