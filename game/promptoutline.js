@@ -12,9 +12,10 @@
  function shade(rgb){const L=(.299*rgb[0]+.587*rgb[1]+.114*rgb[2])/255,k=Math.min(1,.42/Math.max(.05,L));const d0=rgb.map(v=>v*k),g_=(d0[0]+d0[1]+d0[2])/3,d=d0.map(v=>Math.max(0,Math.min(255,Math.round(g_+(v-g_)*1.35))));const li=rgb.map(v=>Math.round(v+(255-v)*.45));return{deep:`rgb(${d})`,light:`rgb(${li})`}}
  const PL=[];let PLT=-1e9,PLG=-1;
  function tag(c,t,x,y,mw){const SH=shade(rgbOf(String(c.fillStyle))),fs=parseFloat((c.font.match(/([\d.]+)px/)||[0,8])[1])||8,w=Math.min(mw||1e9,c.measureText(t).width),
-  px=fs*.75,W=w+px*2,H=fs*1.7,bl=c.textBaseline,h=hsh(t),rot=((h%5)-2)*.008,k=fs/10;let cy=bl=='middle'?y:bl=='top'||bl=='hanging'?y+fs/2:y-fs*.36;
+  px=fs*.75,W=w+px*2,H=fs*1.7,bl=c.textBaseline,h=hsh(t),rot=((h%5)-2)*.008,k=fs/10;let cy=bl=='middle'?y:bl=='top'||bl=='hanging'?y+fs/2:y-fs*.36;const cy0=cy;
   /* two prompts drawn close together (the roulette table's bet line and chip line) would overlap: a later sticker in the same frame moves down clear of the ones already placed */
-  {const now=performance.now(),gt=typeof T=='number'?T:0;if(now-PLT>4||gt!==PLG)PL.length=0;PLT=now;PLG=gt;let moved=1,g=0;while(moved&&g++<8){moved=0;for(const r of PL){if(Math.abs(r.x-x)<(r.W+W)/2&&cy-H/2<r.b+fs*.25&&cy+H/2>r.t){cy=r.b+fs*.25+H/2;moved=1}}}PL.push({x,W,t:cy-H/2,b:cy+H/2})}
+  {const now=performance.now(),gt=typeof T=='number'?T:0;if(now-PLT>4||gt!==PLG)PL.length=0;PLT=now;PLG=gt;/* the same text drawn again at nearly the same spot is the game's shadow pass for that line: one sticker is enough */for(const r of PL)if(r.s===t&&Math.abs(r.x-x)<6&&Math.abs(r.y0-cy)<6)return
+  let moved=1,g=0;while(moved&&g++<8){moved=0;for(const r of PL){if(Math.abs(r.x-x)<(r.W+W)/2&&cy-H/2<r.b+fs*.25&&cy+H/2>r.t){cy=r.b+fs*.25+H/2;moved=1}}}PL.push({x,W,t:cy-H/2,b:cy+H/2,s:t,y0:cy0})}
   c.save();c.translate(x,cy);c.rotate(rot);const x0=-W/2,y0=-H/2,a=c.globalAlpha;
   /* the card corner radii from STYLE.md (--r-card: 10 3 12 3 / 3 11 3 10), scaled to the lettering */
   const tl=[10*k,3*k],tr=[3*k,11*k],br=[12*k,3*k],bl_=[3*k,10*k];
