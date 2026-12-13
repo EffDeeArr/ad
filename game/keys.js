@@ -1,3 +1,4 @@
+var KD_P=.86;
 /* ===== keys.js (0.9.427): key doors =====
    About a quarter of ordinary dungeon floors (the floors secret.js and vert.js also use) lock the exit room behind coloured doors: every way into the
    room the exit portal stands in gets a heavy door marked with the key's colour (red, blue or yellow), and the key lies somewhere far from the start.
@@ -17,7 +18,7 @@ function kdGen(f){KD=null;try{
  if(typeof ROOFH!='undefined'&&ROOFH>0||typeof VXOFF!='undefined'&&VXOFF)return;
  if(fl==14||fl==29)return;/* the space elevator and the teleporter are the way out there */
  if(typeof rooms=='undefined'||!rooms||rooms.length<4||!ex)return;
- const r=mul((((seed|0)^0x6b3d9a1)+fl*77711)>>>0);if(r()>=.38)return;/* (more than a quarter are rolled: some layouts can't be locked, and about a quarter of floors end up with doors) */
+ const r=mul((((seed|0)^0x6b3d9a1)+fl*77711)>>>0);if(r()>=KD_P)return;/* 0.9.506: rolled on most floors; some layouts can't be locked, and about half of dungeon floors end up with doors */
  const n=N,inR=(R_,x,y)=>x>=R_.x&&x<R_.x+R_.w&&y>=R_.y&&y<R_.y+R_.h;
  const R0=rooms.find(R_=>inR(R_,ex.x|0,ex.y|0));if(!R0||R0===rooms[0]||inR(R0,rooms[0].cx,rooms[0].cy))return;
  /* every open cell right outside the room, and which way the room is from it */
