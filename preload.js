@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('native', {
   discordPending: () => ipcRenderer.invoke('discord:pending'),
   onDiscordJoin: cb => { if (typeof cb === 'function') ipcRenderer.on('discord:join', (e, s) => cb(String(s || ''))); },
   stop: () => ipcRenderer.invoke('stop'),
+  copyImage: url => ipcRenderer.invoke('clip:image', String(url || '')),
   quit: () => ipcRenderer.invoke('app:quit'),
   setWindowMode: m => ipcRenderer.invoke('win:mode', m === 'borderless' ? 'borderless' : 'windowed'),
   getWindowMode: () => ipcRenderer.invoke('win:getmode'),

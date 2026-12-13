@@ -48,13 +48,15 @@ async function rsDraw(s){const F='"DotGothic16",monospace';try{await document.fo
  return cv}
 async function rsShare(btn,id){const s=RSH.snaps[id];if(!s)return;const lab=btn.textContent;btn.disabled=true;btn.textContent='Drawing…';
  try{const cv=await rsDraw(s);const blob=await new Promise(r=>cv.toBlob(r,'image/png'));let ok=false;
-  try{if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);ok=true}}catch(e){}
+  /* the desktop app copies through the system clipboard; a browser uses its own clipboard */
+  try{if(window.native&&typeof native.copyImage=='function')ok=!!(await native.copyImage(cv.toDataURL('image/png')))}catch(e){}
+  if(!ok)try{if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);ok=true}}catch(e){}
   if(ok){btn.textContent='Copied!'}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='arberia-run-'+Date.now()+'.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);btn.textContent='Saved as a file'}}
  catch(e){console.error(e);btn.textContent='Could not copy'}
  setTimeout(()=>{btn.disabled=false;btn.textContent=lab},2200)}
 addEventListener('load',()=>{
  /* the button sits at the bottom right of the summary card */
- try{const st=document.createElement('style');st.textContent='.rsum{position:relative}.rsum button.rsh{display:block;margin:1.2vmin 0 0 auto;font:inherit;font-size:min(1.9vmin,13px);padding:.7vmin 1.6vmin;background:var(--gold,#ffc24a)!important;color:var(--ink,#1a1424)!important;border:2px solid var(--ink,#1a1424);border-radius:var(--r-card,10px 3px 12px 3px / 3px 11px 3px 10px);box-shadow:3px 4px 0 var(--ink,#1a1424);cursor:pointer;transform:rotate(-.8deg)}.rsum button.rsh:hover{filter:brightness(1.06)}.rsum button.rsh:active{transform:translate(2px,2px) rotate(-.8deg);box-shadow:1px 2px 0 var(--ink,#1a1424)}.rsum button.rsh:disabled{opacity:.75;cursor:default}';document.head.appendChild(st)}catch(e){}
+ try{const st=document.createElement('style');st.textContent='.rsum{position:relative}.rsum button.rsh{display:block;margin:1.2vmin 0 0 auto;font:inherit;font-size:min(2.6vmin,18px);padding:1vmin 2.2vmin;text-align:center!important;min-width:0!important;letter-spacing:.03em;background:var(--gold,#ffc24a)!important;color:var(--ink,#1a1424)!important;border:2px solid var(--ink,#1a1424);border-radius:var(--r-card,10px 3px 12px 3px / 3px 11px 3px 10px);box-shadow:3px 4px 0 var(--ink,#1a1424);cursor:pointer;transform:rotate(-.8deg)}.rsum button.rsh:hover{filter:brightness(1.06)}.rsum button.rsh:active{transform:translate(2px,2px) rotate(-.8deg);box-shadow:1px 2px 0 var(--ink,#1a1424)}.rsum button.rsh:disabled{opacity:.75;cursor:default}';document.head.appendChild(st)}catch(e){}
  if(typeof rsHtml=='function'){const _r=rsHtml;rsHtml=function(o){const h=_r.apply(this,arguments);try{const id=RSH.snaps.length;RSH.snaps.push(rsSnap(o));if(RSH.snaps.length>40)RSH.snaps[id-40]=null;
   const b=`<button class="rsh" onclick="rsShare(this,${id})">Copy Run as Image</button>`;const k=h.lastIndexOf('</div>');return k>=0?h.slice(0,k)+b+h.slice(k):h+b}catch(e){return h}}}
 });

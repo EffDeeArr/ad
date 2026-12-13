@@ -1,6 +1,6 @@
 // Electron wrapper: runs the game's HTML unchanged in a desktop window
 // and (for multiplayer) can host a small relay server for deathmatch.
-const { app, BrowserWindow, ipcMain, net, dialog, screen, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, net, dialog, screen, shell, clipboard, nativeImage } = require('electron');
 const texvpk = require('./texvpk');
 const mcjar = require('./mcjar');
 const path = require('path');
@@ -149,6 +149,8 @@ ipcMain.handle('steam:pending', e => { if (!trusted(e)) return null; const p = s
 ipcMain.handle('presence', (e, p) => { if (!trusted(e) || !discord) return false; try { discord.set(p && typeof p === 'object' ? { details: p.details, state: p.state, cat: p.cat, join: p.join, party: p.party } : null); } catch (x) {} return true; });
 ipcMain.handle('discord:pending', e => { if (!trusted(e)) return null; const p = discordPendingJoin; discordPendingJoin = null; return p; });
 ipcMain.handle('stop', e => { if (trusted(e)) stopServer(); });
+// 0.9.512: the run summary's "Copy Run as Image" puts a PNG on the system clipboard (the page itself has no clipboard permission)
+ipcMain.handle('clip:image', (e, url) => { if (!trusted(e) || typeof url !== 'string' || !url.startsWith('data:image/png;base64,') || url.length > 30e6) return false; try { const im = nativeImage.createFromDataURL(url); if (im.isEmpty()) return false; clipboard.writeImage(im); return true; } catch (x) { return false; } });
 ipcMain.handle('app:quit', e => { if (trusted(e)) { try { BrowserWindow.getAllWindows().forEach(w => w.destroy()); } catch (x) {} app.quit(); } });
 ipcMain.handle('ips', e => !trusted(e) ? [] :
   Object.values(os.networkInterfaces()).flat()
