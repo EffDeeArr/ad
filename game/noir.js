@@ -183,8 +183,11 @@ function noirG3d(o){const D=NOIRD;if(!D||!D.bh||!GR||!GR.city||GR.shop||D.bh.len
   const cx=b.xa+w/2+(nrH(b.xb,b.yb,1)-.5)*.6,cy=b.ya+d/2+(nrH(b.yb,b.xa,2)-.5)*.6,z=top+b.h,R0=.62,wd=D.wood||RT;
   for(const[sx,sy]of[[-1,-1],[1,-1],[1,1],[-1,1]])bar(cx+sx*.42-.04,cy+sy*.42-.04,cx+sx*.42+.04,cy+sy*.42+.04,z,z+.8,RT);bar(cx-.5,cy-.5,cx+.5,cy+.5,z+.78,z+.84,RT);
   cyl(cx,cy,z+.84,z+1.8,R0,R0,wd,12);cyl(cx,cy,z+1.8,z+2.25,R0+.05,.05,RT,12);quad([[cx-R0,cy-R0,z+.84],[cx+R0,cy-R0,z+.84],[cx+R0,cy+R0,z+.84],[cx-R0,cy+R0,z+.84]],[[0,0],[1,0],[1,1],[0,1]],mat(wd),.4,[0,0,-1])}
- /* the hotel's neon on the roof, facing the street */const hb_=BLD.bs.find(b=>b.name=='HOTEL');if(hb_&&D.sign){const z=top+hb_.h,w=hb_.xb-hb_.xa+1,dd=hb_.yb-hb_.ya+1;let fy=hb_.yb+1,horiz=1;if(!(fy<n&&!g[fy*n+((hb_.xa+hb_.xb)>>1)])){fy=hb_.ya;if(!(fy>0&&!g[(fy-1)*n+((hb_.xa+hb_.xb)>>1)]))horiz=0}
-  if(horiz){const yy=fy==hb_.yb+1?hb_.yb+.75:hb_.ya+.25,x0=hb_.xa+.15,x1=hb_.xb+.85,L=Math.min(x1-x0,3.2),xm=(x0+x1)/2;for(const s of[1,-1])quad([[xm-L/2,yy,z+.25],[xm+L/2,yy,z+.25],[xm+L/2,yy,z+1.35],[xm-L/2,yy,z+1.35]],s>0?[[0,1],[1,1],[1,0],[0,0]]:[[1,1],[0,1],[0,0],[1,0]],mat(D.sign),1,[0,s,0]);bar(xm-L/2,yy-.03,xm-L/2+.06,yy+.03,z,z+.3,RT);bar(xm+L/2-.06,yy-.03,xm+L/2,yy+.03,z,z+.3,RT)}}}
+ /* the hotel's neon on the roof, facing the street */const hb_=BLD.bs.find(b=>b.name=='HOTEL');/* 0.9.489: the roof sign is off: the block under it is not always built tall enough, which left it floating in the air (the hotel keeps its neon over the door) */NOIRD.signX=null;if(false&&hb_&&D.sign){const z=top+hb_.h,w=hb_.xb-hb_.xa+1,dd=hb_.yb-hb_.ya+1;let fy=hb_.yb+1,horiz=1;if(!(fy<n&&!g[fy*n+((hb_.xa+hb_.xb)>>1)])){fy=hb_.ya;if(!(fy>0&&!g[(fy-1)*n+((hb_.xa+hb_.xb)>>1)]))horiz=0}
+  /* 0.9.489: only over hotel cells that are still standing (later carving can eat part of the block, which left the sign floating in the air) */
+  let run=null;if(horiz){const id=BLD.bs.indexOf(hb_)+1,row=fy==hb_.yb+1?hb_.yb:hb_.ya;let a0=-1;for(let x=hb_.xa;x<=hb_.xb+1;x++){const ok=x<=hb_.xb&&BLD.bid[row*n+x]===id&&bh[row*n+x]>=hb_.h-.01;if(ok&&a0<0)a0=x;if(!ok&&a0>=0){if(!run||x-a0>run[1]-run[0])run=[a0,x];a0=-1}}if(!run||run[1]-run[0]<2)horiz=0}
+  if(!horiz)NOIRD.signX=null;
+  if(horiz){const yy=fy==hb_.yb+1?hb_.yb+.75:hb_.ya+.25,x0=run[0]+.15,x1=run[1]-.15,L=Math.min(x1-x0,3.2),xm=(x0+x1)/2;NOIRD.signX=xm;NOIRD.signY=fy==hb_.yb+1?hb_.yb+1.2:hb_.ya-.2;for(const s of[1,-1])quad([[xm-L/2,yy,z+.25],[xm+L/2,yy,z+.25],[xm+L/2,yy,z+1.35],[xm-L/2,yy,z+1.35]],s>0?[[0,1],[1,1],[1,0],[0,0]]:[[1,1],[0,1],[0,0],[1,0]],mat(D.sign),1,[0,s,0]);bar(xm-L/2,yy-.03,xm-L/2+.06,yy+.03,z,z+.3,RT);bar(xm+L/2-.06,yy-.03,xm+L/2,yy+.03,z,z+.3,RT)}}}
 
 /* ---------- the goons and the mob boss ---------- */
 const NR_GN=['Lefty','Sal','Mickey','Rocco','Benny','Louie','Vito','Nicky','Eddie','Frankie','Moe','Gus','Sonny','Carmine','Dutch','Knuckles'],NR_DN=['Varello','Bellandi','Caruzzo','Altieri','Moranti','Pagliaro'];
@@ -207,7 +210,7 @@ function noirLights(){if(!NOIR||!NOIRD||!LT||!GR||!GR.city||GR.shop)return;for(c
  let k=0;const seen=new Set(),NE={JAZZ:1,BAR:1,DINER:1,HOTEL:1,LOANS:1,CAFE:1,BILLIARDS:1,BOXING:1,'BAIL BONDS':1,'SHOP+':1};
  for(let i=0;i<N*N&&k<16;i++){const v=g[i],c=v&&CB[v-1];if(!c||!NE[c.n]||seen.has(c.n+(i%N>>2)+'|'+((i/N|0)>>2)))continue;const x=i%N,y=i/N|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*N+x+dx;if(g[j])continue;seen.add(c.n+(x>>2)+'|'+(y>>2));LT.push({x:x+.5+dx*.75,y:y+.5+dy*.75,z:1.3,r:4.2,c:[1,.16,.12],k:1.1,dx:0,dy:0,fk:.05,ph:x*3+y});k++;break}}
  /* a pale light over the exit, so the portal shows up in the dark */if(typeof ex=='object'&&ex)LT.push({x:ex.x,y:ex.y,z:1.8,r:5.5,c:[.9,.95,1],k:1.2,dx:0,dy:0,fk:.02,ph:7});
- if(NOIRD.sign){const b=BLD.bs.find(q=>q.name=='HOTEL');if(b)LT.push({x:(b.xa+b.xb+1)/2,y:b.yb+1.2,z:WHT+b.h+.8,r:7,c:[1,.14,.1],k:1.3,dx:0,dy:0,fk:.03,ph:3})}}
+ if(NOIRD.sign&&NOIRD.signX!=null){const b=BLD.bs.find(q=>q.name=='HOTEL');if(b)LT.push({x:NOIRD.signX,y:NOIRD.signY,z:WHT+b.h+.8,r:7,c:[1,.14,.1],k:1.3,dx:0,dy:0,fk:.03,ph:3})}}
 
 /* ---------- the look: the screen in black and white with the reds kept, grain, a vignette, rain, lightning ---------- */
 let NRO=null;

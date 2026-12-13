@@ -17,3 +17,7 @@ function ksFix(){if(typeof KD=='undefined'||!KD||!KD.key||KD.got)return;const n=
  const pool=cand.length?cand:q.filter(ok);if(!pool.length)return;const r=mul(((seed|0)^0x6b1d5e)+(fl|0)*7393),k=pool[Math.floor(r()*pool.length)];
  KD.key.x=k%n+.5;KD.key.y=((k/n)|0)+.5;try{KD.mesh={}}catch(e){}}
 addEventListener('load',()=>{try{const _s=startFloor;startFloor=function(){const r=_s.apply(this,arguments);try{ksFix()}catch(e){console.error('keysafe',e)}return r}}catch(e){console.error('keysafe.js',e)}});
+/* 0.9.490: on a key floor the key is the way out: once you hold it the portal opens, even with monsters still alive (same as clearing the floor opens it) */
+addEventListener('load',()=>{try{const _u=update;update=function(dt){const r=_u(dt);try{
+ if(typeof KD!='undefined'&&KD&&KD.got&&!open&&state=='play'&&!SHOPF&&(!DM||HOSTCO())&&ex){open=true;try{exAway()}catch(e){}try{snd(400,.5,'sine',.08,600)}catch(e){}if(HOSTCO())try{netSend({t:'po',fl,o:1})}catch(e){}try{kdSay('THE PORTAL IS OPEN',2.6)}catch(e){}}
+}catch(e){}return r}}catch(e){}});

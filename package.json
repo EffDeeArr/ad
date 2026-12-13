@@ -1,7 +1,7 @@
 {
   "name": "arberia-deathmatch",
   "productName": "Arberia Deathmatch",
-  "version": "0.9.487",
+  "version": "0.9.493",
   "description": "Procedurally generated FPS",
   "main": "main.js",
   "author": "EffDeeArr",

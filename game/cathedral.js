@@ -175,6 +175,18 @@ function cqLoft(R,n,c,o){o=o||{};const P=R.map(([y,rx,rz,zc])=>{const a=[];for(l
 function cqAt(R,y){if(y<=R[0][0])return R[0];for(let k=0;k<R.length-1;k++){const a=R[k],b=R[k+1];if(y<=b[0]){const u=(y-a[0])/(b[0]-a[0]);return[y,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u,a[3]+(b[3]-a[3])*u]}}return R[R.length-1]}
 const CQBODY=[[-46,15,13.5,0],[-30,14.2,12.6,0],[-14,13.2,11.6,0],[-2,12,10.2,0],[2.5,9.2,7,-.6],[7,10.2,7.4,-.8],[12,12,8,-.8],[17,13.4,8.4,-.9],[21.5,14.6,8.2,-1.2],[24.5,15.4,7.2,-1.6],[26.6,10,5.6,-1.8],[27.6,4,3.6,-1.4]];
 const CQHEAD=[[28.2,3.2,3.4,.4],[30.5,4.4,4.7,.8],[33,4.7,4.9,1],[35.5,4.6,4.7,.9],[37.8,4,4.2,.6],[40.5,3,3.6,.3],[43.5,1.9,2.6,0],[46.5,.9,1.6,-.3],[49,.08,.35,-.5]];
+/* 0.9.493: the skull (cqskull.js): sculpted bone with carved sockets and a hinged jaw; embers burn in the sockets and flare as the eye charges */
+let CQSKB=null;
+function cqSkBase(){if(CQSKB)return CQSKB;const dec=(b,T)=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new T(u.buffer)},q=1/CQSK.q;CQSKB={};
+ for(const g in CQSK.g){const G=CQSK.g[g],v=dec(G.v,Int16Array),f=dec(G.f,Uint16Array),c=dec(G.c,Uint8Array),n=dec(G.n,Int8Array),F=[];
+  for(let i=0;i<c.length;i++){const P3=[0,1,2].map(k=>{const a=f[i*3+k];return[v[a*3]*q,v[a*3+1]*q,v[a*3+2]*q]}),nx=n[i*3],ny=n[i*3+1],nz=n[i*3+2],l=Math.hypot(nx,ny,nz)||1,pc=CQSK.pal[c[i]];F.push({p:P3,n:[nx/l,ny/l,nz/l],c:[pc[0],pc[1],pc[2]],e:pc[3]?1:0})}
+  CQSKB[g]=F}return CQSKB}
+function cqSkull(K,bob,S,EYE,GL){const B=cqSkBase(),out=[],pv=CQSK.piv.jaw,a=(S.jaw||0)*.5,ca=Math.cos(a),sa=Math.sin(a);
+ for(const f of B.skull)out.push({p:f.p.map(p=>[p[0],p[1]+bob,p[2]]),n:f.n,c:K(f.c),e:0,g:0});
+ for(const f of B.jaw)out.push({p:f.p.map(p=>{const dy=p[1]-pv[1],dz=p[2]-pv[2];return[p[0],pv[1]+bob+dy*ca-dz*sa,pv[2]+dy*sa+dz*ca]}),n:[f.n[0],f.n[1]*ca-f.n[2]*sa,f.n[1]*sa+f.n[2]*ca],c:K(f.c),e:0,g:0});
+ const em=(x,y,z,rx,ry,rz,c)=>{for(const f of B.ember)out.push({p:f.p.map(p=>[x+p[0]*rx,y+p[1]*ry,z+p[2]*rz]),n:f.n,c,e:1,g:0})};
+ const eye=S.eye||0;/* a slit of light deep in each socket; it widens and flares as the eye charges */for(const s of[-1,1]){em(s*1.8,33.05+bob,4.45,.12+eye*.1,.34+eye*.2,.2,EYE);if(eye>.05)em(s*1.8,33.05+bob,4.15,.14+eye*.22,.3+eye*.32,.12,GL)}
+ return out}
 /* the whole body for one pose. S: the shared pose (see ctdPose); hands are in the model's own frame */
 function ctdMesh(S){const F=[],add=f=>{for(const q of f)F.push(q)},t=S.t,fl=(S.flash>0?1.55:1)*(S.dim===undefined?1:S.dim),ph=S.ph,{tb,sp,gm,bx}=LM;
  const K=c=>[Math.min(255,c[0]*fl)|0,Math.min(255,c[1]*fl)|0,Math.min(255,c[2]*fl)|0];
@@ -198,15 +210,15 @@ function ctdMesh(S){const F=[],add=f=>{for(const q of f)F.push(q)},t=S.t,fl=(S.f
   for(const[dx,dz,h]of[[0,0,11],[-2.6*s,2.2,7],[2.4*s,-2.6,8]]){u(sp(x+dx,y+3,-1.4+dz,1.05,h,5,OB3));u(gm(x+dx,y+3+h,-1.4+dz,.4,.4,.7,.25,4,AC,{e:1}))}}
  /* ---- the head: a tall faceless mitre, a black face plate with one slit eye, horns, a hanging jaw of tusks, a crown ---- */
  const H=[],hd=f=>{for(const q of f)H.push(q)},HB=CQHEAD.map(r=>[r[0]+bob,r[1],r[2],r[3]]);
- hd(cqLimb([0,26.2+bob,-1.6],[0,29+bob,.2],3.8,3.2,8,OB));hd(cqLoft(HB,10,OB2));
+ hd(cqLimb([0,26.2+bob,-1.6],[0,29+bob,.2],3.8,3.2,8,OB));/* 0.9.493: only the mitre above the crown is lofted now; the face below is the sculpted skull */if(typeof CQSK!='undefined')hd(cqLoft([[37.0+bob,3.9,4.1,.5]].concat(HB.filter(r=>r[0]>=37.8+bob)),10,OB2));else hd(cqLoft(HB,10,OB2));
  const fz=y=>{const r=cqAt(HB,y);return r[2]+r[3]};
- hd(cqHex([[-3.3,30.4+bob,fz(30.4)+.12],[3.3,30.4+bob,fz(30.4)+.12],[2.8,37.2+bob,fz(37.2)+.12],[-2.8,37.2+bob,fz(37.2)+.12],[-3.3,30.4+bob,fz(30.4)-.6],[3.3,30.4+bob,fz(30.4)-.6],[2.8,37.2+bob,fz(37.2)-.6],[-2.8,37.2+bob,fz(37.2)-.6]],BL));
- const ez=fz(33.5)+.3;hd(gm(0,33.5+bob,ez,.62*(1+S.eye*.7),.5,2.8,2.8,6,EYE,{e:1}));if(S.eye>.05)hd(gm(0,33.5+bob,ez+.3,1.5*S.eye,.3,.6+3.4*S.eye,.6+3.4*S.eye,4,GL,{e:1}));
+ if(typeof CQSK=='undefined')hd(cqHex([[-3.3,30.4+bob,fz(30.4)+.12],[3.3,30.4+bob,fz(30.4)+.12],[2.8,37.2+bob,fz(37.2)+.12],[-2.8,37.2+bob,fz(37.2)+.12],[-3.3,30.4+bob,fz(30.4)-.6],[3.3,30.4+bob,fz(30.4)-.6],[2.8,37.2+bob,fz(37.2)-.6],[-2.8,37.2+bob,fz(37.2)-.6]],BL));
+ if(typeof CQSK!='undefined')hd(cqSkull(K,bob,S,EYE,GL));else{const ez=fz(33.5)+.3;hd(gm(0,33.5+bob,ez,.62*(1+S.eye*.7),.5,2.8,2.8,6,EYE,{e:1}));if(S.eye>.05)hd(gm(0,33.5+bob,ez+.3,1.5*S.eye,.3,.6+3.4*S.eye,.6+3.4*S.eye,4,GL,{e:1}));}
  hd(cqLimb([0,37.6+bob,fz(37.6)+.1],[0,48.6+bob,.2],.4,.15,4,GD));hd(tb(0,37.4+bob,.6,4.25,4.25,.6,10,GD));
  for(let i=0;i<8;i++){const a=i/8*6.2832,x=Math.sin(a)*4.1,z=Math.cos(a)*4.3+.6;if(Math.cos(a)>.9)continue;hd(cqLimb([x,38+bob,z],[x*1.55,43.5+bob+((i%2)?1.6:0),(z-.6)*1.5+.6],.42,0,4,GD))}
  for(const s of[-1,1]){const a=[s*3.9,35.5+bob,-.4],b=[s*7.6,38.5+bob,-3.6],c=[s*9.2,44+bob,-7.4],d=[s*8.6,49+bob,-10];hd(cqLimb(a,b,1.2,.9,5,BN));hd(cqLimb(b,c,.9,.55,5,BN));hd(cqLimb(c,d,.55,0,5,BN))}
- const jw=S.jaw*1.6;hd(cqHex([[-2.8,30.6+bob,fz(30.6)-.4],[2.8,30.6+bob,fz(30.6)-.4],[2.2,27.2+bob-jw,fz(30)+.4],[-2.2,27.2+bob-jw,fz(30)+.4],[-2.8,30.6+bob,fz(30.6)-2.4],[2.8,30.6+bob,fz(30.6)-2.4],[2.2,27.2+bob-jw,fz(30)-1.6],[-2.2,27.2+bob-jw,fz(30)-1.6]],OB));
- for(let i=0;i<6;i++){const x=-2+i*.8;hd(sp(x,27.6+bob-jw,fz(30)+.1-Math.abs(x)*.2,.3,-(1.6+((i*5)%3)*.7),4,BN))}
+ if(typeof CQSK=='undefined'){const jw=S.jaw*1.6;hd(cqHex([[-2.8,30.6+bob,fz(30.6)-.4],[2.8,30.6+bob,fz(30.6)-.4],[2.2,27.2+bob-jw,fz(30)+.4],[-2.2,27.2+bob-jw,fz(30)+.4],[-2.8,30.6+bob,fz(30.6)-2.4],[2.8,30.6+bob,fz(30.6)-2.4],[2.2,27.2+bob-jw,fz(30)-1.6],[-2.2,27.2+bob-jw,fz(30)-1.6]],OB));
+ for(let i=0;i<6;i++){const x=-2+i*.8;hd(sp(x,27.6+bob-jw,fz(30)+.1-Math.abs(x)*.2,.3,-(1.6+((i*5)%3)*.7),4,BN))}}
  vmTurn(H,[0,26+bob,-1],S.hp_,0,S.hr);u(H);
  /* ---- the halo: a broken ring of light behind the head, held up by two thin arms ---- */
  const hc=[0,39+bob,-8],hr=12,spin=S.halo;for(let i=0;i<24;i++){if(i==3||i==4||i==15)continue;const a=spin+i/24*6.2832,x=hc[0]+Math.cos(a)*hr,y=hc[1]+Math.sin(a)*hr,on=(S.hl===undefined?1:S.hl)*24>=(i<12?i*2:(23-i)*2+1);u(bx(x,y,hc[2],3.25,.6,.6,on?AC:OB,{e:on?1:0,rz:a+Math.PI/2}))}

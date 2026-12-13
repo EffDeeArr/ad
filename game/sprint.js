@@ -14,7 +14,7 @@ const tslGround=()=>(typeof SW!='undefined'&&SW)?!!P.gr:!((P.jz||0)>0);
 const tslSC=()=>(typeof SW!='undefined'&&SW)?SW.SC:1;
 
 function tslEndSlide(){const s=TSL.sld;if(!s)return;TSL.sld=null;TSL.scd=.35;if(s.am)P.am=(P.am||1)/.5}
-function tslReset(){if(TSL.sld)tslEndSlide();TSL.on=0;TSL.k=1;TSL.burst=0;TSL.raise=0}
+function tslReset(){if(TSL.sld)tslEndSlide();TSL.on=0;TSL.k=1;TSL.burst=0;TSL.raise=0;/* 0.9.489: the poses too, or a run that ends mid-sprint starts the next one with the gun stuck in the running pose */TSL.pose=0;TSL.bpose=0;TSL.spose=0;TSL.fov=0;TSL.lines=0;TSL.ez=0}
 
 /* before the game's own update: read the keys, then either scale your speed (sprint) or drive it (slide) */
 function tslPre(dt){
@@ -81,7 +81,7 @@ addEventListener('load',()=>{try{
           {id:'sld',n:'Slide',get sp(){return vs()},d:'Press crouch while moving to slide. You can shoot while sliding and take half damage.'});
  try{UNIQ.add('tsp');UNIQ.add('sld')}catch(e){}
 
- {const _u=update;update=function(dt){if(tslOff()||!(tslHas('tsp')||tslHas('sld'))){if(TSL.sld||TSL.on)tslReset();return _u(dt)}
+ {const _u=update;update=function(dt){if(tslOff()||!(tslHas('tsp')||tslHas('sld'))){if(TSL.sld||TSL.on||TSL.pose||TSL.bpose||TSL.spose||TSL.fov)tslReset();return _u(dt)}
    const d=Math.min(dt,.1);let sv=null;try{sv=tslPre(d)}catch(e){console.error(e)}const sp0=P.sp;const ps=P;P.sp=(P.sp||1)*TSL.k;const spK=P.sp;
    /* put the base speed back. (This used to compare against TSL.k, which firing changes mid-frame, so a shot while sprinting
       left the sprint multiplier baked in for good.) Anything the frame added on top, like a speed power, is kept. */

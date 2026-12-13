@@ -164,7 +164,9 @@ function wsMenuSection(col,list,refresh){if(!list||!list.length)return;try{stSty
   const nm=document.createElement('span');nm.textContent=wk;
   const rt=document.createElement('span');rt.style.cssText='margin-left:auto;margin-right:14px;letter-spacing:.08em;opacity:.75';rt.textContent=n+'/'+ids.length+(eq?'  ·  '+WSF[COS[eq].f].n:'');
   sm.appendChild(nm);sm.appendChild(rt);d.appendChild(sm);
-  const gr=document.createElement('div');gr.style.cssText='display:flex;flex-wrap:wrap;gap:1.2vmin;justify-content:center;padding:12px 0 6px';for(const id of ids)gr.appendChild(wsCard(id,refresh));d.appendChild(gr);box.appendChild(d)}}
+  const gr=document.createElement('div');gr.style.cssText='display:flex;flex-wrap:wrap;gap:1.2vmin;justify-content:center;padding:12px 0 6px';d.appendChild(gr);
+  /* the cards (and their pictures) are only made when the dropdown is first opened */
+  const fill=()=>{if(gr.childElementCount)return;for(const id of ids)gr.appendChild(wsCard(id,refresh))};if(d.open)fill();d.addEventListener('toggle',()=>{if(d.open)fill()});box.appendChild(d)}}
 /* the icon: the skinned model seen from the side, barrel to the right, inked round the edge like the power badges */
 function wsIcon(id,px){const S=px||64,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');const it=COS[id];if(!it)return c;
  try{const sv=R;let w;R=Math.random;try{w=genW(WT.find(t=>t.t==it.w))}finally{R=sv}
@@ -187,7 +189,9 @@ addEventListener('load',()=>{
  try{const _d=vmDraw;vmDraw=function(bx,by,w){try{if(w&&w.k){const id=wsGet(w.k);if(w.sk!==id)Object.defineProperty(w,'sk',{value:id,writable:true,configurable:true,enumerable:false})}}catch(e){}return _d.apply(this,arguments)}}catch(e){}
  /* saving: LOOT.ws rides along in ld_loot; reload it here, checked against what you own */
  try{const _l=lootLoad;lootLoad=function(){const r=_l.apply(this,arguments);try{const j=JSON.parse(localStorage.getItem('ld_loot')||'null');LOOT.ws={};if(j&&j.ws&&typeof j.ws=='object')for(const k in j.ws){const id=j.ws[k]|0;if(COS[id]&&COS[id].k==WSK_K&&COS[id].w==k&&LOOT.o.includes(id))LOOT.ws[k]=id}}catch(e){}return r};lootLoad()}catch(e){}
- try{const _i=lootIcon;lootIcon=function(id,px){if(COS[id]&&COS[id].k==WSK_K)return wsIcon(id,px);return _i.apply(this,arguments)}}catch(e){}
+ /* 0.9.489: every cosmetic picture is drawn once and kept; opening Cosmetics again just copies them (building 133 skinned weapon models each time made it slow) */
+ try{const _i=lootIcon,IC={};lootIcon=function(id,px){const k=id+'|'+(px||64);let src=IC[k];if(!src){src=COS[id]&&COS[id].k==WSK_K?wsIcon(id,px):_i.apply(this,arguments);IC[k]=src}
+   const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(src,0,0);return c}}catch(e){}
 });
 /* Cosmetics: coloured text (item names, rarity colours, counts, headings) gets a thin dark outline so it reads on the paper cards */
 addEventListener('load',()=>{try{const st=document.createElement('style');st.id='cosol';const c='rgba(20,12,34,.8)',o='-.75px -.75px 0 '+c+',.75px -.75px 0 '+c+',-.75px .75px 0 '+c+',.75px .75px 0 '+c+',0 .75px 0 '+c+',0 -.75px 0 '+c+',.75px 0 0 '+c+',-.75px 0 0 '+c;

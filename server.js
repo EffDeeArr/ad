@@ -1247,7 +1247,7 @@ function startServer(port, hostToken, opts) {
             break;
           }
           case 'kdr': { // co-op (0.9.427): key doors: someone picked up the floor's key (g) or opened door n (o); anyone may send it
-            if (!running || cfg.mode !== 'coop' || !['g', 'o', 'r', 'b', 'v', 'p'].includes(o.k)) break; /* 0.9.487: p = key puzzle piece n solved */ // 0.9.429: r = Rabble Rouser on monster n, b = Architect wall at x,y facing a; 0.9.437: v = Rewind on monster n for a seconds
+            if (!running || cfg.mode !== 'coop' || !['g', 'o', 'r', 'b', 'v', 'p', 'y', 'c', 'd'].includes(o.k)) break; /* 0.9.492: c = the circus clown car's place (host), d = damage to it (guest); 0.9.487: p = key puzzle piece n solved; 0.9.488: y = railway dynamite (n 1 picked up, 2 planted at x,y) */ // 0.9.429: r = Rabble Rouser on monster n, b = Architect wall at x,y facing a; 0.9.437: v = Rewind on monster n for a seconds
             all({ t: 'kdr', from: id, fl: num(o.fl, 0, 9999) | 0, k: o.k, n: num(o.n, 0, 99999) | 0, x: num(o.x, -1e4, 1e4), y: num(o.y, -1e4, 1e4), a: num(o.a, -100, 100) }, id);
             break;
           }
@@ -1291,7 +1291,7 @@ function startServer(port, hostToken, opts) {
           }
           case 'en': { // how to build monsters the others do not have yet (a seed makes the copy identical)
             if (id !== hostId || !running || cfg.mode !== 'coop' || !Array.isArray(o.e)) break;
-            const e = o.e.slice(0, 12).filter(r => r && typeof r === 'object').map(r => ({ n: num(r.n, 0, 99999) | 0, x: +num(r.x, -1, 400).toFixed(2), y: +num(r.y, -1, 400).toFixed(2), z: +num(r.z, -400, 800).toFixed(2), sd: num(r.sd, 0, 2e9) | 0, f: num(r.f, 0, 999) | 0, k: num(r.k, 0, 3) | 0, p: num(r.p, -1, 99999) | 0, hp: Math.round(num(r.hp, 0, 99999)), sc: +num(r.sc, .1, 4).toFixed(2), c: r.c ? 1 : 0, w: r.w ? 1 : 0, kd: num(r.kd, -1, 9, -1) | 0 }));
+            const e = o.e.slice(0, 12).filter(r => r && typeof r === 'object').map(r => ({ n: num(r.n, 0, 99999) | 0, x: +num(r.x, -1, 400).toFixed(2), y: +num(r.y, -1, 400).toFixed(2), z: +num(r.z, -400, 800).toFixed(2), sd: num(r.sd, 0, 2e9) | 0, f: num(r.f, 0, 999) | 0, k: num(r.k, 0, 3) | 0, p: num(r.p, -1, 99999) | 0, hp: Math.round(num(r.hp, 0, 99999)), sc: +num(r.sc, .1, 4).toFixed(2), c: r.c ? 1 : 0, w: r.w ? 1 : 0, kd: num(r.kd, -1, 9, -1) | 0, ci: num(r.ci, 0, 9) | 0 })); /* 0.9.492: ci = a circus performer (1-8 = its kind) */
             all({ t: 'en', fl: num(o.fl, 0, 9999) | 0, e }, id);
             break;
           }
