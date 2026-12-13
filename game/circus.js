@@ -4,7 +4,7 @@
    Its own performers (jugglers, stilt walkers, acrobats, fire breathers, knife throwers, strongmen) and the Ringmaster as the floor's top dog,
    two fairground games (Whack-a-Mole, the Shooting Gallery) and a lot of props. Single player and co-op, never PvP.
    Built on the city world (like the noir floor): the layout goes in g/ct, the walls get painted canvas, and circG3d adds the roofs. ===== */
-let CIRC=0,CIRCD=null,CIRCFORCE=0;const CIRC_P=.04;
+let CIRC=0,CIRCD=null,CIRCFORCE=0,CWHT=null;const CIRC_P=.04;
 const CIRCT={n:'Circus',city:1,w:[],f:2,c:300,cl:.12,fk:.14};
 function circMode(){return(!DM&&!NET||CO())&&!MAPT&&!(typeof OW!='undefined'&&OW)}
 /* about 4% of the regular floors (never the fixed ones, the space elevator or the teleporter floor) */
@@ -16,7 +16,7 @@ const CIM=[{a:[200,40,52],b:[242,236,224],t:[230,180,60]},{a:[46,96,184],b:[240,
 const CI_TN=['FORTUNES','FREAK SHOW','MENAGERIE','PROPS','MIRRORS','TOP SHOT','STRONGMAN','CURIOS'];
 
 /* ---------- the layout ---------- */
-function genCircus(){const n=N;g=new Uint8Array(n*n).fill(1);ct.fill(0);AL=[];
+function genCircus(){const n=N;g=new Uint8Array(n*n).fill(1);ct.fill(0);AL=[];/* 0.9.494: no pits here: clear what an earlier floor left (it made the path check fail, so most props never went in) */try{pit.fill(0)}catch(e){}try{brg.fill(0)}catch(e){}
  const inb=(x,y)=>x>=1&&y>=1&&x<=n-2&&y<=n-2,I=(x,y)=>y*n+x,op=(x,y,t)=>{if(!inb(x,y))return;g[I(x,y)]=0;ct[I(x,y)]=t};
  const L0=2,L1=n-3;/* the loop road: two cells wide just inside the fence */
  for(let y=L0;y<=L1;y++)for(let x=L0;x<=L1;x++)if(x<=L0+1||x>=L1-1||y<=L0+1||y>=L1-1)op(x,y,1);
@@ -74,22 +74,30 @@ function genCircus(){const n=N;g=new Uint8Array(n*n).fill(1);ct.fill(0);AL=[];
     /* open the edges that touch a path, so you can walk in from more than one side */let opened=0;for(const c of mcells){const x=c%n,y=c/n|0;if(!g[c])continue;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const j=I(x+dx,y+dy);if(!set.has(j)&&!g[j]&&opened<5&&R()<.35){const back=I(x-dx,y-dy);if(set.has(back)&&!g[back]){g[c]=0;ct[c]=2;opened++}}}}
     for(const c of mcells){if(!g[c])AL.push({x:c%n,y:c/n|0})}cells.length=0;for(const c of rest)cells.push(c)}}
   /* tents: rectangles 2-4 wide, with a cell of straw round each one */
-  const set=new Set(cells),free=c=>set.has(c)&&g[c]==0&&ct[c]==2;const want=Math.max(1,Math.round(cells.length/9));let made=0;
-  for(let t=0;t<want*25&&made<want;t++){const c=cells[(R()*cells.length)|0],x=c%n,y=c/n|0,w=ri(2,4),h=ri(2,3);let ok=1;
+  /* 0.9.494: tents you can walk into: 4-6 by 4-5, a canvas wall round the edge and a doorway; a few small solid ones too */
+  const set=new Set(cells),free=c=>set.has(c)&&g[c]==0&&ct[c]==2;const want=Math.max(1,Math.round(cells.length/16));let made=0;
+  for(let t=0;t<want*30&&made<want;t++){const c=cells[(R()*cells.length)|0],x=c%n,y=c/n|0,big=t<want*22,w=big?ri(4,6):ri(2,3),h=big?ri(4,5):ri(2,3);let ok=1;
    for(let yy=y-1;yy<=y+h&&ok;yy++)for(let xx=x-1;xx<=x+w&&ok;xx++){const j=I(xx,yy);const inside=xx>=x&&xx<x+w&&yy>=y&&yy<y+h;if(inside&&!free(j))ok=0;else if(!inside&&g[j]&&!set.has(j))ok=1;else if(!inside&&set.has(j)&&g[j])ok=0}
-   if(!ok)continue;const mat=pk([0,1,2,3,4]);bs.push({xa:x,xb:x+w-1,ya:y,yb:y+h-1,mat,name:null,kind:pk(['dome','point','booth'])});const id=bs.length;for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){bid[I(xx,yy)]=id;g[I(xx,yy)]=1}made++}}
+   if(!ok)continue;const mat=pk([0,1,2,3,4]),hol=w>=4&&h>=4;bs.push({xa:x,xb:x+w-1,ya:y,yb:y+h-1,mat,name:null,kind:hol?pk(['dome','point','point']):pk(['dome','point','booth']),hol});const id=bs.length;
+   for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){const edge=xx==x||yy==y||xx==x+w-1||yy==y+h-1;bid[I(xx,yy)]=id;if(hol&&!edge){g[I(xx,yy)]=0;ct[I(xx,yy)]=3}else g[I(xx,yy)]=1}made++}}
  /* names over some tent doors; one tent is the shop */
  const doorSide=b=>{const sides=[];const mx_=(b.xa+b.xb)>>1,my_=(b.ya+b.yb)>>1;if(b.yb+1<n&&!g[I(mx_,b.yb+1)])sides.push([mx_,b.yb]);if(b.ya-1>0&&!g[I(mx_,b.ya-1)])sides.push([mx_,b.ya]);if(!g[I(b.xa-1,my_)])sides.push([b.xa,my_]);if(!g[I(b.xb+1,my_)])sides.push([b.xb,my_]);return sides};
  const withDoor=bs.filter(b=>doorSide(b).length);
- {const near=withDoor.slice().sort((a,b)=>Math.hypot((a.xa+a.xb)/2-mx,(a.ya+a.yb)/2-my)-Math.hypot((b.xa+b.xb)/2-mx,(b.ya+b.yb)/2-my));if(near.length){near[Math.min(near.length-1,ri(0,2))].name='SHOP+';shopDone=1}}
- for(const b of withDoor){if(b.name||R()<.35||!names.length)continue;b.name=names.shift()}
+ /* a hollow tent gets its doorway now: the middle of a side that faces open ground (the shop tent stays shut: its door is the shop's) */
+ const hollowDoor=b=>{const d=doorSide(b);if(!d.length){/* no way in: fill it back in */b.hol=0;for(let yy=b.ya;yy<=b.yb;yy++)for(let xx=b.xa;xx<=b.xb;xx++){g[I(xx,yy)]=1;ct[I(xx,yy)]=0}return}const[dx,dy]=d[(R()*d.length)|0];g[I(dx,dy)]=0;ct[I(dx,dy)]=3;bid[I(dx,dy)]=0;b.door=[dx,dy]};
+ {const near=withDoor.slice().sort((a,b)=>Math.hypot((a.xa+a.xb)/2-mx,(a.ya+a.yb)/2-my)-Math.hypot((b.xa+b.xb)/2-mx,(b.ya+b.yb)/2-my));if(near.length){const sh=near[Math.min(near.length-1,ri(0,2))];sh.name='SHOP+';shopDone=1;
+   if(sh.hol){/* the shop tent is shut: fill it back in */sh.hol=0;for(let yy=sh.ya;yy<=sh.yb;yy++)for(let xx=sh.xa;xx<=sh.xb;xx++){g[I(xx,yy)]=1;ct[I(xx,yy)]=0}}}}
+ for(const b of bs)if(b.hol)hollowDoor(b);
+ for(const b of withDoor){if(b.name||b.hol||R()<.35||!names.length)continue;b.name=names.shift()}
  /* the walls as wall types */
  for(let i=0;i<n*n;i++){if(!g[i])continue;const x=i%n,y=i/n|0;
   if(g[i]>1&&CB[g[i]-1]&&CB[g[i]-1].h==7)continue;/* mirrors already set */
   if(inR(BT,x,y)){const front=ent.some(e=>Math.abs(x-e[0][0])+Math.abs(y-e[0][1])==1||Math.abs(x-e[1][0])+Math.abs(y-e[1][1])==1);g[i]=tid(5,front?'BIGTOP':null,0);continue}
-  const id=bid[i];if(id){const b=bs[id-1],d=doorSide(b).some(([a,c])=>a==x&&c==y);g[i]=tid(b.mat,d&&b.name?b.name:null,0);continue}
+  const id=bid[i];if(id){const b=bs[id-1],d=doorSide(b).some(([a,c])=>a==x&&c==y);g[i]=b.hol?tid(b.mat,null,1):tid(b.mat,d&&b.name?b.name:null,0);continue}
   const yard=YD&&x>=YD.x-1&&x<=YD.x+YD.w&&y>=YD.y-1&&y<=YD.y+YD.h;g[i]=tid(yard?8:6,null,0)}
- CSHOP=CB.findIndex(c=>c.n=='SHOP+')+1;ARC=null;
+ CSHOP=CB.findIndex(c=>c.n=='SHOP+')+1;
+ /* 0.9.494: the fence, the yard boards and the tents are low walls (one storey of canvas or pickets, then sky or the tent's roof); the big top and the mirrors stay tall */
+ CWHT=new Float32Array(n*n);for(let i=0;i<n*n;i++){if(!g[i])continue;const c=CB[g[i]-1];if(!c)continue;if(c.h<=4||c.h==6||c.h==8)CWHT[i]=1.5}ARC=null;
  /* rooms: the gate first (where you start), then the plaza, the loop road sides, the gaps, the yard, the big top last */
  rooms=[];const RM=(x,y,w,h,o)=>{const r=Object.assign({x,y,w,h,cx:x+(w>>1),cy:y+(h>>1)},o||{});rooms.push(r);return r};
  {const lx=Math.max(L0,Math.min(L1-4,(GATE.x|0)-2)),ly=Math.max(L0,Math.min(L1-4,(GATE.y|0)-2));RM(lx,ly,4,4)}
@@ -131,7 +139,7 @@ function ciFloorT(k){return mkT(g=>{const base=[[0,0,0],[156,118,76],[132,128,70
  if(k==3){/* sawdust */for(let i=0;i<120;i++){g.fillStyle='rgba(255,240,200,.5)';g.fillRect(ciH(i,9,1)*64,ciH(9,i,2)*64,1,1)}}
  if(k==4){/* the plaza: boards in a fan pattern */g.fillStyle='rgba(60,36,20,.35)';for(let r=0;r<8;r++)g.fillRect(0,r*8+7,64,1);for(let r=0;r<8;r++)for(let c=0;c<4;c++)g.fillRect(c*16+(r%2?8:0),r*8,1,8)}
  /* litter: tickets and peanut shells */if(k!=5)for(let i=0;i<(k==4?6:3);i++){const x=ciH(i,k,11)*60,y=ciH(k,i,12)*60;if(i%2){g.fillStyle='#e8c040';g.save();g.translate(x,y);g.rotate(ciH(i,k,13)*6);g.fillRect(-3,-1.5,6,3);g.fillStyle='#b03030';g.fillRect(-1,-1.5,1,3);g.restore()}else{g.fillStyle='#c09060';g.beginPath();g.ellipse(x,y,1.6,1,0,0,7);g.fill()}}})}
-function circTex(){TX=CB.map(c=>ciCanvas(c.h,c.n,0));TU=CB.map(c=>ciCanvas(c.h,null,1));CT=[null,ciFloorT(1),ciFloorT(2),ciFloorT(3),ciFloorT(4),ciFloorT(5)];RT=ciFloorT(5);
+function circTex(){TX=CB.map(c=>ciCanvas(c.h,c.n,c.open?1:0));TU=CB.map(c=>c.h==6||c.h==8?ciTreeline(c.h):ciCanvas(c.h,null,1));CT=[null,ciFloorT(1),ciFloorT(2),ciFloorT(3),ciFloorT(4),ciFloorT(5)];RT=ciFloorT(5);
  const D=CIRCD;if(D){D.roofs=[0,1,2,3,4,5].map(m=>ciCanvas(m,null,1));D.trim=mkT(g=>{g.fillStyle='#e8c040';g.fillRect(0,0,64,64);g.fillStyle='#b88a20';for(let k=0;k<8;k++)g.fillRect(k*8,0,4,64)});D.wood=mkT(g=>{g.fillStyle='#6a4428';g.fillRect(0,0,64,64);for(let k=0;k<8;k++){g.fillStyle=k%2?'#7a5232':'#5e3c22';g.fillRect(0,k*8,64,7)}});
   D.bulb=mkT(g=>{g.fillStyle='#fff2b0';g.fillRect(0,0,64,64);g.fillStyle='#ffd060';g.beginPath();g.arc(32,32,26,0,7);g.fill()});D.wire=mkT(g=>{g.fillStyle='#201810';g.fillRect(0,0,64,64)});
   D.flag=[[200,40,52],[46,96,184],[240,206,80],[34,138,90],[122,58,154]].map(c=>mkT(g=>{g.fillStyle=ciC(c,1);g.fillRect(0,0,64,64)}));
@@ -149,8 +157,8 @@ function circG3d(o){const D=CIRCD;if(!D||!GR||!GR.city||GR.shop)return;const{qua
  const pole=(x,y,z0,z1,t,r)=>{r=r||.03;for(const[a,b,nx,ny]of[[[x-r,y-r],[x+r,y-r],0,-1],[[x+r,y-r],[x+r,y+r],1,0],[[x+r,y+r],[x-r,y+r],0,1],[[x-r,y+r],[x-r,y-r],-1,0]])quad([[a[0],a[1],z0],[b[0],b[1],z0],[b[0],b[1],z1],[a[0],a[1],z1]],[[0,0],[1,0],[1,1],[0,1]],mat(t),.6,[nx,ny,0])};
  const flag=(x,y,z,t,ph)=>{const s=.18;quad([[x,y,z],[x+s*Math.cos(ph),y+s*Math.sin(ph),z-.05],[x+s*Math.cos(ph),y+s*Math.sin(ph),z-.07],[x,y,z-.14]],[[0,0],[1,0],[1,1],[0,1]],mat(t),1,[0,0,1]);quad([[x,y,z-.14],[x+s*Math.cos(ph),y+s*Math.sin(ph),z-.07],[x+s*Math.cos(ph),y+s*Math.sin(ph),z-.05],[x,y,z]],[[0,1],[1,1],[1,0],[0,0]],mat(t),.8,[0,0,1])};
  /* every tent: a roof shaped by its kind (pointed, dome-ish, or a flat booth with a scalloped edge) and a pennant on top */
- for(const b of BLD.bs){if(!g[b.ya*n+b.xa])continue;const t=D.roofs[b.mat],x0=b.xa-.06,y0=b.ya-.06,x1=b.xb+1.06,y1=b.yb+1.06,w=x1-x0,d=y1-y0,cx=(x0+x1)/2,cy=(y0+y1)/2;
-  if(b.kind=='point'){const h=1.1+Math.max(w,d)*.25;pyr(x0,y0,x1,y1,top,h,t);pole(cx,cy,top+h-.05,top+h+.45,D.wood,.02);flag(cx,cy,top+h+.45,pk(D.flag),ciH(b.xa,b.ya,1)*6)}
+ for(const b of BLD.bs){if(!g[b.ya*n+b.xa])continue;const top=1.5,ins=!!b.hol;/* 0.9.494: tent roofs sit on the low canvas walls; a tent you can walk into shows its roof from inside too */const t=D.roofs[b.mat],x0=b.xa-.06,y0=b.ya-.06,x1=b.xb+1.06,y1=b.yb+1.06,w=x1-x0,d=y1-y0,cx=(x0+x1)/2,cy=(y0+y1)/2;
+  if(b.kind=='point'){const h=1.1+Math.max(w,d)*.25;pyr(x0,y0,x1,y1,top,h,t,ins);pole(cx,cy,top+h-.05,top+h+.45,D.wood,.02);flag(cx,cy,top+h+.45,pk(D.flag),ciH(b.xa,b.ya,1)*6)}
   else if(b.kind=='dome'){const r=Math.max(w,d)*.62,h1=.45,h2=.7+r*.35;cone(cx,cy,r,top,h1,t,12);cone(cx,cy,r*.66,top+h1,h2,t,12);pole(cx,cy,top+h1+h2-.05,top+h1+h2+.35,D.wood,.02);flag(cx,cy,top+h1+h2+.35,pk(D.flag),ciH(b.xb,b.ya,2)*6)}
   else{const h=.45;pyr(x0,y0,x1,y1,top,h,t);for(const[a,c]of[[[x0,y0],[x1,y0]],[[x1,y0],[x1,y1]],[[x1,y1],[x0,y1]],[[x0,y1],[x0,y0]]]){const L=Math.hypot(c[0]-a[0],c[1]-a[1]),k=Math.max(2,Math.round(L*3));for(let j=0;j<k;j++){const u0=j/k,u1=(j+1)/k,p0=[a[0]+(c[0]-a[0])*u0,a[1]+(c[1]-a[1])*u0],p1=[a[0]+(c[0]-a[0])*u1,a[1]+(c[1]-a[1])*u1],pm=[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2];tri([p0[0],p0[1],top+.005],[p1[0],p1[1],top+.005],[pm[0],pm[1],top-.12],D.trim,.9,[0,0,1])}}}}
  /* the big top: a huge striped cone over the whole ring (you see it from inside too), a crown of poles and flags round the top */
@@ -214,7 +222,7 @@ function circMeshes(){if(CIMS)return CIMS;const M=[],B=(x,y,z,w,h,d,c,o)=>vmBox(
  /* 23 the big top's curtain backdrop: red drapes on a frame with gold tassels (stands behind the exit) */ {const f=[];f.push(...B(0,1.6,0,2.4,.08,.08,GD),...B(-1.2,.8,0,.08,1.6,.08,GD),...B(1.2,.8,0,.08,1.6,.08,GD));for(let k=0;k<10;k++){const x=-1.08+k*.24;f.push(...B(x,.8,.02*(k%2),.22,1.55,.04,k%2?[170,20,30]:[140,14,24]))}for(const s of[-1,1])f.push(...C(s*.95,1,.06,.06,.2,GD,{n:6}));f.push(...B(0,1.68,.04,2.3,.16,.04,[170,20,30]));for(let k=0;k<12;k++)f.push(...B(-1.1+k*.2,1.58,.07,.04,.08,.02,GD));M.push(f)}
  return CIMS=M.map((f,k)=>ciWonk(f,k).map(q=>q.c&&!q.e?Object.assign(q,{c:q.c.map(v=>Math.min(255,Math.round(v*1.22+12)))}):q))}
 /* the game's props are never ruler-straight: each one leans a little, narrows or flares as it rises, and every corner is nudged by hand */
-function ciWonk(F,k){let y0=1e9,y1=-1e9;for(const q of F)for(const v of q.p){y0=Math.min(y0,v[1]);y1=Math.max(y1,v[1])}const H=Math.max(.2,y1-y0),lx=(ciH(k,1,1)-.5)*.1,lz=(ciH(k,2,2)-.5)*.1,tp=(ciH(k,3,3)-.5)*.16,tw=(ciH(k,4,4)-.5)*.12,amp=.012+H*.004;
+function ciWonk(F,k){let y0=1e9,y1=-1e9;for(const q of F)for(const v of q.p){y0=Math.min(y0,v[1]);y1=Math.max(y1,v[1])}const H=Math.max(.2,y1-y0),lx=(ciH(k,1,1)-.5)*.08,lz=(ciH(k,2,2)-.5)*.08,tp=(ciH(k,3,3)-.5)*.08,tw=(ciH(k,4,4)-.5)*.05,amp=.0025+H*.0008;/* 0.9.494: gentler: the per-corner jitter pushed thin painted pieces through the boards they sit on */
  const jit=(v,a)=>{const h=ciH(Math.round(v[0]*60),Math.round(v[1]*60)*7+a,Math.round(v[2]*60)*13+k);return(h-.5)*2*amp};
  const f=v=>{const u=(v[1]-y0)/H,sc=1-tp*u,an=tw*u,c=Math.cos(an),s=Math.sin(an);let x=v[0]*sc,z=v[2]*sc;const x2=x*c-z*s,z2=x*s+z*c;return[x2+lx*u*H+jit(v,1),v[1]+jit(v,2)*.6,z2+lz*u*H+jit(v,3)]};
  return F.map(q=>Object.assign({},q,{p:q.p.map(f)}))}
@@ -225,7 +233,7 @@ function circProps(){const D=CIRCD;if(!D)return;const n=N,I=(x,y)=>y*n+x;
  /* the carousel in the middle of the plaza */
  {const p=D.PL,cx=p.x+p.w/2,cy=p.y+p.h/2,cells=[];for(let y=Math.floor(cy-1.6);y<=Math.floor(cy+1.4);y++)for(let x=Math.floor(cx-1.6);x<=Math.floor(cx+1.4);x++)cells.push(I(x,y));if(cells.every(c=>!g[c])){ciPut(cx,cy,0,0,2.3,1.75,1,cells);D.carousel={x:cx,y:cy}}}
  /* the two games at opposite corners of the plaza, facing in */
- {const p=D.PL,spots=[[p.x+1.5,p.y+.7,0,15],[p.x+p.w-1.5,p.y+p.h-.7,Math.PI,16]];for(const[x,y,yaw,k]of spots){const c=I(x|0,y|0),cells=[c,I((x|0)-1,y|0),I((x|0)+1,y|0)];if(cells.some(q=>g[q]))continue;const pr=ciPut(x,y,k,yaw,k==15?1:2.6,.95,1,cells);D.games.push({kind:k==15?'mole':'gallery',x,y,yaw,prop:pr,st:0})}}
+ {const p=D.PL,spots=[[p.x+1.5,p.y+.7,0,15],[p.x+p.w-1.5,p.y+p.h-.7,Math.PI,16]];for(const[x,y,yaw,k]of spots){const c=I(x|0,y|0),cells=[c];if(cells.some(q=>g[q]))continue;const pr=ciPut(x,y,k,yaw,k==15?.35:.9,.95,1,cells);D.games.push({kind:k==15?'mole':'gallery',x,y,yaw,prop:pr,st:0})}}
  /* the big top: the curtain behind the exit, the trapeze over the ring, the cannon, bleachers along the walls, pedestals in the ring */
  {const B=D.BT,cx=B.x+B.w/2,cy=B.y+B.h/2;const back=D.ent[0],bx=back[2],by=back[3];const cxr=cx-bx*(B.w/2-1.6),cyr=cy-by*(B.h/2-1.6);
   ciPut(cxr,cyr,23,Math.atan2(bx,by),1.7,.5,1);
@@ -264,10 +272,14 @@ addEventListener('load',()=>{try{
  {const _fk=floorKind;floorKind=function(f){const k=_fk(f);try{if(circMode()&&circRoll(Math.max(1,f|0)))return'city'}catch(e){}return k}}
  {const _g=genCity;genCity=function(){CIRC=0;CIRCD=null;try{const tf=typeof TF!='undefined'&&TF&&TF.building;if(!tf&&circMode()&&circRoll(fl)){CIRC=1;if(typeof NOIR!='undefined'){NOIR=0;NOIRD=null}return genCircus()}}catch(e){console.error(e);CIRC=0}return _g()}}
  {const _t=mkCityTex;mkCityTex=function(h){if(CIRC&&CIRCD)return circTex();return _t(h)}}
- {const _p=cityProps;cityProps=function(){if(CIRC&&CIRCD)return circProps();return _p()}}
+ {const _p=cityProps;cityProps=function(){if(CIRC&&CIRCD){/* 0.9.494: props go in first (the path check ignores the city's stand-in monsters, which the performers replace); anyone left standing in a prop is moved out */const keepE=E;E=[];let r;try{r=circProps();try{ciTentProps()}catch(e){}}finally{E=keepE}
+   {const st=new Uint8Array(N*N),q=[(P.y|0)*N+(P.x|0)];st[q[0]]=1;while(q.length){const i=q.pop();for(const d of[1,-1,N,-N]){const j=i+d;if(j>=0&&j<N*N&&!st[j]&&!g[j]&&!blk[j]){st[j]=1;q.push(j)}}}
+    const open_=[];for(let i=0;i<N*N;i++)if(st[i]&&Math.hypot(i%N+.5-P.x,(i/N|0)+.5-P.y)>5)open_.push(i);const R3=mul(((seed|0)^0x51e)+fl);
+    for(const e of E){const c=(e.y|0)*N+(e.x|0);if(st[c]||!open_.length)continue;const j=open_[(R3()*open_.length)|0];e.x=j%N+.5;e.y=(j/N|0)+.5}}
+   return r}return _p()}}
  {const _l=ltBuild;ltBuild=function(){_l();try{circLights()}catch(e){}}}
  {const _a=applyGrad;applyGrad=function(){const r=_a.apply(this,arguments);try{if(CIRC&&GR&&GR.city&&!GR.shop)circSky()}catch(e){}return r}}
- {const _s=startFloor;startFloor=function(){CIRC=0;CIRCD=null;try{CIDEAD.length=0}catch(e){}const r=_s.apply(this,arguments);try{if(CIRC&&CIRCD&&GR&&GR.city){TH=CIRCT;FK=TH.fk;applyGrad();try{if(typeof circSpawn=='function')circSpawn()}catch(e){console.error(e)}try{ltBuild()}catch(e){}}else{CIRC=0;CIRCD=null}}catch(e){console.error(e)}return r}}
+ {const _s=startFloor;startFloor=function(){CIRC=0;CIRCD=null;CWHT=null;try{CIDEAD.length=0}catch(e){}const r=_s.apply(this,arguments);try{if(CIRC&&CIRCD&&GR&&GR.city){TH=CIRCT;FK=TH.fk;applyGrad();try{if(typeof circSpawn=='function')circSpawn()}catch(e){console.error(e)}try{ltBuild()}catch(e){}}else{CIRC=0;CIRCD=null}}catch(e){console.error(e)}return r}}
  if(typeof fmuWanted=='function'){const _w=fmuWanted;fmuWanted=function(){if(CIRC&&GR&&GR.city&&!GR.shop)return false;return _w.apply(this,arguments)}}
  {const _f=hfire;hfire=function(e,ux,uy,d){if(e&&e.circ&&CIRC)try{if(circFire(e,ux,uy,d))return}catch(er){}return _f.apply(this,arguments)}}
  {const _a=aiStep;aiStep=function(e,dt,ts,SCF){if(e&&e.cstun>0)return;return _a.apply(this,arguments)}}
@@ -385,9 +397,9 @@ function ciAnim(dt){for(const e of E){if(!e.circ)continue;const dx=e.x-(e.cpx??e
   const tx=e.aggro||Math.hypot(P.x-e.x,P.y-e.y)<9?P.x-e.x:dx,ty=e.aggro||Math.hypot(P.x-e.x,P.y-e.y)<9?P.y-e.y:dy;if(Math.abs(tx)+Math.abs(ty)>1e-4)e.cyaw=Math.atan2(tx,ty)}
  for(let i=CIDEAD.length-1;i>=0;i--)if(T-CIDEAD[i].t0>9)CIDEAD.splice(i,1)}
 function ciList(L){if(!CIRC)return;for(let i=L.length-1;i>=0;i--){const it=L[i];if(it&&it.q==11&&it.h&&it.h.circ){const e=it.h;if(e.dead||!(e.hp>0)){L.splice(i,1);continue}
-   const flip=e.circ=='acro'&&e.cdash>0?(1-e.cdash/.32)*6.283:0,act=(e.cact>0||(e.cwu>0))?1:0,m=ciBodyMesh(e.circ,e.cw||0,act,(T*.8+e.x)%1,flip,e.cfell,Math.hypot(e.x-P.x,e.y-P.y)>6.5);
+   const flip=e.circ=='acro'&&e.cdash>0?(1-e.cdash/.32)*6.283:0,act=(e.cact>0||(e.cwu>0))?1:0,dd_=Math.hypot(e.x-P.x,e.y-P.y),m=ciBodyMesh(e.circ,e.cw||0,act,(T*.8+e.x)%1,flip,e.cfell,dd_>11?2:dd_>4?1:0);
    L[i]={q:12,cr:{x:e.x,y:e.y,z:(it.zb||0)+(e.jz||0),s:(e.sc||.8)*1.12,yaw:e.cyaw||0,mesh:m,life:99,flash:e.flash>0?1:0},x:e.x,y:e.y}}}
- for(const d of CIDEAD){const u=Math.min(1,(T-d.t0)/.45),sink=T-d.t0>6?(T-d.t0-6)*.25:0;if(!d.m){const base=ciBodyMesh(d.type,0,0,0,0,d.fell),an=-1.45,c=Math.cos(an),s=Math.sin(an);d.ms=[];for(let k=0;k<=4;k++){const a2=an*k/4,c2=Math.cos(a2),s2=Math.sin(a2);d.ms.push(base.map(q=>Object.assign({},q,{p:q.p.map(v=>[v[0],v[1]*c2-v[2]*s2,v[1]*s2+v[2]*c2])})))}}
+ for(const d of CIDEAD){const u=Math.min(1,(T-d.t0)/.45),sink=T-d.t0>6?(T-d.t0-6)*.25:0;if(!d.m){const base=ciBodyMesh(d.type,0,0,0,0,d.fell),an=-1.45,c=Math.cos(an),s=Math.sin(an);d.ms=[];for(let k=0;k<=4;k++){const a2=an*k/4,c2=Math.cos(a2),s2=Math.sin(a2);{const mm=base.map(q=>Object.assign({},q,{p:q.p.map(v=>[v[0],v[1]*c2-v[2]*s2,v[1]*s2+v[2]*c2])}));mm.__la=1;d.ms.push(mm)}}}
   L.push({q:12,cr:{x:d.x,y:d.y,z:d.z-sink,s:d.s,yaw:d.yaw,mesh:d.ms[Math.round(u*4)],life:99,flash:0},x:d.x,y:d.y})}}
 
 /* ===== sculpted performer models (circmod.js) =====
@@ -404,7 +416,7 @@ function ciGrp(type,g){const k=type+'/'+g;if(CIMC.g[k]!==undefined)return CIMC.g
   const fc={p:[P0,P1,P2],n:[nx/l,ny/l,nz/l],c:col,vi:[a,b,d]};if(pc[3])fc.e=1;F.push(fc)}
  /* the light: each face points the way the sculpted surface points at its centre, so the body shades as one smooth shape */
  if(G.n){const N=ciDec(G.n,Int8Array);for(let i=0;i<F.length;i++){const x=N[i*3],y=N[i*3+1],z=N[i*3+2],l=Math.hypot(x,y,z)||1;F[i].n=[x/l,y/l,z/l]}}
- for(const f of F)delete f.vi;
+ for(const f of F)delete f.vi;F.__la=1;
  return CIMC.g[k]=F}
 /* move faces: translate by o, then turn about x through the pivot pv by angle a (positive swings forward and up) */
 function ciXf(F,a,pv,o){const c=Math.cos(a),s=Math.sin(a),ox=o?o[0]:0,oy=o?o[1]:0,oz=o?o[2]:0,py=pv?pv[1]:0,pz=pv?pv[2]:0;
@@ -441,11 +453,11 @@ function ciModMesh(type,w,a,t){const P=ciPoseOf(type,w,a,t),iL=ciQ(CI_AA,P.aL),i
  if(Object.keys(CIMC.pose).length>500)CIMC.pose={};return CIMC.pose[key]=m}
 /* the old block bodies stay only as a fallback if the model data is missing */
 {const _b=ciBodyMesh;ciBodyMesh=function(type,w,a,t,flip,fell,lo){if(typeof CIMOD=='undefined'||!CIMOD.m[type])return _b.apply(this,arguments);
- CILO=lo?'~':'';const key='M'+CILO+'|'+type+'|'+Math.round(w*6)+'|'+(a?1:0)+'|'+(Math.round(t*24)%24)+'|'+Math.round((flip||0)*8/6.283)%8+'|'+(fell?1:0);let m=CIBC[key];if(m)return m;
+ CILO=lo==2?'^':lo?'~':'';const key='M'+CILO+'|'+type+'|'+Math.round(w*6)+'|'+(a?1:0)+'|'+(Math.round(t*24)%24)+'|'+Math.round((flip||0)*8/6.283)%8+'|'+(fell?1:0);let m=CIBC[key];if(m)return m;
  m=ciModMesh(type,fell?0:w,fell?0:a,t);
  if(flip||fell){const an=fell?-1.45:Math.round(flip*8/6.283)/8*6.283,c=Math.cos(an),s=Math.sin(an),cy=fell?0:.5,f=v=>{const y=v[1]-cy,z=v[2];return[v[0],y*c-z*s+cy,y*s+z*c]};
   m=m.map(q=>{const r={p:q.p.map(f),n:[q.n[0],q.n[1]*c-q.n[2]*s,q.n[1]*s+q.n[2]*c],c:q.c};if(q.e)r.e=1;return r});if(fell)m=m.map(q=>({...q,p:q.p.map(v=>[v[0],v[1]+.12,v[2]])}))}
- if(Object.keys(CIBC).length>400)for(const k in CIBC)delete CIBC[k];return CIBC[key]=m}}
+ m.__la=1;/* 0.9.494: no anime line-art pass on the performers (it was most of their cost and they are smooth) */if(Object.keys(CIBC).length>400)for(const k in CIBC)delete CIBC[k];return CIBC[key]=m}}
 
 /* ===== fairground games: Whack-a-Mole and the Shooting Gallery =====
    Walk up to a booth and press use. Whack-a-Mole: moles in hard hats pop out of the five holes; hit them (shoot or swing) before
@@ -453,7 +465,8 @@ function ciModMesh(type,w,a,t){const P=ciPoseOf(type,w,a,t),iL=ciQ(CI_AA,P.aL),i
    One go per booth. Each player plays their own. */
 let CGUSE=0,CGFS=-9,CGMS=0,CGNEAR=null;
 const CG_T=20;
-function cgW(g,lx,lz){const c=Math.cos(g.yaw||0),s=Math.sin(g.yaw||0);return[g.x+lx*c+lz*s,g.y-lx*s+lz*c]}
+const CG_BS=.35;/* 0.9.495: the two booths at 35% (about knee to waist height) */
+function cgW(g,lx,lz){lx*=CG_BS;lz*=CG_BS;const c=Math.cos(g.yaw||0),s=Math.sin(g.yaw||0);return[g.x+lx*c+lz*s,g.y-lx*s+lz*c]}
 function cgFloor(x,y){try{return typeof FHc=='function'?FHc(x,y)||0:0}catch(e){return 0}}
 function cgSS(){return typeof SW!='undefined'&&SW&&SW.SS?SW.SS:1}
 function cgStart(g){g.st=1;g.t=CG_T;g.sc=0;g.cash=0;g.it=[];g.nx=.6;try{snd(520,.12,'square',.06,780)}catch(e){}try{kdSay(g.kind=='mole'?'WHACK THE MOLES!':'SHOOT THE DUCKS!',1.6)}catch(e){}}
@@ -461,7 +474,7 @@ function cgEnd(g){g.st=2;g.it=[];const n=Math.min(40,g.cash);if(n>0){P.money=(P.
 function cgStep(dt){if(!CIRC||!CIRCD||!CIRCD.games||state!='play'||SHOPF)return;CGNEAR=null;
  const kc=(()=>{try{return KBC('use')}catch(e){return'KeyF'}})(),dn=!!keys[kc],press=dn&&!CGUSE;CGUSE=dn;
  const fired=P.fsT!==undefined&&P.fsT!==CGFS;CGFS=P.fsT;const swing=P.msd>0&&P.mse<P.msd&&!CGMS;CGMS=P.msd>0&&P.mse<P.msd;
- for(const g of CIRCD.games){const[fx,fy]=cgW(g,0,g.kind=='mole'?1.0:1.25),d=Math.hypot(P.x-fx,P.y-fy);
+ for(const g of CIRCD.games){const[fx,fy]=cgW(g,0,g.kind=='mole'?1.6:1.9),d=Math.hypot(P.x-fx,P.y-fy);
   if(g.st==0){if(d<1.3&&!(P.deadT>0)){CGNEAR=g;if(press)cgStart(g)}continue}
   if(g.st!=1)continue;
   if(d>3.6||P.deadT>0){cgEnd(g);continue}
@@ -478,15 +491,15 @@ function cgStep(dt){if(!CIRC||!CIRCD||!CIRCD.games||state!='play'||SHOPF)return;
    if(best){best.hit=1;best.ht=best.t;g.sc++;const v=g.kind=='mole'?2:best.gold?6:2;g.cash+=v;try{snd(best.gold?1040:700+g.sc*12,.07,'square',.06,best.gold?1560:1000)}catch(e){}if(g.kind=='mole')best.t=Math.max(best.t,best.up)}}}}
 /* where a target is: [x, y, z of its middle, radius] or null while it is hidden */
 function cgTarget(g,it){const fz=cgFloor(g.x,g.y);
- if(g.kind=='mole'){const rise=Math.min(1,it.t/.12),sink=it.t>it.up?Math.max(0,1-(it.t-it.up)/.2):1,u=rise*sink;if(u<.35)return null;const[x,y]=cgW(g,-.72+it.h*.36,.05);return[x,y,fz+.97-.3+u*.26+.12,.13]}
- const[x,y]=cgW(g,it.x,-.35);return[x,y,fz+(it.r?1.45:1.0)+.13,.13]}
+ if(g.kind=='mole'){const rise=Math.min(1,it.t/.12),sink=it.t>it.up?Math.max(0,1-(it.t-it.up)/.2):1,u=rise*sink;if(u<.35)return null;const[x,y]=cgW(g,-.72+it.h*.36,.05);return[x,y,fz+CG_BS*(.97-.3+u*.26)+.045,.06]}
+ const[x,y]=cgW(g,it.x,-.35);return[x,y,fz+CG_BS*(it.r?1.45:1.0)+.05,.065]}
 function cgList(L){if(!CIRC||!CIRCD||!CIRCD.games)return;const ss=cgSS();
  for(const g of CIRCD.games){if(g.st!=1)continue;const fz=cgFloor(g.x,g.y);
   if(g.kind=='mole'){const M=ciGrp('mole','core~');if(!M)continue;for(const m of g.it){const rise=Math.min(1,m.t/.12),sink=m.t>m.up?Math.max(0,1-(m.t-m.up)/.2):1,u=rise*sink;if(u<=0)continue;const[x,y]=cgW(g,-.72+m.h*.36,.05);
-    L.push({q:12,cr:{x,y,z:fz+.97-.3+u*.26,s:1/ss,yaw:g.yaw||0,mesh:M,life:99,flash:m.hit?1:0},x,y})}}
+    L.push({q:12,cr:{x,y,z:fz+CG_BS*(.97-.3+u*.26),s:.39/ss,yaw:g.yaw||0,mesh:M,life:99,flash:m.hit?1:0},x,y})}}
   else{const M=ciGrp('duck','core~');if(!M)continue;for(const q of g.it){const[x,y]=cgW(g,q.x,-.35);const tip=q.hit?Math.min(1,(q.t-q.ht)/.25):0;
-    L.push({q:12,cr:{x,y,z:cgFloor(x,y)+(q.r?1.45:1.0)+.04-tip*.25,s:1.7/ss,yaw:(g.yaw||0)+q.dir*Math.PI/2,mesh:q.gold?cgGold():M,life:99,flash:q.hit?1:0},x,y})}}}}
-let CGGOLD=null;function cgGold(){if(CGGOLD)return CGGOLD;const M=ciGrp('duck','core~');return CGGOLD=M.map(f=>({...f,c:f.c[0]>200&&f.c[1]>150?[255,214,80]:f.c,e:f.c[0]>200&&f.c[1]>150?1:f.e}))}
+    L.push({q:12,cr:{x,y,z:cgFloor(x,y)+CG_BS*((q.r?1.45:1.0)+.04-tip*.25),s:.62/ss,yaw:(g.yaw||0)+q.dir*Math.PI/2,mesh:q.gold?cgGold():M,life:99,flash:q.hit?1:0},x,y})}}}}
+let CGGOLD=null;function cgGold(){if(CGGOLD)return CGGOLD;const M=ciGrp('duck','core~');CGGOLD=M.map(f=>({...f,c:f.c[0]>200&&f.c[1]>150?[255,214,80]:f.c,e:f.c[0]>200&&f.c[1]>150?1:f.e}));CGGOLD.__la=1;return CGGOLD}
 function cgHud(){if(!CIRC||!CIRCD||state!='play'||typeof ctx=='undefined'||SHOPF)return;const c=ctx;c.save();c.setTransform(U,0,0,U,0,0);const lh=c.canvas.height/U;c.textAlign='center';c.textBaseline='middle';
  const g=(CIRCD.games||[]).find(q=>q.st==1);
  if(g){c.font='bold 11px "DotGothic16",monospace';const t=(g.kind=='mole'?'MOLES ':'DUCKS ')+g.sc+'   '+Math.ceil(g.t)+'s   $'+Math.min(40,g.cash);c.lineWidth=3;c.strokeStyle='#140c22';c.strokeText(t,LW/2,lh*.68);c.fillStyle='#ffe27a';c.fillText(t,LW/2,lh*.68)}
@@ -540,7 +553,7 @@ const CI_KN=['','jug','knife','fire','strong','acro','stilt','clown','ring'];
 function ciSpawnShared(x,y,type){if(ciGuest())return null;const sd=Math.random()*2e9|0,sv=R;R=mul(sd);let e;try{e=circPerformer(x,y,type)}finally{R=sv}e.sd=sd;
  if(ciHost()&&typeof DYN!='undefined'){e.nid=NID++;e.pup=0;NIDMAP[e.nid]=e;const d={n:e.nid,x:+x.toFixed(2),y:+y.toFixed(2),z:0,sd,f:fl,k:0,p:-1,hp:Math.round(e.hp),sc:e.sc,ci:CI_KN.indexOf(type)};DYN.push(d);try{sendDyn([d])}catch(er){}}
  E.push(e);return e}
-function ccList(L){const c=CCAR;if(!c||!CIRC)return;const lo=Math.hypot(c.x-P.x,c.y-P.y)>8;const M=ciGrp('car',lo?'core~':'core');if(!M)return;
+function ccList(L){const c=CCAR;if(!c||!CIRC)return;const lo=Math.hypot(c.x-P.x,c.y-P.y)>8;const M=ciGrp('car',Math.hypot(c.x-P.x,c.y-P.y)>5?'core~':'core');if(!M)return;
  const ss=typeof SW!='undefined'&&SW&&SW.SS?SW.SS:1,bob=c.st=='stop'?Math.abs(Math.sin(c.t*14))*.03:Math.abs(Math.sin(T*18))*.012;
  L.push({q:12,cr:{x:c.x,y:c.y,z:cgFloor(c.x,c.y)+bob,s:1/ss,yaw:c.yaw,mesh:M,life:99,flash:c.flash>0?1:0},x:c.x,y:c.y})}
 addEventListener('load',()=>{try{
@@ -568,3 +581,16 @@ addEventListener('load',()=>{try{
      e.nid=n;e.pup=1;e.x=+r.x;e.y=+r.y;e.tx=e.x;e.ty=e.y;e.acc=0;e.rep=[];e.t0=undefined;if(+r.hp>0)e.hp=Math.min(e.mhp,+r.hp);e.aggro=1;e.bornT=T;E.push(e);NIDMAP[n]=e;try{UNK.delete(n)}catch(er){}}
     o=Object.assign({},o,{e:o.e.filter(r=>!(r&&r.ci>0)||r.k==3)});if(!o.e.length)return}}catch(er){}return _oc.apply(this,arguments)}}
 }catch(e){}});
+
+/* 0.9.494: inside each tent you can walk into: a couple of things against the back wall (hay, a drum, a crate stack, a pin rack), never in the doorway */
+function ciTentProps(){if(!CIRCD||!BLD)return;const n=N,I=(x,y)=>y*n+x,R2=mul(((seed|0)^0x7e17)+fl*131);
+ for(const b of BLD.bs){if(!b.hol||!b.door)continue;const[dx,dy]=b.door,cells=[];
+  for(let y=b.ya+1;y<b.yb;y++)for(let x=b.xa+1;x<b.xb;x++){const i=I(x,y);if(g[i]||blk[i])continue;if(Math.abs(x-dx)+Math.abs(y-dy)<=2)continue;if(Math.hypot(x+.5-P.x,y+.5-P.y)<1.5)continue;cells.push([x,y,Math.abs(x-dx)+Math.abs(y-dy)])}
+  cells.sort((a,b2)=>b2[2]-a[2]);const kinds=[4,5,21,10,4,5];const cnt=Math.min(cells.length>4?2:1,cells.length);
+  for(let k=0;k<cnt;k++){const[x,y]=cells[k*2]||cells[k];if(!x&&x!==0)continue;const kk=kinds[(R2()*kinds.length)|0],yaw=Math.atan2(dx-x,dy-y);ciPut(x+.5,y+.5,kk,yaw,.8,.5,1)}}}
+
+/* 0.9.494: the booths at 70% */
+{const _cm=circMeshes;circMeshes=function(){const M=_cm();if(M&&!M.__bs){M.__bs=1;for(const k of[15,16])if(M[k])M[k]=M[k].map(f=>Object.assign({},f,{p:f.p.map(v=>[v[0]*CG_BS,v[1]*CG_BS,v[2]*CG_BS])}))}return M}}
+
+/* 0.9.494: above the fence: a dark treeline only (the pickets are on the lower texture), so the fence no longer repeats up the wall */
+function ciTreeline(m){return mkT(g=>{g.fillStyle='#1c1630';g.fillRect(0,0,64,64);for(let i=0;i<16;i++){const x=ciH(i,m,11)*64,h=30+ciH(m,i,12)*34;g.fillStyle=i%2?'#241d3a':'#2c2446';g.beginPath();g.moveTo(x-11,64);g.lineTo(x,64-h);g.lineTo(x+11,64);g.fill()}})}

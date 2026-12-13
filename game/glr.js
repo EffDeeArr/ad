@@ -299,7 +299,7 @@ fb2=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb2);gl.framebuffer
 /* ---------- the level mesh ---------- */
 function hardReset(){PHE.clear();PHD.length=0;PCC.clear();PCO.clear();PCQ.clear();PCM.clear();PCK='';shSB=null;shSG=-1;matArr=null;matReal=0;BS=null;texC=new WeakMap();lineT.cl=null;lineT.fl=null;fbo=null;fb2=null;fbC=fbD=fbRC=fbRD=null;fbS=0;WK=null;WB=null;dynBuf=null;sprBuf=null;tried=0;good=0;gl=null;for(const k in P_)delete P_[k]}
 let WK=null,WB=null;let LCF=-1;let FKU=1;
-function sig(){let s=N*7+(WHT*10|0)+(GR&&GR.shop?fl*1009+7:0)+(typeof CEILON!='undefined'&&CEILON?31:0)+(typeof ROOFH!='undefined'?(ROOFH*100|0)*17:0);for(let i=0,n=N*N;i<n;i++)s=(s*31+g[i]*7+((FH[i]*100)|0)*3+((CZ[i]*100)|0)*13+ct[i]*5+pit[i]*11+brg[i])|0;return s}
+function sig(){let s=N*7+(WHT*10|0)+(typeof CWHT!='undefined'&&CWHT?CWHT.length*3+1:0)+(GR&&GR.shop?fl*1009+7:0)+(typeof CEILON!='undefined'&&CEILON?31:0)+(typeof ROOFH!='undefined'?(ROOFH*100|0)*17:0);for(let i=0,n=N*N;i<n;i++)s=(s*31+g[i]*7+((FH[i]*100)|0)*3+((CZ[i]*100)|0)*13+ct[i]*5+pit[i]*11+brg[i])|0;return s}
 function buildWorld(){const bk=new Map(),cw=new Map(),lk=new Map();const top=GR&&GR.cq?GATE_TOP:WHT;
 const put=(map,tex,fmin,vs)=>{const k=tex;let b=map.get(k);if(!b){b={tex,fmin,v:[]};map.set(k,b)}for(const x of vs)b.v.push(x)};
 const q=(p,u,sh,fmin)=>{/* p: 4 points [x,y,z], u: 4 uv, order a,b,c,d around the quad */const o=[];for(const i of[0,1,2,0,2,3])o.push(p[i][0],p[i][1],p[i][2],u[i][0],u[i][1],sh,fmin);return o};
@@ -320,7 +320,7 @@ const vs=q(e,uv,sideX(d)?1:.7,26);if(CW[i]){put(cw,'a',26,vs)}else put(lk,(GR&&G
 const nb=[[x-1,y,0],[x+1,y,1],[x,y-1,2],[x,y+1,3]];for(const[nx,ny,d]of nb){if(G(nx,ny))continue;const fn=FHg(nx,ny);if(fn>fh+.001){const f=face(x,y,d,fh,fn,1-fh,1-fn,!flipOf(d));const rt=(RTS&&RTS[Math.round(fn*100)])||RT;put(bk,rt,20,q(f.p,f.uv,sideX(d)?.85:.6,20))}}
 }else{/* wall: faces towards non-wall neighbours */const nb=[[x-1,y,0],[x+1,y,1],[x,y-1,2],[x,y+1,3]];const t0=TX[g[i]-1],t1=TU?TU[g[i]-1]:t0;
 for(const[nx,ny,d]of nb){if(G(nx,ny))continue;const z0=FHg(nx,ny);/* the wall cell's face points at the neighbour: boundary dir seen from the wall cell is the opposite side */
-const wd=d;const f0=Math.min(z0,WHT);if(z0<1||WHT<=1){const zt=Math.min(1,WHT);const f=face(x,y,wd,z0,zt,1-z0,1-zt,flipOf(wd));put(bk,t0,26,q(f.p,f.uv,sideX(wd)?1:.7,26))}
+const wd=d;const cw_=typeof CWHT!='undefined'&&CWHT&&CWHT[i]>0?CWHT[i]:0;if(cw_){/* 0.9.494: a low wall (circus fence and tents): one face, the texture once over 1.5 */const f=face(x,y,wd,z0,cw_,(1.5-z0)/1.5,(1.5-cw_)/1.5,flipOf(wd));put(bk,t0,26,q(f.p,f.uv,sideX(wd)?1:.7,26));continue}const f0=Math.min(z0,WHT);if(z0<1||WHT<=1){const zt=Math.min(1,WHT);const f=face(x,y,wd,z0,zt,1-z0,1-zt,flipOf(wd));put(bk,t0,26,q(f.p,f.uv,sideX(wd)?1:.7,26))}
 if(WHT>1){const za=Math.max(1,z0);const f=face(x,y,wd,za,WHT,1-za,1-WHT,flipOf(wd));put(bk,t1,26,q(f.p,f.uv,sideX(wd)?1:.7,26))}if(ROOFH>0&&BLD){const sp=roofSpan(i,wd>=2?1:0);if(sp){const c0=wd<2?y:x,xf=wd==1?x+1:x,yf=wd==3?y+1:y,fp=flipOf(wd),bp=[c0,c0+1];const m=(sp[0]+sp[1])/2;if(m>c0&&m<c0+1)bp.splice(1,0,m);
 for(let k=0;k<bp.length-1;k++){const s0=bp[k],s1=bp[k+1],h0=roofH(sp[0],sp[1],s0),h1=roofH(sp[0],sp[1],s1);if(h0+h1<.01)continue;const P3=(s,z)=>wd<2?[xf,s,z]:[s,yf,z],u0=fp?1-(s0-c0):s0-c0,u1=fp?1-(s1-c0):s1-c0;
 put(bk,t1,26,q([P3(s0,WHT),P3(s1,WHT),P3(s1,WHT+h1),P3(s0,WHT+h0)],[[u0,1-WHT],[u1,1-WHT],[u1,1-WHT-h1],[u0,1-WHT-h0]],sideX(wd)?1:.7,26))}}}}}}

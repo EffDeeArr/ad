@@ -95,7 +95,7 @@ function*g3dBuildG(SLICE){
       else for(let d=0;d<4;d++){const nx=x+DX[d],ny=y+DY[d];if(G(nx,ny))continue;const fn=FH[ny*n+nx];
         if(fn>fh+.001&&!(GX&&(GX.fl.has(ny*n+nx)||GX.br.has(ny*n+nx)))){const f=bnd(x,y,d,fh,fn,1-fh,1-fn,!flipOf(d));const rt=(RTS&&RTS[Math.round(fn*100)])||RT;quad(f.p,f.u,mat(rt),sideX(d)?.85:.6,[-DX[d],-DY[d],0])}}
     }else{
-      const t0=TX[g[i]-1],t1=TU?TU[g[i]-1]:t0,tw=RLM?WHM[i]:top;let open=0;
+      const t0=TX[g[i]-1],t1=TU?TU[g[i]-1]:t0,tw=RLM?WHM[i]:(typeof CWHT!='undefined'&&CWHT&&CWHT[i]>0?CWHT[i]:top);/* 0.9.494: CWHT = a lower wall for some cells (the circus fence and tents) */let open=0;
       for(let d=0;d<4;d++){const nx=x+DX[d],ny=y+DY[d];if(G(nx,ny))continue;open=1;const z0=VH?Math.min(...edg(ny*n+nx,d^1))-.03:FH[ny*n+nx],tq=RLM&&CMASK[ny*n+nx]?top:tw;
         /* 0.9.308 the frontier town: the side of a wall that faces into a building is one wallpapered face, floor to ceiling */
         if(WST&&CMASK[ny*n+nx]&&typeof TIN!='undefined'&&TIN&&TIN[g[i]-1]){const f=bnd(x,y,d,z0,tq,1-z0/tq,0,flipOf(d));quad(f.p,f.u,mat(TIN[g[i]-1]),sideX(d)?.95:.72,[DX[d],DY[d],0]);continue}
@@ -108,7 +108,7 @@ function*g3dBuildG(SLICE){
         if(typeof ROOFH!='undefined'&&ROOFH>0&&typeof BLD!='undefined'&&BLD){const sp=roofSpan(i,d>=2?1:0);if(sp){const c0=d<2?y:x,xf=d==1?x+1:x,yf=d==3?y+1:y,fp=flipOf(d),bp=[c0,c0+1],m=(sp[0]+sp[1])/2;if(m>c0&&m<c0+1)bp.splice(1,0,m);
           for(let k=0;k<bp.length-1;k++){const s0=bp[k],s1=bp[k+1],h0=roofH(sp[0],sp[1],s0),h1=roofH(sp[0],sp[1],s1);if(h0+h1<.01)continue;const P3=(s,z)=>d<2?[xf,s,z]:[s,yf,z],u0=fp?1-(s0-c0):s0-c0,u1=fp?1-(s1-c0):s1-c0;
             quad([P3(s0,top),P3(s1,top),P3(s1,top+h1),P3(s0,top+h0)],[[u0,1-top],[u1,1-top],[u1,1-top-h1],[u0,1-top-h0]],mat(t1),sideX(d)?1:.7,[DX[d],DY[d],0])}}}}
-      if(open&&!RLM)quad([[x,y,top],[x+1,y,top],[x+1,y+1,top],[x,y+1,top]],[[x,y],[x+1,y],[x+1,y+1],[x,y+1]],mat(t1),1,[0,0,1])}}}
+      if(open&&!RLM)quad([[x,y,tw],[x+1,y,tw],[x+1,y+1,tw],[x,y+1,tw]],[[x,y],[x+1,y],[x+1,y+1],[x,y+1]],mat(t1),1,[0,0,1])}}}
   /* the railway: the mountain above the walls and over the tunnel (steps where one column of rock is higher than the next, and the tops), the stone face over each
      mouth of the tunnel, and the tunnel's vault: a slope where every wall meets the roof, closed off where it ends */
   if(RLM){const TOP=j=>g[j]?WHM[j]:CMASK[j]?RFH[j]:-1,rv=typeof RAILV!='undefined'&&RAILV?RAILV:{rock:TX[0],portal:TX[1]||TX[0],vault:CEIL?CEIL[0]:TX[0]},zc=top-.36,ins=.3;
