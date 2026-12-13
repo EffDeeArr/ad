@@ -18,3 +18,5 @@ addEventListener('load',()=>{try{
 }catch(er){console.error('mp40.js',er)}});
 /* 0.9.470: twin daggers deal 1% more damage in runs (single-player and co-op, not versus). (0.9.471: was wrongly put on the Twin fang) */
 addEventListener('load',()=>{try{const _h=hit;hit=function(e,a,w){try{if(w&&w.k=='Twin daggers'&&typeof a=='number'&&(!DM||(typeof CO=='function'&&CO())))a*=1.01}catch(er){}return _h.call(this,e,a,w)}}catch(er){console.error('twin fang',er)}});
+/* 0.9.501: the crosshair shows the MP40 steadying: it closes in as you hold the trigger, the same way the shots tighten */
+addEventListener('load',()=>{try{if(typeof xhSpreadGap=='function'){const _x=xhSpreadGap;xhSpreadGap=function(){const w=typeof Wp!='undefined'?Wp:null;if(w&&w.k=='MP40'&&typeof mpSteadyK=='function'){const s0=w.spr;w.spr=s0*mpSteadyK();try{return _x.apply(this,arguments)}finally{w.spr=s0}}return _x.apply(this,arguments)}}}catch(e){}});

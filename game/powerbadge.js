@@ -33,4 +33,10 @@ function pbPic(id){const key='p2|'+id;if(PKPIC[key]!==undefined)return PKPIC[key
  url=c.toDataURL()}catch(e){url=''}return PKPIC[key]=url}
 /* the key under "Powers taken" */
 function pbLegend(){return'<div class="pbl">'+['pass','stat','act','rare'].map(k=>`<span><b style="background:${PBT[k].c}"></b>${PBT[k].n}</span>`).join('')+'</div>'}
-addEventListener('load',()=>{try{pPic=pbPic}catch(e){}try{const st=document.createElement('style');st.textContent='.pbl{display:flex;gap:14px;flex-wrap:wrap;margin:-4px 0 8px;font-size:11px;opacity:.85}.pbl span{display:inline-flex;align-items:center;gap:5px}.pbl b{display:inline-block;width:11px;height:11px;border:2px solid #1a1424;border-radius:50%}';document.head.appendChild(st)}catch(e){}});
+/* 0.9.501: the badges are for the run summary and the run ledger only; everywhere else (picking powers, the shop...) the old stamp
+   is back, and only active abilities get one */
+let PBSUM=0;
+addEventListener('load',()=>{try{const _o=pPic;pPic=function(id){if(PBSUM)return pbPic(id);if(typeof ACT!='undefined'&&!ACT.includes(id))return'';return _o(id)};
+  if(typeof rsHtml=='function'){const _r=rsHtml;rsHtml=function(){PBSUM=1;try{return _r.apply(this,arguments)}finally{PBSUM=0}}}
+  if(typeof ledPage=='function'){const _l=ledPage;ledPage=function(){PBSUM=1;try{return _l.apply(this,arguments)}finally{PBSUM=0}}}
+ }catch(e){}try{const st=document.createElement('style');st.textContent='.pbl{display:flex;gap:14px;flex-wrap:wrap;margin:-4px 0 8px;font-size:11px;opacity:.85}.pbl span{display:inline-flex;align-items:center;gap:5px}.pbl b{display:inline-block;width:11px;height:11px;border:2px solid #1a1424;border-radius:50%}';document.head.appendChild(st)}catch(e){}});

@@ -638,3 +638,6 @@ function ciStiltFell(w,a,t){const P_=ciPoseOf('stilt',w,a,t),piv=CIMOD.m.stilt.p
  const sq=F=>F.map(q=>{const r={p:q.p.map(v=>[v[0],v[1]*k,v[2]]),n:q.n,c:q.c};if(q.e)r.e=1;return r});
  const swing=(w||0)*.5,m=mv(ciGrp('stilt','core'+CILO),drop).concat(mv(ciLimb('stilt','armL','',ciQ(CI_AA,P_.aL)),drop),mv(ciLimb('stilt','armR','',ciQ(CI_AA,P_.aR)),drop),
   sq(ciLimb('stilt','legL','',ciQ(CI_LA,swing),1)),sq(ciLimb('stilt','legR','',ciQ(CI_LA,-swing),1)));m.__la=1;return m}
+/* 0.9.501: never two noir floors or two circus floors in a row */
+{const _cr=circRoll;circRoll=function(f){f=f|0;if(f>2&&!CIRCFORCE&&circRoll(f-1))return 0;return _cr(f)}}
+addEventListener('load',()=>{try{if(typeof noirRoll=='function'){const _nr=noirRoll;noirRoll=function(f){f=f|0;if(f>1&&noirRoll(f-1))return 0;return _nr(f)}}}catch(e){}});
