@@ -151,21 +151,20 @@ function wsCard(id,refresh){const it=COS[id],has=LOOT.o.includes(id),eq=cosWorn(
  const nn=document.createElement('b');nn.style.cssText='font-size:min(2.1vmin,13px);margin:.4vmin 0 0;color:'+RAR[it.r][1];nn.textContent=WSF[it.f].n;t.appendChild(nn);
  const st=document.createElement('span');st.style.cssText='font-size:min(1.8vmin,11px)';st.textContent=eq?'EQUIPPED':has?'Click to equip':RAR[it.r][0]+' - not found';t.appendChild(st);
  t.onclick=()=>{if(!has)return;cosToggle(id);refresh()};return t}
-function wsMenuSection(col,list,refresh){if(!list||!list.length)return;const own=list.filter(i=>LOOT.o.includes(i)).length;
+function wsMenuSection(col,list,refresh){if(!list||!list.length)return;try{stStyle();sfStyle()}catch(e){}const own=list.filter(i=>LOOT.o.includes(i)).length;
  const h=document.createElement('h2');h.style.cssText='margin:1vmin 0;color:var(--ac);font-size:min(3vmin,20px);font-weight:600';h.textContent='Weapon skins ('+own+'/'+list.length+')';col.appendChild(h);
- const box=document.createElement('div');box.style.cssText='display:flex;flex-direction:column;gap:.8vmin;width:min(96vw,760px)';col.appendChild(box);
- const order=WT.map(w=>w.t);const by={};for(const id of list)(by[COS[id].w]||(by[COS[id].w]=[])).push(id);
- for(const wk of order){const ids=by[wk];if(!ids)continue;ids.sort((a,b)=>COS[a].r-COS[b].r||a-b);
-  const d=document.createElement('details');d.open=WSOPEN.has(wk);d.ontoggle=()=>{d.open?WSOPEN.add(wk):WSOPEN.delete(wk)};
-  d.style.cssText='border:2px solid var(--ln,#4a4680);border-radius:6px;background:rgba(20,18,36,.55)';
+ /* the same folding paper cards as the Settings screen (.stw .sc) */
+ const box=document.createElement('div');box.className='stw';box.style.width='min(96vw,1000px)';box.style.alignSelf='center';box.style.margin='0 auto';col.appendChild(box);
+ /* as wide as the rows of hat / cape / title cards above it */
+ const fit=()=>{try{const gr=h.previousElementSibling;if(!gr||!gr.children.length)return;let l=1e9,r=-1e9;for(const c of gr.children){const b=c.getBoundingClientRect();l=Math.min(l,b.left);r=Math.max(r,b.right)}if(r>l)box.style.width=Math.round(r-l)+'px'}catch(e){}};requestAnimationFrame(fit);
+ const by={};for(const id of list)(by[COS[id].w]||(by[COS[id].w]=[])).push(id);
+ for(const wk of WT.map(w=>w.t)){const ids=by[wk];if(!ids)continue;ids.sort((a,b)=>COS[a].r-COS[b].r||a-b);
+  const d=document.createElement('details');d.className='sc';d.open=WSOPEN.has(wk);d.ontoggle=()=>{d.open?WSOPEN.add(wk):WSOPEN.delete(wk)};
   const sm=document.createElement('summary'),n=ids.filter(i=>LOOT.o.includes(i)).length,eq=wsGet(wk);
-  sm.style.cssText='cursor:pointer;padding:1vmin 1.6vmin;display:flex;align-items:center;gap:1.4vmin;font-size:min(2.4vmin,15px);list-style:none';
-  const ic=eq?lootIcon(eq,40):null;if(ic){ic.style.cssText='width:min(6vmin,40px);height:min(6vmin,40px);image-rendering:pixelated;background:#1a1830;border-radius:3px'}
-  const ar=document.createElement('span');ar.textContent=d.open?'\u25BE':'\u25B8';ar.style.cssText='color:var(--ac);width:1em';d.addEventListener('toggle',()=>{ar.textContent=d.open?'\u25BE':'\u25B8'});sm.appendChild(ar);const nm=document.createElement('b');nm.textContent=wk;nm.style.cssText='color:#fff;min-width:9em;text-align:left';
-  const ct=document.createElement('span');ct.style.cssText='opacity:.75';ct.textContent=n+'/'+ids.length;
-  const es=document.createElement('span');es.style.cssText='margin-left:auto;font-size:min(2vmin,12px);color:'+(eq?RAR[COS[eq].r][1]:'#8f8ab8');es.textContent=eq?WSF[COS[eq].f].n:'Default';
-  sm.appendChild(nm);sm.appendChild(ct);sm.appendChild(es);if(ic)sm.appendChild(ic);d.appendChild(sm);
-  const gr=document.createElement('div');gr.style.cssText='display:flex;flex-wrap:wrap;gap:1.2vmin;justify-content:center;padding:0 1vmin 1.2vmin';for(const id of ids)gr.appendChild(wsCard(id,refresh));d.appendChild(gr);box.appendChild(d)}}
+  const nm=document.createElement('span');nm.textContent=wk;
+  const rt=document.createElement('span');rt.style.cssText='margin-left:auto;margin-right:14px;letter-spacing:.08em;opacity:.75';rt.textContent=n+'/'+ids.length+(eq?'  ·  '+WSF[COS[eq].f].n:'');
+  sm.appendChild(nm);sm.appendChild(rt);d.appendChild(sm);
+  const gr=document.createElement('div');gr.style.cssText='display:flex;flex-wrap:wrap;gap:1.2vmin;justify-content:center;padding:12px 0 6px';for(const id of ids)gr.appendChild(wsCard(id,refresh));d.appendChild(gr);box.appendChild(d)}}
 /* the icon: the skinned model seen from the side, barrel to the right, inked round the edge like the power badges */
 function wsIcon(id,px){const S=px||64,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');const it=COS[id];if(!it)return c;
  try{const sv=R;let w;R=Math.random;try{w=genW(WT.find(t=>t.t==it.w))}finally{R=sv}
