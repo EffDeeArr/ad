@@ -5,12 +5,13 @@
 // SETUP (once, by whoever builds the game): create an application at https://discord.com/developers/applications, copy its
 // Application ID into APP_ID below (or into settings.json as "discordAppId", or the ARBERIA_DISCORD_APP_ID environment variable),
 // set the app's NAME to "Arberia Deathmatch" (that is the "Playing ..." text) and upload build/icon.png under
-// Rich Presence > Art Assets with the key  icon  (that is the big picture on the card).
+// Rich Presence > Art Assets with the key  icon2  (that is the big picture on the card).
 const net = require('net');
 const path = require('path');
 
 const APP_ID = '1559897247800369242';
-const ASSET = 'icon';
+// 0.9.502: a new key, so Discord shows the new art at once instead of an old cached picture under the old key
+const ASSET = 'icon2';
 const SECRET_RE = /^[A-Za-z0-9.\-]{1,100}:\d{1,5}$/;   // the only thing a join secret may be: host:port
 
 function create(opts) {
