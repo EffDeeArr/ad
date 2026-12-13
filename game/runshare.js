@@ -28,9 +28,12 @@ async function rsDraw(s){const F='"DotGothic16",monospace';try{await document.fo
  /* the six stat tiles */
  const acc=s.sf?Math.round(s.sh/s.sf*100)+'%':'-',tiles=[[s.fl,'Floor reached',''],[rsNum(s.kills),'Kills',''],[rsNum(s.dmg),'Damage dealt',''],[rsNum(s.best),'Best hit',s.bestW],[acc,'Accuracy',s.sf?s.sh+' / '+s.sf+' shots':''],[rsTime(s.t),'Time','']];
  const tw=(cardW-40-5*16)/6,ty=cy+28,rot=[-1.2,.8,-.5,1.1,-.9,.6];
+ /* the labels share one size: the biggest (up to 19px) at which every one of them fits on one line in its tile */
+ let LF=19;for(;LF>12;LF--){c.font=LF+'px '+F;if(tiles.every(t=>c.measureText(t[1].toUpperCase()).width<=tw-26))break}
+ let EF=16;for(;EF>12;EF--){c.font=EF+'px '+F;if(tiles.every(t=>!t[2]||t[1]=='Best hit'||c.measureText(t[2]).width<=tw-26))break}
  tiles.forEach((t,i)=>{const x=cardX+20+i*(tw+16);c.save();c.translate(x+tw/2,ty+56);c.rotate(rot[i]*Math.PI/180);c.fillStyle=INK;rsCard(c,-tw/2+4,-56+5,tw,112,1);c.fill();c.fillStyle=CREAM;rsCard(c,-tw/2,-56,tw,112,1);c.fill();c.lineWidth=2.5;c.strokeStyle=INK;c.stroke();
-  c.textAlign='left';c.fillStyle=INK;c.font='44px '+F;c.fillText(String(t[0]),-tw/2+14,-8);c.fillStyle='#4a4462';c.font='14px '+F;c.fillText(t[1].toUpperCase(),-tw/2+14,14);
-  if(t[2]){c.fillStyle=INK;c.font='13px '+F;let e=t[2];while(c.measureText(e).width>tw-24&&e.length>3)e=e.slice(0,-2);if(e!==t[2])e=e.slice(0,-1)+'…';c.fillText(e,-tw/2+14,36)}c.restore()});
+  c.textAlign='left';c.fillStyle=INK;c.font='44px '+F;c.fillText(String(t[0]),-tw/2+14,-8);c.fillStyle='#4a4462';c.font=LF+'px '+F;c.fillText(t[1].toUpperCase(),-tw/2+14,18);
+  if(t[2]){c.fillStyle=INK;c.font=EF+'px '+F;let e=t[2];while(c.measureText(e).width>tw-24&&e.length>3)e=e.slice(0,-2);if(e!==t[2])e=e.slice(0,-1)+'…';c.fillText(e,-tw/2+14,42)}c.restore()});
  /* section headers like the summary's gold tags */
  const head=(txt,y)=>{c.save();c.translate(cardX+20,y);c.rotate(-.015);c.font='22px '+F;const w=c.measureText(txt).width+34;c.fillStyle=INK;rsCard(c,4,5,w,40,.9);c.fill();c.fillStyle=GOLD;rsCard(c,0,0,w,40,.9);c.fill();c.lineWidth=2.5;c.strokeStyle=INK;c.stroke();c.fillStyle=INK;c.textAlign='left';c.fillText(txt,17,28);c.restore()};
  let y=ty+150;head('Powers taken',y);y+=62;
