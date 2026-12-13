@@ -4,7 +4,9 @@ let EXAR={t:0};
 function exarOk(){return typeof open!='undefined'&&open&&!SHOPF&&state=='play'&&!(DM&&!CO())&&!(typeof KCV!='undefined'&&KCV)&&!INTRO&&!APC&&typeof ex=='object'&&ex&&isFinite(ex.x)}
 function exarTri(x,y,rot,k,a,down){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.scale(k,k);ctx.globalAlpha=a;const tri=down?[[0,7],[5.5,-3.5],[0,-1.2],[-5.5,-3.5]]:[[0,-7],[5.5,3.5],[0,1.2],[-5.5,3.5]];
  ctx.beginPath();tri.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();ctx.lineJoin='round';ctx.lineWidth=2.6;ctx.strokeStyle='#1a1424';ctx.stroke();ctx.fillStyle='#4dffa0';ctx.fill();ctx.restore()}
-function exarText(t,x,y,a){ctx.globalAlpha=a;ctx.font='7px "DotGothic16",monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=2.4;ctx.strokeStyle='#1a1424';ctx.strokeText(t,x,y);ctx.fillStyle='#dcffec';ctx.fillText(t,x,y)}
+function exarText(t,x,y,a){window.__noTag=1;try{exarText0(t,x,y,a)}finally{window.__noTag=0}}
+/* the distance under the exit arrow is plain lettering, never a prompt sticker */
+function exarText0(t,x,y,a){ctx.globalAlpha=a;ctx.font='7px "DotGothic16",monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=2.4;ctx.strokeStyle='#1a1424';ctx.strokeText(t,x,y);ctx.fillStyle='#dcffec';ctx.fillText(t,x,y)}
 /* off to the side: at the edge of the view */
 function exarEdge(){if(!exarOk()){EXAR.t=0;return}if(!EXAR.t)EXAR.t=T;const fa=Math.min(1,(T-EXAR.t)/.6),pu=.5+.5*Math.sin(T*4.2),half=(typeof FOVD=='number'?FOVD:73)*Math.PI/360;
  let df=Math.atan2(ex.y-P.y,ex.x-P.x)-P.a;df=Math.atan2(Math.sin(df),Math.cos(df));if(Math.abs(df)<half*.8)return;

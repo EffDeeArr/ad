@@ -10,8 +10,11 @@
     lettering stays readable on it; the halftone dots are a lighter shade of the same colour */
  function rgbOf(st){let m=/^#([0-9a-f]{6})$/i.exec(st);if(m){const n=parseInt(m[1],16);return[n>>16,(n>>8)&255,n&255]}m=/rgba?\(([^)]+)\)/.exec(st);if(m){const v=m[1].split(',').map(parseFloat);return[v[0],v[1],v[2]]}return[176,24,46]}
  function shade(rgb){const L=(.299*rgb[0]+.587*rgb[1]+.114*rgb[2])/255,k=Math.min(1,.42/Math.max(.05,L));const d0=rgb.map(v=>v*k),g_=(d0[0]+d0[1]+d0[2])/3,d=d0.map(v=>Math.max(0,Math.min(255,Math.round(g_+(v-g_)*1.35))));const li=rgb.map(v=>Math.round(v+(255-v)*.45));return{deep:`rgb(${d})`,light:`rgb(${li})`}}
+ const PL=[];let PLT=-1e9,PLG=-1;
  function tag(c,t,x,y,mw){const SH=shade(rgbOf(String(c.fillStyle))),fs=parseFloat((c.font.match(/([\d.]+)px/)||[0,8])[1])||8,w=Math.min(mw||1e9,c.measureText(t).width),
-  px=fs*.75,W=w+px*2,H=fs*1.7,bl=c.textBaseline,cy=bl=='middle'?y:bl=='top'||bl=='hanging'?y+fs/2:y-fs*.36,h=hsh(t),rot=((h%5)-2)*.008,k=fs/10;
+  px=fs*.75,W=w+px*2,H=fs*1.7,bl=c.textBaseline,h=hsh(t),rot=((h%5)-2)*.008,k=fs/10;let cy=bl=='middle'?y:bl=='top'||bl=='hanging'?y+fs/2:y-fs*.36;
+  /* two prompts drawn close together (the roulette table's bet line and chip line) would overlap: a later sticker in the same frame moves down clear of the ones already placed */
+  {const now=performance.now(),gt=typeof T=='number'?T:0;if(now-PLT>4||gt!==PLG)PL.length=0;PLT=now;PLG=gt;let moved=1,g=0;while(moved&&g++<8){moved=0;for(const r of PL){if(Math.abs(r.x-x)<(r.W+W)/2&&cy-H/2<r.b+fs*.25&&cy+H/2>r.t){cy=r.b+fs*.25+H/2;moved=1}}}PL.push({x,W,t:cy-H/2,b:cy+H/2})}
   c.save();c.translate(x,cy);c.rotate(rot);const x0=-W/2,y0=-H/2,a=c.globalAlpha;
   /* the card corner radii from STYLE.md (--r-card: 10 3 12 3 / 3 11 3 10), scaled to the lettering */
   const tl=[10*k,3*k],tr=[3*k,11*k],br=[12*k,3*k],bl_=[3*k,10*k];
@@ -25,7 +28,7 @@
   c.globalAlpha=a;card(0,0);c.lineJoin='round';c.lineWidth=Math.max(1,fs*.14);c.strokeStyle=tok('ink');c.stroke();
   c.fillStyle=tok('cream')||'#fff4e2';c.textAlign='center';c.textBaseline='middle';busy=1;fill.call(c,t,0,fs*.05,mw);busy=0;c.restore()}
  P2.fillText=function(t,x,y,mw){
-  try{if(!busy&&typeof ctx!='undefined'&&this===ctx&&this.textAlign=='center'&&typeof LW=='number'&&Math.abs(x-LW/2)<LW*.12&&Math.abs(y-LH/2)<LH*.3&&this.globalAlpha>.05&&typeof t=='string'&&t){
+  /* distances under the arrows ("12m") are plain lettering */try{if(!busy&&!window.__noTag&&!(typeof t=='string'&&/^\d+m$/.test(t))&&typeof ctx!='undefined'&&this===ctx&&this.textAlign=='center'&&typeof LW=='number'&&Math.abs(x-LW/2)<LW*.12&&Math.abs(y-LH/2)<LH*.3&&this.globalAlpha>.05&&typeof t=='string'&&t){
    if(y>LH/2+10&&!/^Reloading/.test(t)){tag(this,t,x,y,mw);return}
    busy=1;const fs=parseFloat((this.font.match(/([\d.]+)px/)||[0,8])[1])||8;this.save();this.lineJoin='round';this.miterLimit=2;this.strokeStyle='#000';this.lineWidth=Math.max(1.6,fs*.32);
    if(mw!==undefined)this.strokeText(t,x,y,mw);else this.strokeText(t,x,y);this.restore();busy=0}}catch(e){busy=0}
