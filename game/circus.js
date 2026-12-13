@@ -141,7 +141,7 @@ function ciFloorT(k){return mkT(g=>{const base=[[0,0,0],[156,118,76],[132,128,70
  /* litter: tickets and peanut shells */if(k!=5)for(let i=0;i<(k==4?6:3);i++){const x=ciH(i,k,11)*60,y=ciH(k,i,12)*60;if(i%2){g.fillStyle='#e8c040';g.save();g.translate(x,y);g.rotate(ciH(i,k,13)*6);g.fillRect(-3,-1.5,6,3);g.fillStyle='#b03030';g.fillRect(-1,-1.5,1,3);g.restore()}else{g.fillStyle='#c09060';g.beginPath();g.ellipse(x,y,1.6,1,0,0,7);g.fill()}}})}
 function circTex(){TX=CB.map(c=>ciCanvas(c.h,c.n,c.open?1:0));TU=CB.map(c=>c.h==6||c.h==8?ciTreeline(c.h):ciCanvas(c.h,null,1));CT=[null,ciFloorT(1),ciFloorT(2),ciFloorT(3),ciFloorT(4),ciFloorT(5)];RT=ciFloorT(5);
  const D=CIRCD;if(D){D.roofs=[0,1,2,3,4,5].map(m=>ciCanvas(m,null,1));D.trim=mkT(g=>{g.fillStyle='#e8c040';g.fillRect(0,0,64,64);g.fillStyle='#b88a20';for(let k=0;k<8;k++)g.fillRect(k*8,0,4,64)});D.wood=mkT(g=>{g.fillStyle='#6a4428';g.fillRect(0,0,64,64);for(let k=0;k<8;k++){g.fillStyle=k%2?'#7a5232':'#5e3c22';g.fillRect(0,k*8,64,7)}});
-  D.bulb=mkT(g=>{g.fillStyle='#fff2b0';g.fillRect(0,0,64,64);g.fillStyle='#ffd060';g.beginPath();g.arc(32,32,26,0,7);g.fill()});D.wire=mkT(g=>{g.fillStyle='#201810';g.fillRect(0,0,64,64)});
+  D.bulb=mkT(g=>{g.fillStyle='#fff2b0';g.fillRect(0,0,64,64);g.fillStyle='#ffd060';g.beginPath();g.arc(32,32,26,0,7);g.fill()});D.wire=mkT(g=>{g.fillStyle='#6a4632';g.fillRect(0,0,64,64)});
   D.flag=[[200,40,52],[46,96,184],[240,206,80],[34,138,90],[122,58,154]].map(c=>mkT(g=>{g.fillStyle=ciC(c,1);g.fillRect(0,0,64,64)}));
   D.ring=mkT(g=>{g.fillStyle='#b02030';g.fillRect(0,0,64,64);g.fillStyle='#f0d050';for(let k=0;k<4;k++)g.fillRect(k*16,0,8,64)});
   D.sky=mkT(g=>{const gr=g.createLinearGradient(0,0,0,64);gr.addColorStop(0,'#3a1f56');gr.addColorStop(1,'#1e1430');g.fillStyle=gr;g.fillRect(0,0,64,64)})}}
@@ -157,9 +157,13 @@ function circG3d(o){const D=CIRCD;if(!D||!GR||!GR.city||GR.shop)return;const{qua
  const pole=(x,y,z0,z1,t,r)=>{r=r||.03;for(const[a,b,nx,ny]of[[[x-r,y-r],[x+r,y-r],0,-1],[[x+r,y-r],[x+r,y+r],1,0],[[x+r,y+r],[x-r,y+r],0,1],[[x-r,y+r],[x-r,y-r],-1,0]])quad([[a[0],a[1],z0],[b[0],b[1],z0],[b[0],b[1],z1],[a[0],a[1],z1]],[[0,0],[1,0],[1,1],[0,1]],mat(t),.6,[nx,ny,0])};
  const flag=(x,y,z,t,ph)=>{const s=.18;quad([[x,y,z],[x+s*Math.cos(ph),y+s*Math.sin(ph),z-.05],[x+s*Math.cos(ph),y+s*Math.sin(ph),z-.07],[x,y,z-.14]],[[0,0],[1,0],[1,1],[0,1]],mat(t),1,[0,0,1]);quad([[x,y,z-.14],[x+s*Math.cos(ph),y+s*Math.sin(ph),z-.07],[x+s*Math.cos(ph),y+s*Math.sin(ph),z-.05],[x,y,z]],[[0,1],[1,1],[1,0],[0,0]],mat(t),.8,[0,0,1])};
  /* every tent: a roof shaped by its kind (pointed, dome-ish, or a flat booth with a scalloped edge) and a pennant on top */
- for(const b of BLD.bs){if(!g[b.ya*n+b.xa])continue;const top=1.5,ins=!!b.hol;/* 0.9.494: tent roofs sit on the low canvas walls; a tent you can walk into shows its roof from inside too */const t=D.roofs[b.mat],x0=b.xa-.06,y0=b.ya-.06,x1=b.xb+1.06,y1=b.yb+1.06,w=x1-x0,d=y1-y0,cx=(x0+x1)/2,cy=(y0+y1)/2;
+ for(const b of BLD.bs){if(!g[b.ya*n+b.xa])continue;const top=1.5,ins=true;/* 0.9.498: always both sides, so the underside of the eaves shows from the ground *//* 0.9.494: tent roofs sit on the low canvas walls; a tent you can walk into shows its roof from inside too */const t=D.roofs[b.mat],x0=b.xa-.06,y0=b.ya-.06,x1=b.xb+1.06,y1=b.yb+1.06,w=x1-x0,d=y1-y0,cx=(x0+x1)/2,cy=(y0+y1)/2;
   if(b.kind=='point'){const h=1.1+Math.max(w,d)*.25;pyr(x0,y0,x1,y1,top,h,t,ins);pole(cx,cy,top+h-.05,top+h+.45,D.wood,.02);flag(cx,cy,top+h+.45,pk(D.flag),ciH(b.xa,b.ya,1)*6)}
-  else if(b.kind=='dome'){const r=Math.max(w,d)*.62,h1=.45,h2=.7+r*.35;cone(cx,cy,r,top,h1,t,12);cone(cx,cy,r*.66,top+h1,h2,t,12);pole(cx,cy,top+h1+h2-.05,top+h1+h2+.35,D.wood,.02);flag(cx,cy,top+h1+h2+.35,pk(D.flag),ciH(b.xb,b.ya,2)*6)}
+  else if(b.kind=='dome'){const h1=.55,h2=.8+Math.max(w,d)*.22,k_=.5,ix0=cx-(cx-x0)*k_,iy0=cy-(cy-y0)*k_,ix1=cx+(x1-cx)*k_,iy1=cy+(y1-cy)*k_;
+   /* 0.9.498: a bell roof that sits on the walls: a steep skirt from the wall tops to a smaller square, then a tall point */
+   {const A=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]],B=[[ix0,iy0],[ix1,iy0],[ix1,iy1],[ix0,iy1]];for(let q=0;q<4;q++){const a0=A[q],a1=A[(q+1)%4],b0=B[q],b1=B[(q+1)%4],ex=a1[0]-a0[0],ey=a1[1]-a0[1],L=Math.hypot(ex,ey),nx=ey/L,ny=-ex/L,wq=Math.max(1,Math.round(L));
+     quad([[a0[0],a0[1],top],[a1[0],a1[1],top],[b1[0],b1[1],top+h1],[b0[0],b0[1],top+h1]],[[0,1],[wq,1],[wq*.75,.45],[wq*.25,.45]],mat(t),.8,[nx,ny,.5]);quad([[a1[0],a1[1],top],[a0[0],a0[1],top],[b0[0],b0[1],top+h1],[b1[0],b1[1],top+h1]],[[0,1],[wq,1],[wq*.75,.45],[wq*.25,.45]],mat(t),.55,[-nx,-ny,-.5])}}
+   pyr(ix0,iy0,ix1,iy1,top+h1,h2,t,ins);pole(cx,cy,top+h1+h2-.05,top+h1+h2+.35,D.wood,.02);flag(cx,cy,top+h1+h2+.35,pk(D.flag),ciH(b.xb,b.ya,2)*6)}
   else{const h=.45;pyr(x0,y0,x1,y1,top,h,t);for(const[a,c]of[[[x0,y0],[x1,y0]],[[x1,y0],[x1,y1]],[[x1,y1],[x0,y1]],[[x0,y1],[x0,y0]]]){const L=Math.hypot(c[0]-a[0],c[1]-a[1]),k=Math.max(2,Math.round(L*3));for(let j=0;j<k;j++){const u0=j/k,u1=(j+1)/k,p0=[a[0]+(c[0]-a[0])*u0,a[1]+(c[1]-a[1])*u0],p1=[a[0]+(c[0]-a[0])*u1,a[1]+(c[1]-a[1])*u1],pm=[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2];tri([p0[0],p0[1],top+.005],[p1[0],p1[1],top+.005],[pm[0],pm[1],top-.12],D.trim,.9,[0,0,1])}}}}
  /* the big top: a huge striped cone over the whole ring (you see it from inside too), a crown of poles and flags round the top */
  {const B=D.BT,cx=B.x+B.w/2,cy=B.y+B.h/2,r=Math.hypot(B.w,B.h)/2*.98,H1=1.2,H2=2.6;cone(cx,cy,r,top,H1,D.roofs[5],24,1);cone(cx,cy,r*.45,top+H1,H2,D.roofs[5],20,1);
@@ -171,9 +175,9 @@ function circG3d(o){const D=CIRCD;if(!D||!GR||!GR.city||GR.shop)return;const{qua
   const rr=Math.min(B.w,B.h)/2-2.2;for(let k=0;k<28;k++){const a0=k/28*6.2832,a1=(k+1)/28*6.2832,P0=[cx+Math.cos(a0)*rr,cy+Math.sin(a0)*rr],P1=[cx+Math.cos(a1)*rr,cy+Math.sin(a1)*rr],Q0=[cx+Math.cos(a0)*(rr+.18),cy+Math.sin(a0)*(rr+.18)],Q1=[cx+Math.cos(a1)*(rr+.18),cy+Math.sin(a1)*(rr+.18)];
    quad([[P0[0],P0[1],0],[P1[0],P1[1],0],[P1[0],P1[1],.16],[P0[0],P0[1],.16]],[[0,0],[1,0],[1,1],[0,1]],mat(D.ring),.8,[-Math.cos(a0),-Math.sin(a0),0]);quad([[P0[0],P0[1],.16],[P1[0],P1[1],.16],[Q1[0],Q1[1],.16],[Q0[0],Q0[1],.16]],[[0,0],[1,0],[1,1],[0,1]],mat(D.ring),1,[0,0,1]);quad([[Q1[0],Q1[1],0],[Q0[0],Q0[1],0],[Q0[0],Q0[1],.16],[Q1[0],Q1[1],.16]],[[0,0],[1,0],[1,1],[0,1]],mat(D.ring),.7,[Math.cos(a0),Math.sin(a0),0])}}
  /* bulb strings: sagging between the bulb poles that line the paths; a bulb every half cell */
- for(const s of D.strings||[]){const[a,b]=s,steps=Math.max(4,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])*2)),za=top+.55,sag=.35;let prev=null;
-  for(let k=0;k<=steps;k++){const u=k/steps,x=a[0]+(b[0]-a[0])*u,y=a[1]+(b[1]-a[1])*u,z=za-sag*4*u*(1-u),p=[x,y,z];if(prev)quad([[prev[0],prev[1],prev[2]],[x,y,z],[x,y,z-.012],[prev[0],prev[1],prev[2]-.012]],[[0,0],[1,0],[1,1],[0,1]],mat(D.wire),.6,[0,0,1]);prev=p;
-   if(k%1==0&&k>0&&k<steps){const r=.035;quad([[x-r,y,z-.02],[x+r,y,z-.02],[x+r,y,z-.09],[x-r,y,z-.09]],[[0,0],[1,0],[1,1],[0,1]],mat(D.bulb),1.2,[0,-1,0]);quad([[x,y-r,z-.02],[x,y+r,z-.02],[x,y+r,z-.09],[x,y-r,z-.09]],[[0,0],[1,0],[1,1],[0,1]],mat(D.bulb),1.2,[-1,0,0])}}}}
+ for(const s of D.strings||[]){const[a,b]=s,steps=Math.max(4,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])*2)),za=1.98,sag=.28;let prev=null;/* 0.9.497: hung from the lamp tops (they were 1.5 above them, floating) */
+  for(let k=0;k<=steps;k++){const u=k/steps,x=a[0]+(b[0]-a[0])*u,y=a[1]+(b[1]-a[1])*u,z=za-sag*4*u*(1-u),p=[x,y,z];if(prev){const w=.014;quad([[prev[0],prev[1],prev[2]+w],[x,y,z+w],[x,y,z-w],[prev[0],prev[1],prev[2]-w]],[[0,0],[1,0],[1,1],[0,1]],mat(D.wire),.6,[0,0,1]);const dx=x-prev[0],dy=y-prev[1],L=Math.hypot(dx,dy)||1,ox=-dy/L*w,oy=dx/L*w;quad([[prev[0]-ox,prev[1]-oy,prev[2]],[x-ox,y-oy,z],[x+ox,y+oy,z],[prev[0]+ox,prev[1]+oy,prev[2]]],[[0,0],[1,0],[1,1],[0,1]],mat(D.wire),.6,[0,0,1])}prev=p;
+   if(k%1==0&&k>0&&k<steps){const r=.05;quad([[x-r,y,z-.02],[x+r,y,z-.02],[x+r,y,z-.09],[x-r,y,z-.09]],[[0,0],[1,0],[1,1],[0,1]],mat(D.bulb),1.2,[0,-1,0]);quad([[x,y-r,z-.02],[x,y+r,z-.02],[x,y+r,z-.09],[x,y-r,z-.09]],[[0,0],[1,0],[1,1],[0,1]],mat(D.bulb),1.2,[-1,0,0])}}}}
 
 /* ---------- props ---------- */
 let CIMS=null;
@@ -288,7 +292,7 @@ addEventListener('load',()=>{try{
  {const _h=hum3d;hum3d=function(e){if(e&&e.circ&&CIRC)return true;return _h.apply(this,arguments)}}
  {const _sl=swList;swList=function(){const L=_sl.apply(this,arguments);try{if(CIRC&&Array.isArray(L))ciList(L)}catch(er){}return L}}
  /* the fire breather's fuel tank goes up when it dies */
- {const _k=kill;kill=function(e){const n0=CORP.length;const r=_k.apply(this,arguments);try{if(CIRC&&e&&e.circ){/* no human corpse: the performer's own body falls over instead */if(CORP.length>n0)CORP.length=n0;CIDEAD.push({type:e.circ,x:e.x,y:e.y,z:e.z||0,yaw:e.cyaw||0,s:(e.sc||.8)*1.12,t0:T,fell:e.cfell})}}catch(er){}try{if(CIRC&&e&&e.circ=='fire'&&!e.cboom){e.cboom=1;boom(e.x,e.y,1.4,.4);const d=Math.hypot(P.x-e.x,P.y-e.y);if(d<1.9&&P.deadT<=0)hurt(Math.round(30*(1-d/1.9)))}}catch(er){}return r}}
+ {const _k=kill;kill=function(e){const n0=CORP.length;const r=_k.apply(this,arguments);try{if(CIRC&&e&&e.circ){/* no human corpse: the performer's own body falls over instead */if(CORP.length>n0)CORP.length=n0;CIDEAD.push({type:e.circ,x:e.x,y:e.y,z:e.z||0,yaw:Math.atan2(P.x-e.x,P.y-e.y),s:(e.sc||.8)*1.12,t0:T,fell:e.cfell})}}catch(er){}try{if(CIRC&&e&&e.circ=='fire'&&!e.cboom){e.cboom=1;boom(e.x,e.y,1.4,.4);const d=Math.hypot(P.x-e.x,P.y-e.y);if(d<1.9&&P.deadT<=0)hurt(Math.round(30*(1-d/1.9)))}}catch(er){}return r}}
 }catch(e){console.error(e)}});
 
 /* ---------- the performers ---------- */
@@ -399,8 +403,8 @@ function ciAnim(dt){for(const e of E){if(!e.circ)continue;const dx=e.x-(e.cpx??e
 function ciList(L){if(!CIRC)return;for(let i=L.length-1;i>=0;i--){const it=L[i];if(it&&it.q==11&&it.h&&it.h.circ){const e=it.h;if(e.dead||!(e.hp>0)){L.splice(i,1);continue}
    const flip=e.circ=='acro'&&e.cdash>0?(1-e.cdash/.32)*6.283:0,act=(e.cact>0||(e.cwu>0))?1:0,dd_=Math.hypot(e.x-P.x,e.y-P.y),m=ciBodyMesh(e.circ,e.cw||0,act,(T*.8+e.x)%1,flip,e.cfell,dd_>11?2:dd_>4?1:0);
    L[i]={q:12,cr:{x:e.x,y:e.y,z:(it.zb||0)+(e.jz||0),s:(e.sc||.8)*1.12,yaw:e.cyaw||0,mesh:m,life:99,flash:e.flash>0?1:0},x:e.x,y:e.y}}}
- for(const d of CIDEAD){const u=Math.min(1,(T-d.t0)/.45),sink=T-d.t0>6?(T-d.t0-6)*.25:0;if(!d.m){const base=ciBodyMesh(d.type,0,0,0,0,d.fell),an=-1.45,c=Math.cos(an),s=Math.sin(an);d.ms=[];for(let k=0;k<=4;k++){const a2=an*k/4,c2=Math.cos(a2),s2=Math.sin(a2);{const mm=base.map(q=>Object.assign({},q,{p:q.p.map(v=>[v[0],v[1]*c2-v[2]*s2,v[1]*s2+v[2]*c2])}));mm.__la=1;d.ms.push(mm)}}}
-  L.push({q:12,cr:{x:d.x,y:d.y,z:d.z-sink,s:d.s,yaw:d.yaw,mesh:d.ms[Math.round(u*4)],life:99,flash:0},x:d.x,y:d.y})}}
+ for(const d of CIDEAD){const u=Math.min(1,(T-d.t0)/.7),sink=T-d.t0>6?(T-d.t0-6)*.25:0;if(!d.ms)d.ms=ciDeadFrames(d.type,d.fell);
+  L.push({q:12,cr:{x:d.x,y:d.y,z:d.z-sink,s:d.s,yaw:d.yaw,mesh:d.ms[Math.min(d.ms.length-1,Math.round(u*(d.ms.length-1)))],life:99,flash:0},x:d.x,y:d.y})}}
 
 /* ===== sculpted performer models (circmod.js) =====
    Each performer is a smooth sculpted body in parts: the core (body, head, hat), two arms and two legs that swing from their
@@ -594,3 +598,28 @@ function ciTentProps(){if(!CIRCD||!BLD)return;const n=N,I=(x,y)=>y*n+x,R2=mul(((
 
 /* 0.9.494: above the fence: a dark treeline only (the pickets are on the lower texture), so the fence no longer repeats up the wall */
 function ciTreeline(m){return mkT(g=>{g.fillStyle='#1c1630';g.fillRect(0,0,64,64);for(let i=0;i<16;i++){const x=ciH(i,m,11)*64,h=30+ciH(m,i,12)*34;g.fillStyle=i%2?'#241d3a':'#2c2446';g.beginPath();g.moveTo(x-11,64);g.lineTo(x,64-h);g.lineTo(x+11,64);g.fill()}})}
+/* 0.9.496: the carousel is the sculpted one (circcar.js) */
+function ciCarMesh(){const D=CICAR,q=1/D.q,dec=(b,T)=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new T(u.buffer)},F=[];
+ for(const k in D.g){const G=D.g[k],v=dec(G.v,Int16Array),f=dec(G.f,Uint16Array),c=dec(G.c,Uint8Array),n=dec(G.n,Int8Array);
+  for(let i=0;i<c.length;i++){const p=[0,1,2].map(j=>{const a=f[i*3+j];return[v[a*3]*q,v[a*3+1]*q,v[a*3+2]*q]}),nx=n[i*3],ny=n[i*3+1],nz=n[i*3+2],l=Math.hypot(nx,ny,nz)||1;F.push({p,n:[nx/l,ny/l,nz/l],c:D.pal[c[i]].slice()})}}
+ return F}
+{const _cm2=circMeshes;circMeshes=function(){const M=_cm2();if(M&&!M.__car&&typeof CICAR!='undefined'){M.__car=1;try{M[0]=ciCarMesh()}catch(e){}}return M}}
+
+/* 0.9.497: the props that were broken (sideways drums, loose parts) are the sculpted ones in circprops.js */
+function ciPrMesh(k){const D=CIPR,G=D.g[k];if(!G)return null;const q=1/D.q,dec=(b,T)=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new T(u.buffer)},F=[];
+ const v=dec(G.v,Int16Array),f=dec(G.f,Uint16Array),c=dec(G.c,Uint8Array),n=dec(G.n,Int8Array);
+ for(let i=0;i<c.length;i++){const p=[0,1,2].map(j=>{const a=f[i*3+j];return[v[a*3]*q,v[a*3+1]*q,v[a*3+2]*q]}),nx=n[i*3],ny=n[i*3+1],nz=n[i*3+2],l=Math.hypot(nx,ny,nz)||1,pc=D.pal[c[i]],fc={p,n:[nx/l,ny/l,nz/l],c:[pc[0],pc[1],pc[2]]};if(pc[3])fc.e=1;F.push(fc)}
+ return F}
+{const _cm3=circMeshes;circMeshes=function(){const M=_cm3();if(M&&!M.__pr&&typeof CIPR!='undefined'){M.__pr=1;for(const k in CIPR.g){try{const F=ciPrMesh(k);if(F)M[+k]=F}catch(e){}}}return M}}
+
+/* 0.9.499: a performer dies as itself: no human ragdoll; its own body is thrown back away from you, arms flung up, legs kicking,
+   lands with a little bounce and the limbs flop down (frames made once per kind and kept) */
+const CIDF={};
+function ciDeadFrames(type,fell){const key=type+(fell?'f':'');if(CIDF[key])return CIDF[key];const out=[],n=12;CILO='~';
+ for(let k=0;k<=n;k++){const u=k/n,fall=u<.7?Math.pow(u/.7,1.6):1,bounce=u>.7?Math.sin((u-.7)/.3*Math.PI)*.12*(1-(u-.7)/.3):0,an=-(1.5*fall-bounce);
+  const fl=Math.sin(Math.min(1,u/.6)*Math.PI),aA=.3+2.5*fl+(u>.6?1.2*(u-.6)/.4:0),lk=.45*Math.sin(u*Math.PI*1.5);
+  const F=ciGrp(type,'core~').concat(ciLimb(type,'armL','',ciQ(CI_AA,aA+.2)),ciLimb(type,'armR','',ciQ(CI_AA,aA-.15)),ciLimb(type,'legL','',ciQ(CI_LA,lk),1),ciLimb(type,'legR','',ciQ(CI_LA,-lk*.6),1));
+  const c=Math.cos(an),s=Math.sin(an),f=v=>{const y=v[1],z=v[2]+.05;return[v[0],y*c-z*s,y*s+z*c-.05]},hi=Math.max(0,Math.sin(an)*-.05);
+  const mm=F.map(q=>{const r={p:q.p.map(f),n:[q.n[0],q.n[1]*c-q.n[2]*s,q.n[1]*s+q.n[2]*c],c:q.c};if(q.e)r.e=1;return r});mm.__la=1;out.push(mm)}
+ CILO='';return CIDF[key]=out}
+addEventListener('load',()=>{try{if(typeof ragSpawn=='function'){const _r=ragSpawn;ragSpawn=function(e){if(e&&e.circ&&typeof CIRC!='undefined'&&CIRC)return;return _r.apply(this,arguments)}}}catch(e){}});
