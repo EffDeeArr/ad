@@ -190,5 +190,5 @@ addEventListener('load',()=>{
  try{const _i=lootIcon;lootIcon=function(id,px){if(COS[id]&&COS[id].k==WSK_K)return wsIcon(id,px);return _i.apply(this,arguments)}}catch(e){}
 });
 /* Cosmetics: coloured text (item names, rarity colours, counts, headings) gets a thin dark outline so it reads on the paper cards */
-addEventListener('load',()=>{try{const st=document.createElement('style');st.id='cosol';const c='rgba(20,12,34,.8)',o='-.5px -.5px 0 '+c+',.5px -.5px 0 '+c+',-.5px .5px 0 '+c+',.5px .5px 0 '+c;
+addEventListener('load',()=>{try{const st=document.createElement('style');st.id='cosol';const c='rgba(20,12,34,.8)',o='-.75px -.75px 0 '+c+',.75px -.75px 0 '+c+',-.75px .75px 0 '+c+',.75px .75px 0 '+c+',0 .75px 0 '+c+',0 -.75px 0 '+c+',.75px 0 0 '+c+',-.75px 0 0 '+c;
  st.textContent='#lcol b,#lcol h2,#lbn b{text-shadow:'+o+'}#lcol .stw details.sc>summary{text-shadow:none}';document.head.appendChild(st)}catch(e){}});
