@@ -146,8 +146,8 @@ function cosEqLbl(id){const s=COS[id]&&COS[id].k==WSK_K,w=cosWorn(id);return s?(
 /* Cosmetics: the weapon skins get their own section, one dropdown per weapon (open ones stay open when the list redraws) */
 const WSOPEN=new Set();
 function wsCard(id,refresh){const it=COS[id],has=LOOT.o.includes(id),eq=cosWorn(id),t=document.createElement('button');
- t.style.cssText='min-width:0;width:min(13vmin,96px);padding:.7vmin;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.5vmin;border-color:'+(eq?'#fff':has?RAR[it.r][1]:'#2a2740')+(has?'':';opacity:.55');
- t.title=it.n+' ('+RAR[it.r][0]+'): '+it.d;const ic=lootIcon(id,64);ic.style.cssText='display:block;width:100%;aspect-ratio:1;background:#1a1830;image-rendering:pixelated'+(has?'':';filter:brightness(.3) contrast(1.1)');t.appendChild(ic);
+ t.style.cssText='min-width:0;width:min(13vmin,96px);padding:.7vmin;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.5vmin;border-color:'+(eq?'#fff':has?RAR[it.r][1]:'#2a2740')+(has?'':';opacity:.9');
+ t.title=it.n+' ('+RAR[it.r][0]+'): '+it.d;const ic=lootIcon(id,64);/* a lighter backdrop so dark finishes (Hot Rod, Rebel) still read; skins you don't have yet are shown faded, not blacked out */ic.style.cssText='display:block;width:100%;aspect-ratio:1;background:radial-gradient(circle at 50% 45%,#6a6290,#2c2846 75%);image-rendering:pixelated'+(has?'':';filter:saturate(.5) brightness(.8)');t.appendChild(ic);
  const nn=document.createElement('b');nn.style.cssText='font-size:min(2.1vmin,13px);margin:.4vmin 0 0;color:'+RAR[it.r][1];nn.textContent=WSF[it.f].n;t.appendChild(nn);
  const st=document.createElement('span');st.style.cssText='font-size:min(1.8vmin,11px)';st.textContent=eq?'EQUIPPED':has?'Click to equip':RAR[it.r][0]+' - not found';t.appendChild(st);
  t.onclick=()=>{if(!has)return;cosToggle(id);refresh()};return t}
@@ -189,3 +189,6 @@ addEventListener('load',()=>{
  try{const _l=lootLoad;lootLoad=function(){const r=_l.apply(this,arguments);try{const j=JSON.parse(localStorage.getItem('ld_loot')||'null');LOOT.ws={};if(j&&j.ws&&typeof j.ws=='object')for(const k in j.ws){const id=j.ws[k]|0;if(COS[id]&&COS[id].k==WSK_K&&COS[id].w==k&&LOOT.o.includes(id))LOOT.ws[k]=id}}catch(e){}return r};lootLoad()}catch(e){}
  try{const _i=lootIcon;lootIcon=function(id,px){if(COS[id]&&COS[id].k==WSK_K)return wsIcon(id,px);return _i.apply(this,arguments)}}catch(e){}
 });
+/* Cosmetics: coloured text (item names, rarity colours, counts, headings) gets a thin dark outline so it reads on the paper cards */
+addEventListener('load',()=>{try{const st=document.createElement('style');st.id='cosol';const c='rgba(20,12,34,.8)',o='-.5px -.5px 0 '+c+',.5px -.5px 0 '+c+',-.5px .5px 0 '+c+',.5px .5px 0 '+c;
+ st.textContent='#lcol b,#lcol h2,#lbn b{text-shadow:'+o+'}#lcol .stw details.sc>summary{text-shadow:none}';document.head.appendChild(st)}catch(e){}});
