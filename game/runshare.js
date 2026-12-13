@@ -3,7 +3,7 @@
    the weapons) and puts it on the clipboard. If the clipboard won't take it, the picture is saved as a file instead. ===== */
 const RSH={snaps:[]};
 function rsSnap(o){const S=RUNST||{t:0,dmg:0,best:0,bestW:'',pw:[],wp:[]};return{o:Object.assign({},o||{}),fl:(o&&o.floor!=null)?o.floor:fl,kills:(o&&o.kills!=null)?o.kills:kills,dmg:(o&&o.dmg!=null)?o.dmg:S.dmg,
- best:S.best,bestW:S.bestW||'',sh:P.sh|0,sf:P.sf|0,t:S.t,pw:(S.pw||[]).map(p=>Object.assign({},p)),wp:(S.wp||[]).map(w=>Object.assign({},w)),when:new Date()}}
+ best:S.best,bestW:String(S.bestW||'').replace(/\s*\[[^\]]*\]/g,''),sh:P.sh|0,sf:P.sf|0,t:S.t,pw:(S.pw||[]).map(p=>Object.assign({},p)),wp:(S.wp||[]).map(w=>Object.assign({},w)),when:new Date()}}
 function rsImg(src){return new Promise(r=>{if(!src){r(null);return}const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
 /* the paper card's hand-cut corners (big-small-big-small, like STYLE.md's --r-card) */
 function rsCard(c,x,y,w,h,k){const tl=[10*k,3*k],tr=[3*k,11*k],br=[12*k,3*k],bl=[3*k,10*k];c.beginPath();c.moveTo(x+tl[0],y);c.lineTo(x+w-tr[0],y);c.ellipse(x+w-tr[0],y+tr[1],tr[0],tr[1],0,-Math.PI/2,0);
