@@ -79,3 +79,15 @@ function raceHud(c){const R_=RACE,W=WEST;if(!R_||!W||!W.rq)return;const T_=W.rq,
  else if(R_.st=='done')tx(R_.res=='win'?'YOU WIN!':'HE WINS',LW/2,LH*.36,22,R_.res=='win'?'#ffd24a':'#ff7a6a');
  if(R_.st=='count'||R_.st=='go'&&R_.t<5)tx('W ride  A/D steer  SPACE whip',LW/2,LH*.36+24,8,'#f4ead0');
  c.restore()}
+
+/* 0.9.522: the rider's own view of the horse (neck, mane, head, reins) sits just ahead of the eye, so a wide field of view stretched it.
+   It is now drawn as it looks at the game's normal 73 degrees: every point's sideways and up offset from the eye is scaled by the FOV
+   factor, which the wider projection then undoes. Only the race's rider view (rhv*) is changed. */
+{const _wd=westDraw;westDraw=function(s,...a){let fk=1;try{fk=fovK()}catch(er){}
+ if(!s||typeof s.wo!='string'||s.wo.indexOf('rhv')!==0||Math.abs(fk-1)<.01)return _wd.call(this,s,...a);
+ const _m=drawMesh,c=Math.cos(P.a),sn=Math.sin(P.a);
+ drawMesh=function(F,ox,oy,base,k,yaw,col,fl,...r){const yc=Math.cos(yaw),ys=Math.sin(yaw),G=F.map(f=>{const q=Object.assign({},f);
+   q.p=f.p.map(v=>{const wx=ox+(v[0]*yc+v[2]*ys)*k,wy=oy+(-v[0]*ys+v[2]*yc)*k,wz=base+v[1]*k,dx=wx-P.x,dy=wy-P.y,fw=dx*c+dy*sn,rt=(-dx*sn+dy*c)*fk,up=(wz-EZ)*fk,
+    X=P.x+fw*c-rt*sn-ox,Y=P.y+fw*sn+rt*c-oy;return[(X*yc-Y*ys)/k,(EZ+up-base)/k,(X*ys+Y*yc)/k]});return q});
+  return _m(G,ox,oy,base,k,yaw,col,fl,...r)};
+ try{return _wd.call(this,s,...a)}finally{drawMesh=_m}}}

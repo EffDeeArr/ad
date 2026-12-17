@@ -450,7 +450,7 @@ function westSpawn(){const W=WEST;if(!W)return;const n=WTN,ok=(x,y)=>!g[(y|0)*N+
  /* hostile gunmen round the town: on the street behind cover, in the alleys, the back lots, the sheriff's office, the store, the livery and the undertaker's */
  const SP=[[13,23.5],[24.5,26.6],[29,22.8],[36.5,25.3],[44.5,23.4],[12.6,17],[28.6,15],[23.6,33],[36.6,35],[8,8.5],[22,7.5],[38,8],[20,42],[32,43],[44,41],[6.5,18.5],[10.4,18.6],[6.5,33.6],[48,33],[39.6,34.5],[44.8,16.5],[2.6,40.5],[14,10]];
  const sh=SP.slice();for(let i=sh.length-1;i>0;i--){const j=ri(0,i);[sh[i],sh[j]]=[sh[j],sh[i]]}
- const cnt=typeof WOWT!='undefined'&&WOWT?0:Math.min(sh.length,Math.max(7,7+Math.floor(fl/2))-(CO()?0:P.pw.thin|0));let k=0;for(const[x,y]of sh){if(k>=cnt)break;if(!ok(x,y))continue;E.push(westHuman(x,y));k++}
+ const cnt=typeof WOWT!='undefined'&&WOWT?0:Math.min(sh.length,Math.max(7,7+Math.floor(fl/2))-(CO()?0:P.pw.thin|0));let k=0;const inShop=(x,y)=>['saloon','store'].some(n=>{const b=W.rooms[n];return b&&x>=b.x0&&x<b.x1+1&&y>=b.y0&&y<b.y1+1});for(const[x,y]of sh){if(k>=cnt)break;if(!ok(x,y)||inShop(x,y))continue;E.push(westHuman(x,y));k++}
  /* 0.9.372: an open world town is peaceful: townsfolk stand about where the gunmen would be */
  if(typeof WOWT!='undefined'&&WOWT){let k2=0;for(const[x,y]of sh){if(k2>=9)break;if(!ok(x,y))continue;const e=westHuman(x,y,{pas:1});e.pac=1;e.grp='tf'+k2;e.aggro=0;e.fa=R()*6.2832;W.pac.push(e);E.push(e);k2++}}
  /* the hotel: a guard in the lobby, the wanted man in one of the rooms */
