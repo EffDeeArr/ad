@@ -20,13 +20,19 @@ function secGen(f){SECR=[];try{
  const reach=new Uint8Array(n*n),q=[];const s0=(sy|0)*n+(sx|0);if(!g[s0]&&!pit[s0]){reach[s0]=1;q.push(s0)}
  while(q.length){const i=q.pop(),x=i%n,y=(i/n)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<1||Y<1||X>=n-1||Y>=n-1)continue;const j=Y*n+X;if(reach[j]||g[j]||pit[j])continue;reach[j]=1;q.push(j)}}
  const solid=i=>g[i]&&!pit[i]&&!(typeof spcCell=='function'&&spcCell(i));
- for(let t=0;t<500&&SECR.length<want;t++){const w=ri_(3,4),h=ri_(3,4),x=ri_(2,n-3-w),y=ri_(2,n-3-h);
+ /* 0.9.528: a room sits right behind one layer of wall: one whole side of it faces open, reachable floor through a single wall cell.
+    Every fitting spot is collected first; the ones with the most single-layer wall win. */
+ const cand=[];for(let t=0;t<900;t++){const w=ri_(3,4),h=ri_(3,4),x=ri_(2,n-3-w),y=ri_(2,n-3-h);
   let ok=true;for(let Y=y-1;Y<=y+h&&ok;Y++)for(let X=x-1;X<=x+w;X++)if(!solid(Y*n+X)){ok=false;break}if(!ok)continue;
-  if(SECR.some(s=>Math.abs(s.x+s.w/2-x-w/2)<w/2+s.w/2+4&&Math.abs(s.y+s.h/2-y-h/2)<h/2+s.h/2+4))continue;
   /* a thin spot: a wall cell of the room's frame (not a corner) with open, reachable floor right behind it */
-  const thin=[];for(let X=x;X<x+w;X++){if(reach[(y-2)*n+X])thin.push([X,y-1]);if(reach[(y+h+1)*n+X])thin.push([X,y+h])}for(let Y=y;Y<y+h;Y++){if(reach[Y*n+x-2])thin.push([x-1,Y]);if(reach[Y*n+x+w+1])thin.push([x+w,Y])}
-  if(!thin.length)continue;
+  const thin=[],side=[0,0,0,0];for(let X=x;X<x+w;X++){if(reach[(y-2)*n+X]){thin.push([X,y-1]);side[0]++}if(reach[(y+h+1)*n+X]){thin.push([X,y+h]);side[1]++}}for(let Y=y;Y<y+h;Y++){if(reach[Y*n+x-2]){thin.push([x-1,Y]);side[2]++}if(reach[Y*n+x+w+1]){thin.push([x+w,Y]);side[3]++}}
+  if(!(side[0]==w||side[1]==w||side[2]==h||side[3]==h))continue;
   if(Math.hypot(x+w/2-sx,y+h/2-sy)<6||typeof ex!='undefined'&&ex&&Math.hypot(x+w/2-ex.x,y+h/2-ex.y)<4)continue;
+  cand.push({x,y,w,h,thin,k:thin.length+r()*.5})}
+ cand.sort((a,b)=>b.k-a.k);
+ for(const C of cand){if(SECR.length>=want)break;const{x,y,w,h,thin}=C;
+  if(SECR.some(s=>Math.abs(s.x+s.w/2-x-w/2)<w/2+s.w/2+4&&Math.abs(s.y+s.h/2-y-h/2)<h/2+s.h/2+4))continue;
+  /* the frame must still be solid (an earlier room may have taken it) */let ok=true;for(let Y=y-1;Y<=y+h&&ok;Y++)for(let X=x-1;X<=x+w;X++)if(!solid(Y*n+X)){ok=false;break}if(!ok)continue;
   for(let Y=y;Y<y+h;Y++)for(let X=x;X<x+w;X++){const i=Y*n+X;g[i]=0;blk[i]=0;FH[i]=0;try{ct[i]=0}catch(e){}}
   /* the chest against the wall farthest from the thin spot */
   const tp=thin[Math.floor(r()*thin.length)];let best=null,bd=-1;for(let Y=y;Y<y+h;Y++)for(let X=x;X<x+w;X++){if(X!=x&&X!=x+w-1&&Y!=y&&Y!=y+h-1)continue;const d=Math.hypot(X-tp[0],Y-tp[1]);if(d>bd){bd=d;best=[X,Y]}}

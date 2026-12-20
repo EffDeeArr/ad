@@ -615,14 +615,14 @@ function westUse(){const W=WEST;if(!W||state!='play')return false;const q=westNe
   const cur=Wp&&Wp.name||'your gun';snd(620,.12,'triangle',.06,200);
   WEST.live=1;choose('Gunsmith','"A Peacemaker. Hardest-hitting iron in the territory." You have $'+(P.money|0)+'.',
    [{n:'Peacemaker  —  $'+RMC(W_PM_PRICE),d:'Hits harder than the Hand cannon. A shot after a short pause does 60% more and never misses. Replaces the '+cur+' you are holding.'},{n:'Leave',d:'Keep your money.'}],
-   k=>{state='play';if(k!==0)return;if((P.money|0)<RMC(W_PM_PRICE)){wMsg('"Come back when you have the money."',2.4);snd(160,.2,'square',.06,-60);return}
-    P.money-=RMC(W_PM_PRICE);try{moneySync()}catch(er){}const w=westPeacemaker();Wp=w;P.ammo=MG();P.reload=0;P.cd=0;W.pmSold=1;wMsg('THE PEACEMAKER',2.6);snd(520,.12,'triangle',.08,300);setTimeout(()=>snd(180,.08,'square',.06,-60),180);setTimeout(()=>snd(240,.06,'square',.05,-60),300)});return true}
+   k=>{state='play';if(k!==0)return;if(!bmCan(RMC(W_PM_PRICE))){wMsg('"Come back when you have the money."',2.4);snd(160,.2,'square',.06,-60);return}
+    bmPay(RMC(W_PM_PRICE));try{moneySync()}catch(er){}const w=westPeacemaker();Wp=w;P.ammo=MG();P.reload=0;P.cd=0;W.pmSold=1;wMsg('THE PEACEMAKER',2.6);snd(520,.12,'triangle',.08,300);setTimeout(()=>snd(180,.08,'square',.06,-60),180);setTimeout(()=>snd(240,.06,'square',.05,-60),300)});return true}
   if(q.k=='store'){westStore();return true}
  if(q.k=='roul'){roulSpin();return true}
  if(q.k=='race'){raceTalk();return true}
  if(q.k=='hire'){if(ALLY){wMsg('"One partner\'s plenty, friend."',2);return true}snd(620,.12,'triangle',.06,200);
   choose(wNm(ALLY_NAME),'"Tired of darts. For $'+RMC(ALLY_PRICE)+' I\'ll ride with you, wherever you\'re headed." You have $'+(P.money|0)+'.',[{n:'Hire '+wNm(ALLY_NAME)+'  —  $'+RMC(ALLY_PRICE),d:'A rifleman who follows you floor to floor. 200 health, healed each floor. If he dies, he is gone.'},{n:'Leave',d:'Keep your money.'}],
-   k=>{state='play';if(k!==0)return;if((P.money|0)<RMC(ALLY_PRICE)){wMsg('"Money first, partner."',2.4);snd(160,.2,'square',.06,-60);return}P.money-=RMC(ALLY_PRICE);try{moneySync()}catch(er){}const dd=W.darts;allyHire(dd);wNet('wal',{});wMsg('"Let\'s ride."',2.4);snd(520,.12,'triangle',.08,300)});return true}
+   k=>{state='play';if(k!==0)return;if(!bmCan(RMC(ALLY_PRICE))){wMsg('"Money first, partner."',2.4);snd(160,.2,'square',.06,-60);return}bmPay(RMC(ALLY_PRICE));try{moneySync()}catch(er){}const dd=W.darts;allyHire(dd);wNet('wal',{});wMsg('"Let\'s ride."',2.4);snd(520,.12,'triangle',.08,300)});return true}
  return false}
 /* the general store's stock: frontier clothes (yours to keep) and Quickdraw */
 const W_QD_PRICE=90;
@@ -631,8 +631,8 @@ function westStore(){const W=WEST,items=[];snd(620,.12,'triangle',.06,200);
  const qd=P.pw.qdraw|0,qdOk=qd<2&&!W.qdSold;items.push({n:'Quickdraw  —  '+(qdOk?'$'+W_QD_PRICE:qd>=2?'maxed':'sold out'),d:'Power: +20% fire and swing rate. One per Frontier Town. Max: 2. You have '+qd+'.',buy:qdOk?()=>{give(POW.find(p=>p.id=='qdraw'));W.qdSold=1;wMsg('QUICKDRAW x'+(P.pw.qdraw|0),2.6)}:null,pr:W_QD_PRICE});
  items.push({n:'Leave',d:'Keep your money.'});
  WEST.live=1;choose('General Store','"Howdy! Finest goods west of the river." You have $'+(P.money|0)+'.',items,k=>{state='play';const it=items[k];if(!it||!it.buy)return;
-  if((P.money|0)<RMC(it.pr)){wMsg('"Come back when you have the money."',2.4);snd(160,.2,'square',.06,-60);return}
-  P.money-=RMC(it.pr);try{moneySync()}catch(er){}it.buy();snd(520,.12,'triangle',.08,300);setTimeout(()=>snd(780,.2,'triangle',.08,200),110)})}
+  if(!bmCan(RMC(it.pr))){wMsg('"Come back when you have the money."',2.4);snd(160,.2,'square',.06,-60);return}
+  bmPay(RMC(it.pr));try{moneySync()}catch(er){}it.buy();snd(520,.12,'triangle',.08,300);setTimeout(()=>snd(780,.2,'triangle',.08,200),110)})}
 /* the Peacemaker: a Hand cannon underneath (its sounds, its reload), with its own look and numbers */
 function westPeacemaker(){const b=WT.find(x=>x.t=='Hand cannon');const w=genW(b);w.pm=1;w.perk=undefined;w.dmg=Math.round(rr(70,92));w.rate=rr(1.55,1.85);w.spr=.012;w.mag=6;w.rt=WM['Hand cannon'][1]*.8;w.pi=1;w.hue=38;w.name='Peacemaker';return w}
 /* Dead Eye: the Peacemaker's first shot after .7 s */

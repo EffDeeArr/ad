@@ -82,9 +82,12 @@ function vxCell(cx,cy,ox,oy,oz,dx,dy,dz,ta,tb,ax,sx,sy){const V=VX,VZ=V.VZ,W=V.W
  for(let k=0;k<64;k++){if(V.d[(Z*W+Y)*W+X]){if(na==0){VXHN[0]=-sx;VXHN[1]=0;VXHN[2]=0}else if(na==1){VXHN[0]=0;VXHN[1]=-sy;VXHN[2]=0}else if(na==2){VXHN[0]=0;VXHN[1]=0;VXHN[2]=-sz}else{const l=Math.hypot(dx,dy,dz)||1;VXHN[0]=-dx/l;VXHN[1]=-dy/l;VXHN[2]=-dz/l}return Math.max(0,tc)}
   if(tMx<=tMy&&tMx<=tMz){tc=tMx;if(tc>tb)return -1;X+=sx;tMx+=tdx;na=0;if(X<cx*4||X>cx*4+3)return -1}else if(tMy<=tMz){tc=tMy;if(tc>tb)return -1;Y+=sy;tMy+=tdy;na=1;if(Y<cy*4||Y>cy*4+3)return -1}else{tc=tMz;if(tc>tb)return -1;Z+=sz;tMz+=tdz;na=2;if(Z<0||Z>=V.NZ)return -1}}return -1}
 /* ---- breaking ---- */
-function vxCarve(x,y,z,r,pow){const V=VX;if(!V)return 0;const VZ=V.VZ,W=V.W,rz=r/VZ*.25;
+/* 0.9.528: walls with something mounted on them (a puzzle lever, the lab's hacking terminal) don't break */
+function vxKeep(){const k=[];try{const n=N;if(typeof KZ!='undefined'&&KZ&&KZ.type=='levers'&&KZ.it)for(const o of KZ.it)if(o.wx!==undefined)k.push(((o.y|0)+o.wy)*n+(o.x|0)+o.wx);
+ if(typeof HKP!='undefined'&&HKP){const dx=Math.round(-Math.sin(HKP.yaw||0)),dy=Math.round(-Math.cos(HKP.yaw||0));k.push(((HKP.y+dy*.12)|0)*n+((HKP.x+dx*.12)|0)+dy*n+dx)}}catch(e){}return k}
+function vxCarve(x,y,z,r,pow){const V=VX;if(!V)return 0;const VZ=V.VZ,W=V.W,rz=r/VZ*.25,KP=vxKeep();
  const X0=Math.max(0,Math.floor((x-r)*4)),X1=Math.min(W-1,Math.floor((x+r)*4)),Y0=Math.max(0,Math.floor((y-r)*4)),Y1=Math.min(W-1,Math.floor((y+r)*4)),Z0=Math.max(0,Math.floor((z-r)/VZ)),Z1=Math.min(V.NZ-1,Math.floor((z+r)/VZ));
- const gone=[];for(let Z=Z0;Z<=Z1;Z++)for(let Y=Y0;Y<=Y1;Y++)for(let X=X0;X<=X1;X++){const c=(Y>>2)*V.n+(X>>2);if(V.ctp[c]!=2)continue;const o=(Z*W+Y)*W+X,m=V.d[o];if(!m)continue;
+ const gone=[];for(let Z=Z0;Z<=Z1;Z++)for(let Y=Y0;Y<=Y1;Y++)for(let X=X0;X<=X1;X++){const c=(Y>>2)*V.n+(X>>2);if(V.ctp[c]!=2||KP.length&&KP.includes(c))continue;const o=(Z*W+Y)*W+X,m=V.d[o];if(!m)continue;
   const ddx=(X+.5)/4-x,ddy=(Y+.5)/4-y,ddz=(Z+.5)*VZ-z;if(ddx*ddx+ddy*ddy+ddz*ddz>r*r+.004)continue;V.d[o]=0;V.cnt[c]--;gone.push(X,Y,Z,m)}
  if(!gone.length)return 0;try{for(let k=DEC.length-1;k>=0;k--){const q=DEC[k];if(q.z!==undefined&&(q.x-x)**2+(q.y-y)**2+((q.z||0)-z)**2<(r+.12)**2)DEC.splice(k,1)}}catch(e){}vxDirty(X0,Y0,X1,Y1);vxBits(gone,pow||1,x,y,z);vxAfter(Math.floor(x),Math.floor(y),Math.ceil(r)+3);return gone.length/4}
 function vxDirty(X0,Y0,X1,Y1){const V=VX,c0x=Math.max(0,((X0>>2)-1)/VXCS|0),c1x=((X1>>2)+1)/VXCS|0,c0y=Math.max(0,((Y0>>2)-1)/VXCS|0),c1y=((Y1>>2)+1)/VXCS|0;for(let cy=c0y;cy<=c1y;cy++)for(let cx=c0x;cx<=c1x;cx++)if(cx*VXCS<V.n&&cy*VXCS<V.n)V.dirty.add(cy*1000+cx)}

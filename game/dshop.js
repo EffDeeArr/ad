@@ -1,5 +1,7 @@
 /* ---------- the dungeon shop: on about half of the ordinary dungeon floors one small room holds a table of three powers for $50 each and a skull-masked shopkeeper ---------- */
 let DSH=null,DSHS=null;
+/* 0.9.528: blocked cells with their own collision height (g3d.js uses it in place of 1.4): the shop table is waist-high, the keeper about his own height */
+var BXH={};
 const DSH_PRICE=50;
 function dshSprites(){if(DSHS)return DSHS;
 const table=mk(g=>{g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(32,60,27,4,0,0,7);g.fill();
@@ -25,7 +27,7 @@ const fl=[[0,0],[2,-3],[-2,2]][f];const fs=[['#d02800',22,18],['#ff7a10',17,13],
 for(const[c,h,w]of fs){g.fillStyle=c;g.beginPath();g.moveTo(32-w+fl[0],56);g.quadraticCurveTo(32-w*.9,56-h*.6,32+fl[0]*1.5,56-h-fl[1]);g.quadraticCurveTo(32+w*.9,56-h*.6,32+w+fl[0],56);g.closePath();g.fill()}
 g.globalAlpha=.25;const gr=g.createRadialGradient(32,46,2,32,46,26);gr.addColorStop(0,'#ffb040');gr.addColorStop(1,'rgba(255,120,0,0)');g.fillStyle=gr;g.fillRect(0,20,64,44)}));
 return DSHS={table,keeper,fire}}
-function dshopInit(skip){DSH=null;if(skip||((DM||NET)&&!CO())||SW||MAPT||bossFl||cq0()||TH.n!='Dungeon'||R()>=.5)return;
+function dshopInit(skip){DSH=null;BXH={};if(skip||((DM||NET)&&!CO())||SW||MAPT||bossFl||cq0()||TH.n!='Dungeon'||R()>=.5)return;
 const ok=(x,y)=>x>0&&y>0&&x<N-1&&y<N-1&&!g[y*N+x]&&!pit[y*N+x]&&(TH.mine||!brg[y*N+x])&&!CH.some(c=>(c.x|0)==x&&(c.y|0)==y)&&!PRP.some(p=>(p.x|0)==x&&(p.y|0)==y&&(p.hk||p.m===undefined&&p.id===undefined&&!p.rock&&0));
 const ins=(r,x,y)=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h;
 let pool=rooms.slice(1).filter(r=>!r.gap&&r.w>=4&&r.h>=4&&!ins(r,P.x|0,P.y|0)&&!ins(r,ex.x|0,ex.y|0)&&!PRP.some(p=>p.hk));
@@ -41,7 +43,7 @@ if(!ins(r,f1[0],f1[1])||!ins(r,f2[0],f2[1]))continue;
 if(E.some(e=>ins(r,e.x|0,e.y|0)&&Math.hypot(e.x-kx-.5,e.y-ky-.5)<1.6))continue;
 const cells=[[kx,ky],[tx,ty],f1,f2],saveP=PRP,saveB=cells.map(([x,y])=>blk[y*N+x]);PRP=PRP.filter(p=>!cells.some(([x,y])=>(p.x|0)==x&&(p.y|0)==y));for(const[x,y]of cells)blk[y*N+x]=0;blk[ky*N+kx]=1;blk[ty*N+tx]=1;const undo=()=>{PRP=saveP;cells.forEach(([x,y],i)=>blk[y*N+x]=saveB[i])};if(!pathOk()){undo();continue}if(false){}
 const items=sampleRew(POW.filter(p=>!p.stat&&powOk(p)),3);if(items.length<1){undo();return}
-DSH={r,k:{x:kx+.5,y:ky+.5},t:{x:tx+.5,y:ty+.5},f:[{x:f1[0]+.5,y:f1[1]+.5},{x:f2[0]+.5,y:f2[1]+.5}],items:items.map(p=>({p,sold:0})),msg:'',mt:0};return}}
+BXH[ty*N+tx]=.5;BXH[ky*N+kx]=.95;DSH={r,k:{x:kx+.5,y:ky+.5},t:{x:tx+.5,y:ty+.5},f:[{x:f1[0]+.5,y:f1[1]+.5},{x:f2[0]+.5,y:f2[1]+.5}],items:items.map(p=>({p,sold:0})),msg:'',mt:0};return}}
 function dshList(L){if(!DSH||SHOPF)return;const S=dshSprites(),D=DSH;L.push({x:D.k.x,y:D.k.y,t:S.keeper,s:.98,fl:0,fb:0});L.push({x:D.t.x,y:D.t.y,t:S.table,s:.78,fl:0,fb:0});
 for(let i=0;i<2;i++){const f=D.f[i];L.push({x:f.x,y:f.y,t:S.fire[((T*7+i*1.3)|0)%3],s:.5,fl:0,fb:1})}}
 function dshNear(){return DSH&&!SHOPF&&state=='play'&&Math.hypot(P.x-DSH.t.x,P.y-DSH.t.y)<2}
@@ -50,8 +52,10 @@ if(!left.length){D.msg='Sold out!';D.mt=2.2;snd(200,.12,'square',.05,-60);return
 snd(620,.12,'triangle',.06,200);
 const cards=left.map(i=>Object.assign({},i.p,{n:i.p.n+'  —  $'+RMC(DSH_PRICE)}));cards.push({n:'Leave',d:'Keep your money.'});
 choose('Shop','You have $'+(P.money|0)+'. Each power costs $'+RMC(DSH_PRICE)+'.',cards,k=>{state='play';if(k>=left.length)return;
-if((P.money|0)<RMC(DSH_PRICE)){D.msg='Not enough money.';D.mt=2.2;snd(160,.2,'square',.06,-60);return}
-P.money-=RMC(DSH_PRICE);give(left[k].p);left[k].sold=1;D.msg="It's dangerous to go alone! Take this";D.mt=4.2;snd(520,.12,'triangle',.08,300);setTimeout(()=>snd(780,.2,'triangle',.08,200),110)});return true}
+if(!bmCan(RMC(DSH_PRICE))){D.msg='Not enough money.';D.mt=2.2;snd(160,.2,'square',.06,-60);return}
+const bh_=bmPay(RMC(DSH_PRICE));give(left[k].p);left[k].sold=1;D.msg=bh_>0?'Paid in blood: '+bh_+' HP':"It's dangerous to go alone! Take this";D.mt=4.2;snd(520,.12,'triangle',.08,300);setTimeout(()=>snd(780,.2,'triangle',.08,200),110)});return true}
 function dshHud(){const D=DSH;if(!D||SHOPF||state!='play')return;if(D.mt>0)D.mt-=1/60;const c=ctx;c.save();c.textAlign='center';c.font='8px "DotGothic16",monospace';
 if(D.mt>0&&D.msg&&Math.hypot(P.x-D.k.x,P.y-D.k.y)<9){c.globalAlpha=Math.min(1,D.mt*1.5);c.fillStyle='#000';c.fillText(D.msg,LW/2+1,LH*.3+1);c.fillStyle='#ffe9b0';c.fillText(D.msg,LW/2,LH*.3)}
 else if(dshNear()){c.fillStyle='#000';c.fillText('[F] SHOP  -  $'+RMC(DSH_PRICE)+' EACH',LW/2+1,LH*.3+1);c.fillStyle='#ffe9b0';c.fillText('[F] SHOP  -  $'+RMC(DSH_PRICE)+' EACH',LW/2,LH*.3)}c.restore()}
+/* 0.9.528: the per-cell collision heights belong to one floor */
+addEventListener('load',()=>{try{const _s=startFloor;startFloor=function(){BXH={};return _s.apply(this,arguments)}}catch(e){}});

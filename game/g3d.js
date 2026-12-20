@@ -130,7 +130,7 @@ function*g3dBuildG(SLICE){
   for(let y=WY0;y<WY1;y++){let x=WX0;while(x<WX1){if(!g[y*n+x]){x++;continue}let x1=x+1;while(x1<WX1&&g[y*n+x1])x1++;box(x,y,ZB,x1,y+1,ZT);x=x1}}
   /* props, chests and other blocked cells stop bodies but not bullets (class 1 is skipped by rays; bullets meet props through propHit) */
   const chb={};for(let y=WY0;y<WY1;y++){if(SLICE)yield;for(let x=WX0;x<WX1;x++){const i=y*n+x;if(g[i]||!blk[i]||pit[i])continue;const fz=VH?(px,py)=>{const u=Math.min(1,Math.max(0,px-x)),v=Math.min(1,Math.max(0,py-y));return(cor(i,x,y,0,0)*(1-u)+cor(i,x,y,1,0)*u)*(1-v)+(cor(i,x,y,0,1)*(1-u)+cor(i,x,y,1,1)*u)*v}:FH[i];
-    const pbx=propBoxes(i,fz,1);if(pbx){chb[i]=pbx;continue}chb[i]=BCls.length;box(x,y,VH?FH[i]-.15:FH[i],x+1,y+1,FH[i]+1.4,1)}}
+    const pbx=propBoxes(i,fz,1);if(pbx){chb[i]=pbx;continue}chb[i]=BCls.length;box(x,y,VH?FH[i]-.15:FH[i],x+1,y+1,FH[i]+(typeof BXH!='undefined'&&BXH[i]!==undefined?BXH[i]:1.4),1)}}
   box(WX0-3,WY0-3,ZB,WX1+3,WY0,ZT);box(WX0-3,WY1,ZB,WX1+3,WY1+3,ZT);box(WX0-3,WY0,ZB,WX0,WY1,ZT);box(WX1,WY0,ZB,WX1+3,WY1,ZT);
   /* shops are indoors: a tiled ceiling over every open cell */
   if(typeof GR!='undefined'&&GR&&GR.shop&&typeof CEIL!='undefined'&&CEIL){for(let y=0;y<n;y++)for(let x=0;x<n;x++){if(g[y*n+x])continue;const ct2=((x*7+y*13)%4==0)?CEIL[1]:CEIL[0];
@@ -247,7 +247,7 @@ function g3dBuildBR(){
   const pb={};for(let i=0;i<n*n;i++)if(!g[i]&&blk[i]){const x=i%n,y=(i/n)|0,h=[cor(i,x,y,0,0),cor(i,x,y,1,0),cor(i,x,y,1,1),cor(i,x,y,0,1)],lo=Math.min(...h),hi=Math.max(...h);
     if(!chc.has(i)){const fz=(px,py)=>{const u=Math.min(1,Math.max(0,px-x)),v=Math.min(1,Math.max(0,py-y));return (h[0]*(1-u)+h[1]*u)*(1-v)+(h[3]*(1-u)+h[2]*u)*v},pbx=propBoxes(i,fz,1);if(pbx){pb[i]=pbx;continue}}
     if(chc.has(i))chb[i]=BCls.length;else pb[i]=BCls.length;
-    box(x,y,lo,x+1,y+1,BKH[i]>hi?BKH[i]:hi+1.4,1)}
+    box(x,y,lo,x+1,y+1,BKH[i]>hi?BKH[i]:hi+(typeof BXH!='undefined'&&BXH[i]!==undefined?BXH[i]:1.4),1)}
   /* the outer wall ring and everything past it */
   box(-3,-3,ZB,n+3,2,ZT);box(-3,n-2,ZB,n+3,n+3,ZT);box(-3,2,ZB,2,n-2,ZT);box(n-2,2,ZB,n+3,n-2,ZT);
   /* collision grids */
