@@ -252,7 +252,7 @@ const LA=new WeakMap();
    it reuses the base's hard edges, so only the strips are rebuilt. F.__la means the line art is already in it. */
 const HI=new WeakMap();
 A.lineArt=function(F){if(!F||!F.length||F.__la)return F;let r=LA.get(F);if(r)return r;
- try{const S=F.__src;if(S&&S.length<=2400){let h=HI.get(S);if(!h){h=hardEdges(S);HI.set(S,h)}r=ribbons(F,h,S)}else if(F.length>2400)return F;else{const h=hardEdges(F);r=ribbons(F,h,null)}}catch(e){r=F}
+ try{const S=F.__src;if(S&&S.length<=2400){let h=HI.get(S);if(!h){h=hardEdges(S);HI.set(S,h)}r=ribbons(F,h,S)}else if(F.length>2400||S)return F;/* 0.9.529: a bent copy of a big model (a ragdoll missing a limb) no longer works out its hard edges from scratch every frame */else{const h=hardEdges(F);r=ribbons(F,h,null)}}catch(e){r=F}
  LA.set(F,r);return r};
 const nrmA=n=>{const l=Math.hypot(n[0],n[1],n[2])||1;return[n[0]/l,n[1]/l,n[2]/l]};
 function hardEdges(F){let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(const f of F)if(f.p)for(const q of f.p)for(let k=0;k<3;k++){if(q[k]<mn[k])mn[k]=q[k];if(q[k]>mx[k])mx[k]=q[k]}
