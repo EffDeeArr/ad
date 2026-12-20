@@ -47,7 +47,7 @@ function rzCsStep(dt){const z=RZ,c=z&&z.cs;if(!c)return;c.t+=dt;const t=c.t;
  while(c.ev<ev.length&&t>=ev[c.ev][0]){ev[c.ev][1]();c.ev++}
  /* the fire after: flickering light where the wreck was */
  if(t>.55)try{const f=Math.max(0,1-(t-1.35)/4);ltPush(z.wx,z.wy,.6,4+Math.random()*1.5,[1,.5+Math.random()*.15,.18],.25*f+.05,2.2*f+.3)}catch(e){}
- if(t>=4.2){try{XH.on=c.xh}catch(e){}const s=c.save;P.x=s.x;P.y=s.y;P.a=s.a;P.pt=s.pt;P.inv=s.inv||0;z.cs=null;if(c.hurt>0&&P.deadT<=0)try{hurt(c.hurt)}catch(e){}rzSay('THE WAY IS CLEAR',2.6)}}
+ if(t>=4.2){try{XH.on=c.xh}catch(e){}const s=c.save;P.x=s.x;P.y=s.y;P.a=s.a;P.pt=s.pt;P.inv=s.inv||0;z.cs=null;if(c.hurt>0&&!(P.deadT>0))try{hurt(c.hurt)}catch(e){}rzSay('THE WAY IS CLEAR',2.6)}}
 /* local wreck frame (x across the tunnel, z down the line away from you) to the map */
 function rzW(lx,lz){const z=RZ,yw=Math.atan2(z.dx,z.dy),c=Math.cos(yw),s=Math.sin(yw);return[z.wx+lx*c+lz*s,z.wy-lx*s+lz*c]}
 function rzBreakUp(){const z=RZ;z.fly=1;for(const p of z.parts){const sx=Math.sign(p.o[0])||((Math.random()-.5)>0?1:-1);p.v=[sx*(1+Math.random()*2.5),3+Math.random()*4.5,4+Math.random()*6];p.w=[(Math.random()-.5)*8,(Math.random()-.5)*6,(Math.random()-.5)*8];p.r=[0,0,0];p.p=p.o.slice()}}
@@ -102,7 +102,7 @@ function rzList(L){const z=RZ;if(!z||!SW||!SW.g3d)return;const yw=Math.atan2(z.d
 function rzHud(){const z=RZ;if(!z||state!='play'||typeof ctx=='undefined')return;const c=ctx;c.save();c.setTransform(U,0,0,U,0,0);const lh=c.canvas.height/U;c.textAlign='center';c.textBaseline='middle';
  if(z.cs){const t=z.cs.t,k=Math.min(1,t/.35,(4.2-t)/.4);c.fillStyle='#000';c.fillRect(0,0,LW,lh*.29*k);c.fillRect(0,lh-lh*.15*k,LW,lh*.15*k);if(z.cs.fl>.02){c.fillStyle='rgba(255,236,200,'+Math.min(.85,z.cs.fl)+')';c.fillRect(0,0,LW,lh)}c.restore();return}
  if(z.msgT>0&&z.msg){c.globalAlpha=Math.min(1,z.msgT*1.5);c.font='bold 11px "DotGothic16",monospace';c.fillStyle='#000';c.fillText(z.msg,LW/2+1,lh*.36+1);c.fillStyle='#ff9a3c';c.fillText(z.msg,LW/2,lh*.36);c.globalAlpha=1}
- if(z.near&&P.deadT<=0){let k='F';try{k=kbName(KBC('use'))}catch(e){}c.font='bold 10px "DotGothic16",monospace';c.fillStyle='#ff9a3c';c.fillText('Press '+k+(z.near=='pick'?' to pick up the dynamite':' to plant the dynamite'),LW/2,lh/2+22)}
+ if(z.near&&!(P.deadT>0)){let k='F';try{k=kbName(KBC('use'))}catch(e){}c.font='bold 10px "DotGothic16",monospace';c.fillStyle='#ff9a3c';c.fillText('Press '+k+(z.near=='pick'?' to pick up the dynamite':' to plant the dynamite'),LW/2,lh/2+22)}
  if(z.carry){c.font='bold 9px "DotGothic16",monospace';c.fillStyle='#ff9a3c';c.fillText('CARRYING DYNAMITE',LW/2,lh-40)}
  if(z.st==2&&!z.open){c.font='bold 14px "DotGothic16",monospace';c.fillStyle='#ffdf6a';c.fillText(Math.max(0,Math.ceil(z.fuse))+'',LW/2,lh*.42)}
  c.restore()}

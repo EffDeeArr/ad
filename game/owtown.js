@@ -90,7 +90,7 @@ const owTwn=e=>OWG&&OWG.towns[e.owt];
 function owThreat(e,R_){let best=null,bd=R_*R_;for(const m of E){if(m.dead||m.owc||m.pac||!(m.hp>0)||m.tur)continue;const d=(m.x-e.x)**2+(m.y-e.y)**2;if(d<bd){bd=d;best=m}}return best}
 function owNpcFire(e,tx,ty,tz){const a=Math.atan2(ty-e.y,tx-e.x);e.fa=a;e.fz=T;snd(e.gun=='shotgun'?200:e.gun=='rifle'?340:420,.08,'square',.05,-120);try{ltPush(e.x+Math.cos(a)*.5,e.y+Math.sin(a)*.5,(e.z||0)+.75,3,[1,.78,.4],.08,1.4)}catch(er){}}
 function owTownAI(e,dt){const Tn=owTwn(e);e.z=owVz(e.x,e.y);if(!Tn||!OWA||OWA.k!='world'){e.af=0;return}
- e.tk=(e.tk||0)-dt;if(e.tk<=0){e.tk=.3;e.th=owThreat(e,e.owr=='guard'?14:10);const ban=owBanned(Tn),pin=P.x>Tn.x0-6&&P.x<Tn.x1+6&&P.y>Tn.y0-6&&P.y<Tn.y1+6;e.hp_=ban&&pin&&P.deadT<=0&&(e.owr=='guard'||e.owr=='npc'&&e.owg)}
+ e.tk=(e.tk||0)-dt;if(e.tk<=0){e.tk=.3;e.th=owThreat(e,e.owr=='guard'?14:10);const ban=owBanned(Tn),pin=P.x>Tn.x0-6&&P.x<Tn.x1+6&&P.y>Tn.y0-6&&P.y<Tn.y1+6;e.hp_=ban&&pin&&!(P.deadT>0)&&(e.owr=='guard'||e.owr=='npc'&&e.owg)}
  e.fcd=(e.fcd||0)-dt;let mv=0,tx=null,ty=null,sp=1.05;
  const shooter=e.owg||e.owr=='guard';
  if(e.hp_&&e.owr=='guard'){/* banned: the law comes for you */const d=Math.hypot(P.x-e.x,P.y-e.y);e.fa=Math.atan2(P.y-e.y,P.x-e.x);if(d>7){tx=P.x;ty=P.y;sp=2}

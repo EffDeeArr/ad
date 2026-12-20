@@ -35,7 +35,7 @@ addEventListener('load',()=>{try{
 
  /* the moonwalk: think against a mirrored stand-in, then look back at the real player */
  {const _ar=aiRun;aiRun=function(e,dt,ts,SCF){if(!(e.rwdT>T)||e.dead||!rwdCan(e)||e.ift)return _ar(e,dt,ts,SCF);
-   let tx=P.x,ty=P.y,tz=P.z||0;try{if(typeof HOSTCO=='function'&&HOSTCO()&&typeof RP!='undefined'){let bd=P.deadT<=0&&!P.down?(P.x-e.x)**2+(P.y-e.y)**2:1e9;for(const p of RP){if(p.dead||p.insh||p.dn)continue;const d=(p.x-e.x)**2+(p.y-e.y)**2;if(d<bd){bd=d;tx=p.x;ty=p.y;tz=p.z||0}}}}catch(er){}
+   let tx=P.x,ty=P.y,tz=P.z||0;try{if(typeof HOSTCO=='function'&&HOSTCO()&&typeof RP!='undefined'){let bd=!(P.deadT>0)&&!P.down?(P.x-e.x)**2+(P.y-e.y)**2:1e9;for(const p of RP){if(p.dead||p.insh||p.dn)continue;const d=(p.x-e.x)**2+(p.y-e.y)**2;if(d<bd){bd=d;tx=p.x;ty=p.y;tz=p.z||0}}}}catch(er){}
    try{if(typeof RMOD!='undefined'&&RMOD&&!e.rmd)rmEnemy(e)}catch(er){}
    const sv=P,mx=2*e.x-tx,my=2*e.y-ty;e.aggro=1;
    P={x:mx,y:my,z:tz,cz:tz,a:0,pt:0,pw:{},inv:0,dv:0,deadT:0,hp:100,mhp:100,am:1,rt:{rwd:1},mom:0,lk:0,rf:1,sp:1,dm:1,hit:0,hurt:0,last:0};
