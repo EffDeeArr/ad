@@ -469,7 +469,8 @@ function brFogPass(w,h,hH){if(!fb2||!fbC2||!fbD2)return;gl.bindFramebuffer(gl.RE
    They used to be rebuilt and sent to the card every frame, outline shell included (about 2,500 faces a person). Now each pose is sent
    once and kept, and each frame only says where, which way, how near and whether it flashes. A pose is only kept once it has been
    used on two different frames; a body in a hit reaction or a ragdoll still goes the old way. */
-const PHE=new Map();let PHB=0;const PHD=[];
+const PHE=new Map();let PHB=0,PHS=0;const PHD=[];
+function phDrop(F){const c=PHE.get(F);if(c){if(c.buf)phFree(c);PHE.delete(F)}}window.phDrop=phDrop;
 function phBuild(F,FL){const N=F.length,V=hmVN(F);let nv=0,nh=0;
  for(let i=0;i<FL.length;i++){const f=FL[i];if(!f.p||f.p.length<3)continue;if(i>=N&&(f.t||!f.c))continue;nv+=(f.p.length-2)*3;if(i<N)nh+=(f.p.length-2)*3}
  const A=new Float32Array(nv*25);let o=0;const MX=TSZ==256;
@@ -489,7 +490,9 @@ function phReset(){for(const c of PHE.values())if(c.buf)phFree(c);PHE.clear();PH
 function pcHum(F,ox,oy,base,k,yaw,fl,olc,ht,cam){if(window.__glMesh!==meshFaces||gl.__fake||SHOPF||!F||!F.length||typeof hmVN!='function')return false;
  const la=!!(window.ANIME&&ANIME.on),FL=la?ANIME.lineArt(F):F;if(FL.__phBl===undefined){let b=0;for(const f of FL)if(f.bl){b=1;break}FL.__phBl=b}if(FL.__phBl)return false;
  let c=PHE.get(F);if(c&&c.FL!==FL){if(c.buf)phFree(c);PHE.delete(F);c=null}
- if(!c||!c.buf){if(!c){PHE.set(F,{FL,first:PCF,used:PCF});return false}if(c.first===PCF||PHB>=4){c.used=PCF;return false}PHB++;Object.assign(c,phBuild(F,FL))}
+ if(!c||!c.buf){if(!c){c={FL,first:PCF,used:PCF};PHE.set(F,c)}if(PHB>=4){c.used=PCF;return false}PHB++;Object.assign(c,phBuild(F,FL));/* 0.9.530: built on first use (poses come from the game's cache, so they are reused); the old one-frame wait drew each new pose the slow way first */
+  if(F.length>3000)F.vn=null;/* a full sculpt's smoothed normals live on the card now; only hit reactions (lighter body) need them on the CPU side */}
+ if(PCF-PHS>90){PHS=PCF;for(const[k2,c2]of PHE)if(PCF-c2.used>240){if(c2.buf)phFree(c2);PHE.delete(k2)}}/* poses not drawn for a few seconds give back their GPU memory */
  c.used=PCF;const dd=(ox-P.x)**2+(oy-P.y)**2,fog=Math.max(30,256/(1+Math.sqrt(dd)*FKU)|0);
  PHD.push([c,ox,oy,base,k,Math.cos(yaw),Math.sin(yaw),fog,fl,olc,ht,cam]);return true}
 function phDraw(ps,dX,dY){if(!PHD.length)return;const pr=P_.hmesh;setCam(pr,dX,dY,ps);bindMat(pr);gl.uniform3f(pr.u.uEyeV,P.x,P.y,EZ);gl.uniform1f(pr.u.uAn,animeOn()?1:0);gl.uniform1f(pr.u.uHL,.07);

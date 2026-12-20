@@ -61,13 +61,23 @@ function hsInstall(){if(HSC.inst||typeof drawHum!='function')return;HSC.inst=1;
 /* 0.9.525: a frame builds at most one new sculpted pose; anyone else needing a pose that is not built yet is drawn this frame from the lighter
    level that is (or the old figure), so walking crowds and new angles no longer stall the frame */
 HSC.bud=0;HSC.bt=-1;
-const hsHas=(sp,k,l)=>{const G=sp.gm;if(!G)return false;const A=l==0?G:G['l'+l];return!!(A&&A[k])};
+const hsHas=(sp,k,l)=>{if(sp.m3&&sp.m3[k+l*100000])return true;const G=sp.gm;if(!G)return false;const A=l==0?G:G['l'+l];return!!(A&&A[k])};
+/* 0.9.530: the full sculpts are big (about 2.5 MB each with their GPU copy), and every pose seen from every angle used to be kept for good: a long
+   fight grew the heap past 150 MB, and the browser's memory sweeps over it were the regular stutters. Now only the HSC.CAP most recently used full
+   sculpts are kept (an older one is built again when it is needed, a frame at a time, the lighter body standing in meanwhile), and the raw sculpt
+   geometry is let go as soon as its mesh is made. */
+HSC.CAP=32;HSC.lru=new Map();HSC.clk=0;
+/* weights: a full sculpt counts 1, a lighter one (mesh and geometry kept) .5 */const hsW=k=>k>=200000?0:k>=100000?.5:1;
+function hsTouch(sp,key,F){const lk=sp;let m=HSC.lru.get(lk);if(!m)HSC.lru.set(lk,m=new Map());m.delete(key);m.set(key,++HSC.clk);
+ let n=0;for(const v of HSC.lru.values())for(const k2 of v.keys())n+=hsW(k2);while(n>HSC.CAP){let ow=null,ok=null,ot=Infinity;for(const[s2,mm]of HSC.lru)for(const[k2,t2]of mm){if(t2<ot&&!(s2===sp&&k2===key)){ot=t2;ow=s2;ok=k2}break}
+  if(!ow)break;const mm=HSC.lru.get(ow);mm.delete(ok);if(!mm.size)HSC.lru.delete(ow);n-=hsW(ok);const old=ow.m3&&ow.m3[ok];if(old){delete ow.m3[ok];try{if(typeof phDrop=='function')phDrop(old)}catch(e){}}
+  if(ok>=100000&&ow.gm&&ow.gm.l1)ow.gm.l1[ok-100000]=undefined}}
 function hsEff(sp,ph,v){const L=HSC.on?HSC.L:2;if(L>=2)return 2;const k=ph+4*v;if(hsHas(sp,k,L))return L;
  const t=typeof T=='number'?T:0;if(HSC.bt!==t){HSC.bt=t;HSC.bud=0}if(HSC.bud<1){HSC.bud++;return L}return L==0&&hsHas(sp,k,1)?1:2}
 function hsG(sp,ph,v,L){const k=ph+4*v,G=sp.gm||(sp.gm=[]),A=L==0?G:(G['l'+L]||(G['l'+L]=[]));if(A[k])return A[k];const o=HSC.on,l0=HSC.L;HSC.L=L;if(L==2)HSC.on=false;try{return A[k]=hmGeo(sp,ph,v)}finally{HSC.on=o;HSC.L=l0}}
 hmG0=function(sp,ph,v){return hsG(sp,ph,v,hsEff(sp,ph,v))};
-hmM3=function(sp,ph,v){const L=hsEff(sp,ph,v),m=sp.m3||(sp.m3={}),k=ph+4*v+L*100000;return m[k]||(m[k]=hmMeshOf(sp,hsG(sp,ph,v,L)))};
-{const _d=drawHum;drawHum=function(s,...a){const e=s&&s.h;if(!e||s.rg)return _d.call(this,s,...a);const d=Math.hypot(e.x-P.x,e.y-P.y);HSC.L=d<HSC.NEAR?0:d<HSC.MID?1:2;if(HSC.L==0&&e.hrx&&T-e.hrx.t<.62)HSC.L=1;/* a person flinching from a hit is rebuilt every few frames: the lighter body for that half second */try{return _d.call(this,s,...a)}finally{HSC.L=0}}}
+hmM3=function(sp,ph,v){const L=hsEff(sp,ph,v),m=sp.m3||(sp.m3={}),k=ph+4*v+L*100000;let F=m[k];if(!F){F=m[k]=hmMeshOf(sp,hsG(sp,ph,v,L));if(L==0&&sp.gm)sp.gm[ph+4*v]=undefined}if(L<2)hsTouch(sp,k,F);return F};
+{const _d=drawHum;drawHum=function(s,...a){const e=s&&s.h;if(!e||s.rg)return _d.call(this,s,...a);const d=Math.hypot(e.x-P.x,e.y-P.y);HSC.L=d<HSC.NEAR?0:d<HSC.MID?1:2;if(HSC.L==0&&e.hrx&&T-e.hrx.t<.62)HSC.L=1;/* 0.9.530: the passing poses (16 swing frames, reload frames, emotes) are on screen a moment each: the lighter body; the full sculpt is for standing and walking */if(HSC.L==0){const v_=typeof humV=='function'?humV(e)%100:0;if(v_!==0&&v_!==24)HSC.L=1}/* a person flinching from a hit is rebuilt every few frames: the lighter body for that half second */try{return _d.call(this,s,...a)}finally{HSC.L=0}}}
 }
 HSC.L=0;HSC.NEAR=4;HSC.MID=10;
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hsInstall);else hsInstall();
