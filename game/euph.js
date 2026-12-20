@@ -48,7 +48,7 @@ addEventListener('load',()=>{
  {const _h=hit;hit=function(e,a,w){const r=_h(e,a,w);try{if(e&&(e.hum||e.rp)&&e.fr&&e.euHitT!==T&&!e.dead){const fa=e.fa===undefined?(e.fa2||0):e.fa,ang=Math.atan2(e.y-P.y,e.x-P.x),sf=Math.sin(fa),cf=Math.cos(fa),wx=Math.cos(ang),wy=Math.sin(ang);let dx=wx*sf-wy*cf,dz=wx*cf+wy*sf;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
    const s=Math.max(.3,Math.min(2.4,(a||10)/30))*(w&&w.m?1.3:1),p=w&&w.m?(Math.random()<.5?5:6):3;euImpulse(e,p,[(Math.random()-.5)*8,w&&w.m?22:28,-dz*3],[dx,0,dz],s);e.euHitT=T;euFight(e,p,s,w)}}catch(er){}return r}}
  /* drawing: a body that's moving is rebuilt from its skeleton every frame */
- {const _d=drawHum;drawHum=function(s,...a){const e=s&&s.h;if(e&&e.eu&&!s.rg){if(!e.hrx)e.hrx={p:3,sd:1,s:0,dx:0,dz:1};e.hrx.t=T-.05;e.hrM=null;EUCUR=e}try{return _d(s,...a)}finally{EUCUR=null}}}
+ {const _d=drawHum;drawHum=function(s,...a){const e=s&&s.h;if(e&&e.eu&&!s.rg){if(!e.hrx)e.hrx={p:3,sd:1,s:0,dx:0,dz:1};e.hrx.t=T-.05;/* 0.9.525: the bent body is rebuilt 15 times a second, not every frame */if(!e.hrM||!e.euRb||T-e.euRb>=1/15||T<e.euRb){e.hrM=null;e.euRb=T}EUCUR=e}try{return _d(s,...a)}finally{EUCUR=null}}}
  {const _r=hmReact;hmReact=function(G,rx){if(EUCUR&&EUCUR.eu)return euApply(G,EUCUR);return _r(G,rx)}}
  /* the springs run every frame for every body that's moving */
  {const _u=update;update=function(dt){_u(dt);try{const d=Math.min(dt,.05);for(const e of E)if(e.eu)euStep(e,d);if(typeof RP!='undefined')for(const p of RP)if(p.eu)euStep(p,d)}catch(er){}}}

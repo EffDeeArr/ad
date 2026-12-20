@@ -55,12 +55,19 @@ function hsHand(ctx,sp,W,f,side){const T=hsGet('hand'+(ctx.lo?'~':''))||hsGet('h
  hsPut(ctx,T,X,n=>hsNm([x[0]*n[0]*side+y[0]*n[1]+z[0]*n[2]*side,x[1]*n[0]*side+y[1]*n[1]+z[1]*n[2]*side,x[2]*n[0]*side+y[2]*n[1]+z[2]*n[2]*side]),hsCols(sp,{ir:[0,0,0]}));return true}
 /* detail by distance: the full sculpt up close, a lighter sculpt in the middle distance, and the old low-poly figure far off
    (it is only a few pixels there). Each level keeps its own built poses. */
-HSC.L=0;HSC.NEAR=6;HSC.MID=13;
+HSC.L=0;HSC.NEAR=4;HSC.MID=10;
 function hsInstall(){if(HSC.inst||typeof drawHum!='function')return;HSC.inst=1;
 /* the levels live inside the same caches the game already clears (sp.gm, sp.m3), so a rebuilt person drops all of them */
-hmG0=function(sp,ph,v){const L=HSC.on?HSC.L:2,k=ph+4*v,G=sp.gm||(sp.gm=[]),A=L==0?G:(G['l'+L]||(G['l'+L]=[]));if(A[k])return A[k];const o=HSC.on;if(L==2)HSC.on=false;try{return A[k]=hmGeo(sp,ph,v)}finally{HSC.on=o}};
-hmM3=function(sp,ph,v){const L=HSC.on?HSC.L:2,m=sp.m3||(sp.m3={}),k=ph+4*v+L*100000;return m[k]||(m[k]=hmMeshOf(sp,hmG0(sp,ph,v)))};
-{const _d=drawHum;drawHum=function(s,...a){const e=s&&s.h;if(!e||s.rg)return _d.call(this,s,...a);const d=Math.hypot(e.x-P.x,e.y-P.y);HSC.L=d<HSC.NEAR?0:d<HSC.MID?1:2;try{return _d.call(this,s,...a)}finally{HSC.L=0}}}
+/* 0.9.525: a frame builds at most one new sculpted pose; anyone else needing a pose that is not built yet is drawn this frame from the lighter
+   level that is (or the old figure), so walking crowds and new angles no longer stall the frame */
+HSC.bud=0;HSC.bt=-1;
+const hsHas=(sp,k,l)=>{const G=sp.gm;if(!G)return false;const A=l==0?G:G['l'+l];return!!(A&&A[k])};
+function hsEff(sp,ph,v){const L=HSC.on?HSC.L:2;if(L>=2)return 2;const k=ph+4*v;if(hsHas(sp,k,L))return L;
+ const t=typeof T=='number'?T:0;if(HSC.bt!==t){HSC.bt=t;HSC.bud=0}if(HSC.bud<1){HSC.bud++;return L}return L==0&&hsHas(sp,k,1)?1:2}
+function hsG(sp,ph,v,L){const k=ph+4*v,G=sp.gm||(sp.gm=[]),A=L==0?G:(G['l'+L]||(G['l'+L]=[]));if(A[k])return A[k];const o=HSC.on,l0=HSC.L;HSC.L=L;if(L==2)HSC.on=false;try{return A[k]=hmGeo(sp,ph,v)}finally{HSC.on=o;HSC.L=l0}}
+hmG0=function(sp,ph,v){return hsG(sp,ph,v,hsEff(sp,ph,v))};
+hmM3=function(sp,ph,v){const L=hsEff(sp,ph,v),m=sp.m3||(sp.m3={}),k=ph+4*v+L*100000;return m[k]||(m[k]=hmMeshOf(sp,hsG(sp,ph,v,L)))};
+{const _d=drawHum;drawHum=function(s,...a){const e=s&&s.h;if(!e||s.rg)return _d.call(this,s,...a);const d=Math.hypot(e.x-P.x,e.y-P.y);HSC.L=d<HSC.NEAR?0:d<HSC.MID?1:2;if(HSC.L==0&&e.hrx&&T-e.hrx.t<.62)HSC.L=1;/* a person flinching from a hit is rebuilt every few frames: the lighter body for that half second */try{return _d.call(this,s,...a)}finally{HSC.L=0}}}
 }
-HSC.L=0;HSC.NEAR=6;HSC.MID=13;
+HSC.L=0;HSC.NEAR=4;HSC.MID=10;
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hsInstall);else hsInstall();

@@ -489,7 +489,7 @@ function phReset(){for(const c of PHE.values())if(c.buf)phFree(c);PHE.clear();PH
 function pcHum(F,ox,oy,base,k,yaw,fl,olc,ht,cam){if(window.__glMesh!==meshFaces||gl.__fake||SHOPF||!F||!F.length||typeof hmVN!='function')return false;
  const la=!!(window.ANIME&&ANIME.on),FL=la?ANIME.lineArt(F):F;if(FL.__phBl===undefined){let b=0;for(const f of FL)if(f.bl){b=1;break}FL.__phBl=b}if(FL.__phBl)return false;
  let c=PHE.get(F);if(c&&c.FL!==FL){if(c.buf)phFree(c);PHE.delete(F);c=null}
- if(!c||!c.buf){if(!c){PHE.set(F,{FL,first:PCF,used:PCF});return false}if(c.first===PCF||PHB>=2){c.used=PCF;return false}PHB++;Object.assign(c,phBuild(F,FL))}
+ if(!c||!c.buf){if(!c){PHE.set(F,{FL,first:PCF,used:PCF});return false}if(c.first===PCF||PHB>=4){c.used=PCF;return false}PHB++;Object.assign(c,phBuild(F,FL))}
  c.used=PCF;const dd=(ox-P.x)**2+(oy-P.y)**2,fog=Math.max(30,256/(1+Math.sqrt(dd)*FKU)|0);
  PHD.push([c,ox,oy,base,k,Math.cos(yaw),Math.sin(yaw),fog,fl,olc,ht,cam]);return true}
 function phDraw(ps,dX,dY){if(!PHD.length)return;const pr=P_.hmesh;setCam(pr,dX,dY,ps);bindMat(pr);gl.uniform3f(pr.u.uEyeV,P.x,P.y,EZ);gl.uniform1f(pr.u.uAn,animeOn()?1:0);gl.uniform1f(pr.u.uHL,.07);
