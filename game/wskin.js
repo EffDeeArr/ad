@@ -186,7 +186,7 @@ function wsIcon(id,px){const S=px||64,c=document.createElement('canvas');c.width
 addEventListener('load',()=>{
  /* the model: a skinned weapon builds and caches under its own key (index.html adds w.sk to the cache key) */
  try{const _b=vmBuild;vmBuild=function(w){const M=_b.apply(this,arguments);try{if(w&&w.sk&&COS[w.sk]){M._wk=w.k;wsPaint(M,COS[w.sk].f)}}catch(e){}return M}}catch(e){}
- try{const _d=vmDraw;vmDraw=function(bx,by,w){try{if(w&&w.k){const id=wsGet(w.k);if(w.sk!==id)Object.defineProperty(w,'sk',{value:id,writable:true,configurable:true,enumerable:false})}}catch(e){}return _d.apply(this,arguments)}}catch(e){}
+ try{const _d=vmDraw;vmDraw=function(bx,by,w){try{if(w&&w.k){const id=w.cg&&w.cgSk!==undefined?w.cgSk:wsGet(w.k);/* 0.9.526: a custom gun keeps the skin picked when it was made */if(w.sk!==id)Object.defineProperty(w,'sk',{value:id,writable:true,configurable:true,enumerable:false})}}catch(e){}return _d.apply(this,arguments)}}catch(e){}
  /* saving: LOOT.ws rides along in ld_loot; reload it here, checked against what you own */
  try{const _l=lootLoad;lootLoad=function(){const r=_l.apply(this,arguments);try{const j=JSON.parse(localStorage.getItem('ld_loot')||'null');LOOT.ws={};if(j&&j.ws&&typeof j.ws=='object')for(const k in j.ws){const id=j.ws[k]|0;if(COS[id]&&COS[id].k==WSK_K&&COS[id].w==k&&LOOT.o.includes(id))LOOT.ws[k]=id}}catch(e){}return r};lootLoad()}catch(e){}
  /* 0.9.489: every cosmetic picture is drawn once and kept; opening Cosmetics again just copies them (building 133 skinned weapon models each time made it slow) */
