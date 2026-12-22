@@ -103,7 +103,7 @@ function create(opts) {
   }
 
   function pump() {
-    if (!sw) return;
+    if (!sw || (!hostPort && !tun)) return;   // 0.9.532: nothing can arrive unless a game is hosted or joined
     let n = 0;
     try {
       while (n++ < 400) {
@@ -147,7 +147,7 @@ function create(opts) {
         }
         timer = setInterval(pump, 15);
         if (timer.unref) timer.unref();
-        try { if (typeof mod.electronEnableSteamOverlay === 'function' && opts.overlay !== false) mod.electronEnableSteamOverlay(); } catch (e) {}
+        try { if (typeof mod.electronEnableSteamOverlay === 'function' && opts.overlay !== false) { mod.electronEnableSteamOverlay(true); if (opts.repaint) opts.repaint(); } } catch (e) {}
         log('Steam ready as ' + selfName);
       } catch (e) { sw = null; err = String(e && e.message || e); log('Steam unavailable: ' + err); }
       return api.status();

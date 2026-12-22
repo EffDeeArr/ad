@@ -114,7 +114,7 @@ function spr(src,w,h){const n=w*h,R=new Float32Array(n),G=new Float32Array(n),B=
 const PT={};
 function rng(sd){return()=>((sd=Math.imul(sd^sd>>>15,1|sd)+0x6D2B79F5|0)>>>0)%1e6/1e6}
 const hsla=(h,s,l,a)=>`hsla(${((h%360)+360)%360},${Math.round(clamp(s,0,1)*100)}%,${Math.round(clamp(l,0,1)*1000)/10}%,${a===undefined?1:a})`;
-function canvas(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.lineJoin='round';g.lineCap='round';return[c,g]}
+function canvas(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d',{willReadFrequently:true});g.lineJoin='round';g.lineCap='round';return[c,g]}
 function done(c){const a=new Uint32Array(c.getContext('2d').getImageData(0,0,256,256).data.buffer);a.__ap=1;return a}
 /* draw f nine times so anything crossing an edge continues on the other side (the texture tiles) */
 function tile(g,f){for(const dx of[-256,0,256])for(const dy of[-256,0,256]){g.save();g.translate(dx,dy);f();g.restore()}}
@@ -215,26 +215,32 @@ A.paint=PT;A.cel=src=>{if(!A.on)return src;if(src&&src.__ap)return src;let r=tex
 /* ---- the public side: cached, so each picture is redrawn once ---- */
 /* a sprite drawn by the game's own drawing code: redraw it at 4x, then cel-shade it: a shadow side away from the light, a rim of light
    toward it, and a thick ink outline around the silhouette */
-function celChar(a,W,H,o){o=o||{};const n=W*H,out=new Uint32Array(a);const al=i=>(a[i]>>>24);const solid=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&al(y*W+x)>140;
- const sx=Math.round(W*.045),sy=Math.round(H*.055),bx=Math.round(W*.085),by=Math.round(H*.095),hx=Math.round(W*.02),hy=Math.round(H*.025),ga=Math.round(W*.04),gb=Math.round(W*.065),ow=o.ow||Math.max(3,Math.round(W/52));
- let y0=H,y1=0;for(let i=0;i<n;i++)if(al(i)>140){const y=(i/W)|0;if(y<y0)y0=y;if(y>y1)y1=y}const ty=y0+(y1-y0)*.45;
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,v=a[i],A_=v>>>24;if(A_<=140)continue;let r=(v&255)/255,g=(v>>>8&255)/255,b=(v>>>16&255)/255;
-  [r,g,b]=grade(r,g,b,{sat:1.08,lift:.35});
+/* 0.9.532: same picture, several times quicker: colours already graded are remembered, the edge tests use a plain mask, and the working arrays (1 MB a
+   sprite) are kept and reused instead of being thrown away */
+const CC={k:new Int32Array(8192).fill(-1),v:new Float64Array(8192*3),sz:0},CCO={sat:1.08,lift:.35};
+function celChar(a,W,H,o){o=o||{};const n=W*H;if(CC.sz!==n){CC.sz=n;CC.m=new Uint8Array(n);CC.out=new Uint32Array(n);CC.D=new Float32Array(n);CC.NI=new Int32Array(n)}
+ const M=CC.m,out=CC.out,D=CC.D,NI=CC.NI,CK=CC.k,CV=CC.v;let y0=H,y1=0;for(let i=0;i<n;i++){const s=(a[i]>>>24)>140?1:0;M[i]=s;if(s){const y=(i/W)|0;if(y<y0)y0=y;if(y>y1)y1=y}}
+ const sx=Math.round(W*.045),sy=Math.round(H*.055),bx=Math.round(W*.085),by=Math.round(H*.095),bx2=Math.round(bx*.5),hx=Math.round(W*.02),hy=Math.round(H*.025),ga=Math.round(W*.04),gb=Math.round(W*.065),ow=o.ow||Math.max(3,Math.round(W/52));
+ const ty=y0+(y1-y0)*.45,shn=o.shine!==0;out.set(a);
+ for(let y=y0;y<=y1;y++)for(let x=0,i=y*W;x<W;x++,i++){if(!M[i])continue;const v=a[i],rgb=v&0xffffff,h=(Math.imul(rgb,2654435761)>>>19)&8191,q=h*3;
+  if(CK[h]!==rgb){const c=grade((v&255)/255,(v>>>8&255)/255,(v>>>16&255)/255,CCO);CK[h]=rgb;CV[q]=c[0];CV[q+1]=c[1];CV[q+2]=c[2]}let r=CV[q],g=CV[q+1],b=CV[q+2];
   /* one hard-edged shadow tone on the side away from the light (upper left), bluish like a cel shadow paint */
-  if(!solid(x+bx,y+by)||!solid(x+Math.round(bx*.5),y+by)||!solid(x+sx,y+sy)){r=r*.6+.01;g=g*.58+.01;b=b*.68+.07}
-  else if(!solid(x-hx,y-hy)){r=Math.min(1,r*1.2+.08);g=Math.min(1,g*1.2+.08);b=Math.min(1,b*1.18+.1)}/* light rim */
+  if(y+by>=H||x+bx>=W||!M[i+by*W+bx]||!M[i+by*W+bx2]||!M[i+sy*W+sx]){r=r*.6+.01;g=g*.58+.01;b=b*.68+.07}
+  else if(x<hx||y<hy||!M[i-hy*W-hx]){r=Math.min(1,r*1.2+.08);g=Math.min(1,g*1.2+.08);b=Math.min(1,b*1.18+.1)}/* light rim */
   /* a gloss stroke: a thin band just inside the lit edge, in the top half */
-  else if(o.shine!==0&&y<ty&&solid(x-ga,y-ga)&&!solid(x-gb,y-gb)&&solid(x+ga*2,y+ga*2)){r=r*.35+.65;g=g*.35+.65;b=b*.3+.7}
-  out[i]=pack(r,g,b,A_)}
+  else if(shn&&y<ty&&x>=ga&&y>=ga&&M[i-ga*W-ga]&&(x<gb||y<gb||!M[i-gb*W-gb])&&x+ga*2<W&&y+ga*2<H&&M[i+ga*2*W+ga*2]){r=r*.35+.65;g=g*.35+.65;b=b*.3+.7}
+  out[i]=pack(r,g,b,v>>>24)}
  /* the outline: transparent pixels within ow of the silhouette become ink (a dark shade of the colour beside them) */
  const res=new Uint32Array(out);
  /* distance to the silhouette (two-pass chamfer), carrying along which solid pixel is nearest */
- const D=new Float32Array(n).fill(1e9),NI=new Int32Array(n).fill(-1);for(let i=0;i<n;i++)if(al(i)>140){D[i]=0;NI[i]=i}
- const rel=(i,j,c)=>{if(D[j]+c<D[i]){D[i]=D[j]+c;NI[i]=NI[j]}};
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(x>0)rel(i,i-1,1);if(y>0){rel(i,i-W,1);if(x>0)rel(i,i-W-1,1.414);if(x<W-1)rel(i,i-W+1,1.414)}}
- for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){const i=y*W+x;if(x<W-1)rel(i,i+1,1);if(y<H-1){rel(i,i+W,1);if(x<W-1)rel(i,i+W+1,1.414);if(x>0)rel(i,i+W-1,1.414)}}
+ for(let i=0;i<n;i++)if(M[i]){D[i]=0;NI[i]=i}else{D[i]=1e9;NI[i]=-1}
+ for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){let d=D[i];if(d===0)continue;let k=NI[i],t;if(x>0&&(t=D[i-1]+1)<d){d=D[i]=t;d=D[i];k=NI[i-1]}if(y>0){if((t=D[i-W]+1)<d){D[i]=t;d=D[i];k=NI[i-W]}if(x>0&&(t=D[i-W-1]+1.414)<d){D[i]=t;d=D[i];k=NI[i-W-1]}if(x<W-1&&(t=D[i-W+1]+1.414)<d){D[i]=t;d=D[i];k=NI[i-W+1]}}NI[i]=k}
+ for(let y=H-1,i=n-1;y>=0;y--)for(let x=W-1;x>=0;x--,i--){let d=D[i];if(d===0)continue;let k=NI[i],t;if(x<W-1&&(t=D[i+1]+1)<d){D[i]=t;d=D[i];k=NI[i+1]}if(y<H-1){if((t=D[i+W]+1)<d){D[i]=t;d=D[i];k=NI[i+W]}if(x<W-1&&(t=D[i+W+1]+1.414)<d){D[i]=t;d=D[i];k=NI[i+W+1]}if(x>0&&(t=D[i+W-1]+1.414)<d){D[i]=t;d=D[i];k=NI[i+W-1]}}NI[i]=k}
  for(let i=0;i<n;i++){if(D[i]<=0||D[i]>ow+.5)continue;const c=a[NI[i]];const e=D[i]>ow-.5?Math.round(255*(ow+.5-D[i])):255;res[i]=pack((c&255)/255*.18+.03,(c>>>8&255)/255*.16+.02,(c>>>16&255)/255*.22+.07,Math.max(e,150))}
  res.__as=1;return res}
+A._celChar=celChar;
+/* is this picture ready to draw (nothing to work out)? */
+A.ready=arr=>!A.on||!arr||!!arr.__as||!!arr.__cel||sprC.has(arr);
 /* only the ink outline (for pictures that already have their own cel shading, like the people and monsters drawn by hmRender) */
 function outlineOnly(u,W,ow){const n=W*W,al=i=>u[i]>>>24,res=new Uint32Array(u);const D=new Float32Array(n).fill(1e9),NI=new Int32Array(n).fill(-1);for(let i=0;i<n;i++)if(al(i)>140){D[i]=0;NI[i]=i}
  const rel=(i,j,c)=>{if(D[j]+c<D[i]){D[i]=D[j]+c;NI[i]=NI[j]}};

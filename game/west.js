@@ -276,7 +276,7 @@ function westWarm(){if(WWARM)return;let jobs;try{jobs=westTexJobs()}catch(er){re
  const step=()=>{if(!WTXC||WTXC!==C){WWARM=null;return}const t0=performance.now();if(!C.F){C.F=wFloorTex()}while(i<J.length&&performance.now()-t0<12){const[key,f]=J[i++];if(!C.m[key])try{C.m[key]=f()}catch(er){}}if(i<J.length)setTimeout(step,8);else WWARM=null};setTimeout(step,30)}
 /* the outlaw's face for the poster: the head of his own drawn figure, from the front */
 function wFace(e){const sp=e.fr.spec,img=hmRender(sp,0,0);const S=Math.round(Math.sqrt(img.length));const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');const id=x.createImageData(S,S);new Uint32Array(id.data.buffer).set(img);x.putImageData(id,0,0);
- const o=document.createElement('canvas');o.width=40;o.height=34;const q=o.getContext('2d');q.fillStyle='#bca478';q.fillRect(0,0,40,34);q.imageSmoothingEnabled=true;const hs=S*.3;q.drawImage(c,S/2-hs/2,0,hs,hs*.85,0,0,40,34);
+ const o=document.createElement('canvas');o.width=40;o.height=34;const q=o.getContext('2d',{willReadFrequently:true});q.fillStyle='#bca478';q.fillRect(0,0,40,34);q.imageSmoothingEnabled=true;const hs=S*.3;q.drawImage(c,S/2-hs/2,0,hs,hs*.85,0,0,40,34);
  const d=q.getImageData(0,0,40,34),a=d.data;for(let i=0;i<a.length;i+=4){const l=(a[i]*.3+a[i+1]*.59+a[i+2]*.11);a[i]=Math.min(255,l*.9+40);a[i+1]=Math.min(255,l*.78+30);a[i+2]=Math.min(255,l*.55+18)}q.putImageData(d,0,0);return o}
 
 /* ---------------- the props (numbered from 3000, drawn by drawProp; collision from their exact pieces like every other prop) ---------------- */

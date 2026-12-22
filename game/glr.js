@@ -402,7 +402,7 @@ if(bl){r=c[0]/255;g_=c[1]/255;b=c[2]/255;a=bl}else if(AFOG&&!f.em&&!f.e){/* anim
  if(tx_){r=Math.min(1,c0*tn*tr_*D+fl/255);g_=Math.min(1,c1*tn*tg_*D+fl/255);b=Math.min(1,c2*tn*tb_*D+fl/255)}else{r=Math.min(1,(c0*tn*tr_)*D+AFOG[0]*(1-D)+fl/255);g_=Math.min(1,(c1*tn*tg_)*D+AFOG[1]*(1-D)+fl/255);b=Math.min(1,(c2*tn*tb_+(tn<1?.025:0))*D+AFOG[2]*(1-D)+fl/255)}a=1}
 else{const lit=Math.max(0,nx*Lx+ny*Ly+nz*Lz),ff=f.em?255:f.e?Math.min(255,fog*1.5|0):(fog*(.5+.6*lit)|0);r=Math.min(255,((c[0]*ff)>>8)+fl)/255;g_=Math.min(255,((c[1]*ff)>>8)+fl)/255;b=Math.min(255,((c[2]*ff)>>8)+fl)/255;a=1}
 const dst=bl?1:0;const A=bl?mBV:mV;let nn=bl?mBN:mN;const need=nn+(np-2)*3*10;const AA=grow(A,need);if(bl)mBV=AA;else mV=AA;
-const sk_=!bl&&f.sk!==undefined&&f.uv,tx=sk_||(MX&&!bl&&f.uv&&f.mt!==undefined);for(let t=1;t<np-1;t++){for(const pi of[0,t,t+1]){const p=f.p[pi];AA[nn++]=ox+(p[0]*yc+p[2]*ys)*k;AA[nn++]=oy+(-p[0]*ys+p[2]*yc)*k;AA[nn++]=base+p[1]*k;AA[nn++]=r;AA[nn++]=g_;AA[nn++]=b;AA[nn++]=a;if(tx){const q=f.uv[pi];AA[nn++]=q[0];AA[nn++]=q[1];AA[nn++]=sk_?100+f.sk:2+f.mt}else{AA[nn++]=0;AA[nn++]=0;AA[nn++]=f.em?-1:0}}}
+const sk_=!bl&&f.sk!==undefined&&f.uv,tx=sk_||(MX&&!bl&&f.uv&&f.mt!==undefined);for(let t=1;t<np-1;t++){for(let vi=0;vi<3;vi++){const pi=vi?t+vi-1:0;const p=f.p[pi];AA[nn++]=ox+(p[0]*yc+p[2]*ys)*k;AA[nn++]=oy+(-p[0]*ys+p[2]*yc)*k;AA[nn++]=base+p[1]*k;AA[nn++]=r;AA[nn++]=g_;AA[nn++]=b;AA[nn++]=a;if(tx){const q=f.uv[pi];AA[nn++]=q[0];AA[nn++]=q[1];AA[nn++]=sk_?100+f.sk:2+f.mt}else{AA[nn++]=0;AA[nn++]=0;AA[nn++]=f.em?-1:0}}}
 if(bl)mBN=nn;else mN=nn}}
 /* ---------- ray traced shadows from things that move ----------
    With hardware ray tracing on, every frame the characters' real model triangles, the props, chests and turrets, and a solid body for each character drawn as a flat image are sent to the native renderer through a draw that is clipped away (it draws nothing). The native renderer builds a small ray tracing structure from them each frame, so the shadow rays hit them like any other geometry. */
@@ -410,7 +410,7 @@ let occArr=new Float32Array(60000),occN=0;
 function occCollect(faces,ox,oy,base,k,yaw,col,fl){const yc=Math.cos(yaw),ys=Math.sin(yaw);
 for(const f of faces){if(f.bl)continue;const c=f.t?col:f.c;if(!c)continue;const np=f.p.length;if(np<3)continue;
 if(occN+(np-2)*9>occArr.length){const a2=new Float32Array(occArr.length*2);a2.set(occArr);occArr=a2}
-for(let t=1;t<np-1;t++)for(const pi of[0,t,t+1]){const p=f.p[pi];occArr[occN++]=ox+(p[0]*yc+p[2]*ys)*k;occArr[occN++]=oy+(-p[0]*ys+p[2]*yc)*k;occArr[occN++]=base+p[1]*k}}}
+for(let t=1;t<np-1;t++)for(let vi=0;vi<3;vi++){const pi=vi?t+vi-1:0;const p=f.p[pi];occArr[occN++]=ox+(p[0]*yc+p[2]*ys)*k;occArr[occN++]=oy+(-p[0]*ys+p[2]*yc)*k;occArr[occN++]=base+p[1]*k}}}
 const OCR=[[0,0],[.1,.7],[.45,1],[.8,.82],[1,0]];
 function occBody(x,y,z0,r,h){const NS=8;if(occN+(OCR.length-1)*NS*18>occArr.length){const a2=new Float32Array(occArr.length*2);a2.set(occArr);occArr=a2}
 const pt=(ri,i)=>{const R=OCR[ri],a=i/NS*6.2832;return[x+Math.cos(a)*r*R[1],y+Math.sin(a)*r*R[1],z0+h*R[0]]},tr=(a,b,c)=>{for(const p of[a,b,c]){occArr[occN++]=p[0];occArr[occN++]=p[1];occArr[occN++]=p[2]}};
@@ -476,7 +476,7 @@ function phBuild(F,FL){const N=F.length,V=hmVN(F);let nv=0,nh=0;
  const A=new Float32Array(nv*25);let o=0;const MX=TSZ==256;
  const put=(i,f)=>{const np=f.p.length,vn=i<N?V[i]:null,q0=f.p[0],v0=vn?vn[0]:[0,0,0],c=f.c||[0,0,0],model=!f.t&&!!f.c;
   const sk_=f.sk!==undefined&&f.uv,tx=sk_||(MX&&f.uv&&f.mt!==undefined),fg=(f.em?1:0)|(f.e?2:0)|(f.uv&&(f.sk!==undefined||(MX&&f.mt!==undefined))?4:0)|(model?0:8);
-  for(let t=1;t<np-1;t++)for(const pi of[0,t,t+1]){const q=f.p[pi],vv=vn?vn[pi]:[0,0,0];A[o++]=q[0];A[o++]=q[1];A[o++]=q[2];A[o++]=vv[0];A[o++]=vv[1];A[o++]=vv[2];A[o++]=q0[0];A[o++]=q0[1];A[o++]=q0[2];A[o++]=v0[0];A[o++]=v0[1];A[o++]=v0[2];A[o++]=f.n[0];A[o++]=f.n[1];A[o++]=f.n[2];A[o++]=c[0];A[o++]=c[1];A[o++]=c[2];A[o++]=fg;
+  for(let t=1;t<np-1;t++)for(let vi=0;vi<3;vi++){const pi=vi?t+vi-1:0;const q=f.p[pi],vv=vn?vn[pi]:[0,0,0];A[o++]=q[0];A[o++]=q[1];A[o++]=q[2];A[o++]=vv[0];A[o++]=vv[1];A[o++]=vv[2];A[o++]=q0[0];A[o++]=q0[1];A[o++]=q0[2];A[o++]=v0[0];A[o++]=v0[1];A[o++]=v0[2];A[o++]=f.n[0];A[o++]=f.n[1];A[o++]=f.n[2];A[o++]=c[0];A[o++]=c[1];A[o++]=c[2];A[o++]=fg;
    if(tx){const u=f.uv[pi];A[o++]=u[0];A[o++]=u[1];A[o++]=sk_?100+f.sk:2+f.mt}else{A[o++]=0;A[o++]=0;A[o++]=f.em?-1:0}A[o++]=0;A[o++]=0;A[o++]=0}};
  /* the outline shell is made from the first N faces (the model itself); the anime ink strips come after them and have no shell */
  for(let i=0;i<N;i++){const f=FL[i];if(f.p&&f.p.length>=3)put(i,f)}
@@ -521,7 +521,7 @@ function pcVerts(items){const MX=TSZ==256,an=animeOn(),Lx=-.4,Ly=-.3,Lz=.86;let 
    if(an&&!f.em&&!f.e){const tn=lit>.32?1.04:.64,sb=lit>.32?0:.03,tx_=f.uv&&(f.sk!==undefined||(MX&&f.mt!==undefined));if(tx_){r=c[0]/255*tn;g=c[1]/255*tn;b=c[2]/255*tn;m=0}else{r=c[0]/255*tn*(sb?.9:1);g=c[1]/255*tn*(sb?.94:1);b=c[2]/255*tn+sb;m=1}}
    else{r=c[0];g=c[1];b=c[2];m=f.em?4:f.e?3:2;kk=.5+.6*lit}
    const sk_=f.sk!==undefined&&f.uv,tx=sk_||(MX&&f.uv&&f.mt!==undefined);
-   for(let t=1;t<np-1;t++)for(const pi of[0,t,t+1]){const v=f.p[pi];A[o++]=ox+(v[0]*yc+v[2]*ys)*k;A[o++]=oy+(-v[0]*ys+v[2]*yc)*k;A[o++]=base+v[1]*k;A[o++]=r;A[o++]=g;A[o++]=b;A[o++]=1;
+   for(let t=1;t<np-1;t++)for(let vi=0;vi<3;vi++){const pi=vi?t+vi-1:0;const v=f.p[pi];A[o++]=ox+(v[0]*yc+v[2]*ys)*k;A[o++]=oy+(-v[0]*ys+v[2]*yc)*k;A[o++]=base+v[1]*k;A[o++]=r;A[o++]=g;A[o++]=b;A[o++]=1;
     if(tx){const u=f.uv[pi];A[o++]=u[0];A[o++]=u[1];A[o++]=sk_?100+f.sk:2+f.mt}else{A[o++]=0;A[o++]=0;A[o++]=f.em?-1:0}
     A[o++]=nx;A[o++]=ny;A[o++]=nz;A[o++]=nd;A[o++]=ox;A[o++]=oy;A[o++]=m;A[o++]=kk}}}
  let buf=null,vao=null;if(o){buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,A.subarray(0,o),gl.STATIC_DRAW);
@@ -548,7 +548,8 @@ function pcMark(p){if(window.__glMesh!==meshFaces||gl.__fake||SHOPF)return false
  const cx=Math.floor(p.x/PCS),cy=Math.floor(p.y/PCS),id=cx*4096+cy;let c=PCC.get(id);
  if(!c){if(PCB>=3)return false;PCB++;c=pcBuild(cx,cy);PCC.set(id,c)}
  if(!c.set.has(p))return false;c.used=PCF;if(c.n)PCM.add(c);return true}
-function pcFrame(){PCB=0;PHB=0;PCF++;PCM.clear();PHD.length=0;
+let SPT=0;
+function pcFrame(){SPT=0;PCB=0;PHB=0;PCF++;PCM.clear();PHD.length=0;
  if(PCF%120==60)for(const[F,c]of PHE)if(PCF-c.used>600){if(c.buf)phFree(c);PHE.delete(F)}
  if(PCF%120==0){for(const[id,c]of PCC)if(PCF-c.used>600){pcFree(c);PCC.delete(id)}for(const[o,c]of PCO)if(PCF-c.used>600){pcFree(c);PCO.delete(o)}for(const[q,f]of PCQ)if(PCF-f>60)PCQ.delete(q)}}
 function pcDraw(dX,dY,plX,plY,inv,ps){if(!PCM.size)return;const pr=P_.pmesh;setCam(pr,dX,dY,ps);bindMat(pr);
@@ -609,7 +610,8 @@ sprData[o++]=sx;sprData[o++]=sy;sprData[o++]=zb;sprData[o++]=ss;sprData[o++]=f;s
 if(!sprBuf)sprBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,sprBuf);gl.bufferData(gl.ARRAY_BUFFER,sprData.subarray(0,n*bsz),gl.STREAM_DRAW);
 /* aA = (x,y,z), aB = (size, fog, flash, alpha), aC = (0,0,0,outline) */
 const A=pr.a;const l1=A.aA,l2=A.aB,l3=A.aO;gl.enableVertexAttribArray(l1);gl.enableVertexAttribArray(l2);gl.enableVertexAttribArray(l3);gl.vertexAttribPointer(l1,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(l2,4,gl.FLOAT,false,32,12);gl.vertexAttribPointer(l3,1,gl.FLOAT,false,32,28);gl.vertexAttribDivisor(l1,1);gl.vertexAttribDivisor(l2,1);gl.vertexAttribDivisor(l3,1);
-gl.bindTexture(gl.TEXTURE_2D,texOf(animeOn()?ANIME.char(t):t,0,0,false));gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n);gl.vertexAttribDivisor(l1,0);gl.vertexAttribDivisor(l2,0);gl.vertexAttribDivisor(l3,0)};
+let tt=t;if(animeOn()){if(ANIME.ready(t))tt=ANIME.char(t);else if(SPT<4){const t0=performance.now();tt=ANIME.char(t);SPT+=performance.now()-t0}}/* 0.9.532: new pictures are inked for at most about 4 ms a frame; any more show plain for that frame */
+gl.bindTexture(gl.TEXTURE_2D,texOf(tt,0,0,false));gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n);gl.vertexAttribDivisor(l1,0);gl.vertexAttribDivisor(l2,0);gl.vertexAttribDivisor(l3,0)};
 gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
 for(const[t,arr]of sb){const opq=arr.filter(s=>!s.al&&s.ga===undefined),bl=arr.filter(s=>s.al||s.ga!==undefined);if(opq.length)flush(opq,t);if(bl.length)sblend.push([t,bl])}
 /* see-through sprites (enemy shots) are drawn after the solid 3D meshes, so the depth test hides them behind an enemy that is really in front of them and the enemy's own body can no longer paint over a shot that is in front of it */
@@ -638,15 +640,17 @@ else{let src=fbo;if(fbS){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fbo);gl.bindFram
 gl.bindFramebuffer(gl.READ_FRAMEBUFFER,src);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);gl.blitFramebuffer(0,0,w,h,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
 if(gl.__fake)ARBN.endFrame();
 return true}
+let DCA=new Float32Array(4200);const DCL=[];
 function decals(dX,dY,plX,plY,ps){let any=false;for(const d of DEC)if(d.wall||d.flat){any=true;break}if(!any)return;const pr=P_.world;setCam(pr,dX,dY,ps);gl.uniform1f(pr.u.uFK,FKU);gl.uniform1f(pr.u.uAT,.505);gl.uniform1f(pr.u.uWash,0);gl.uniform1f(pr.u.uCF,0);gl.uniform1i(pr.u.uTex,0);gl.activeTexture(gl.TEXTURE0);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-2,-2);
-const kw=ZV*2*Math.hypot(plX,plY)*H/W;const tmp=new Float32Array(42);let nfl=0;
+/* 0.9.532: every mark goes into one buffer, sent once (each one used to be its own buffer: up to a few hundred new buffers a frame after a long fight) */
+const kw=ZV*2*Math.hypot(plX,plY)*H/W;if(DCA.length<DEC.length*42)DCA=new Float32Array(Math.max(DEC.length*42,DCA.length*2));DCL.length=0;const tmp=DCA;let o=0;
 for(const d of DEC){if(!d.wall&&!d.flat)continue;const dx=d.x-P.x,dy=d.y-P.y;if(d.wall&&dx*d.nx+dy*d.ny>=-.01)continue;const ty=dx*dX+dy*dY;if(ty<(d.flat?-.6:.2)||ty>28)continue;
-let P4;if(d.flat){if(!nfl++)gl.depthMask(false);gl.polygonOffset(-1,-4);/* flat decals overlap at the same height. They get one small, fixed depth bias (just enough to sit on the floor) and write no depth, so the newest (drawn last) lands on top of older ones without flicker. A bias that grew with every decal pushed far blood in front of enemies, props and walls */ /* blood on the ground: a flat quad lying on the floor, turned to the direction it was sprayed */const h=d.sz/2*(typeof bdGk=='function'?bdGk(d):1),cr=Math.cos(d.rot||0)*h,sr=Math.sin(d.rot||0)*h,q=(u,v)=>[d.x+u*cr-v*sr,d.y+u*sr+v*cr,d.z];P4=[q(-1,-1),q(1,-1),q(1,1),q(-1,1)]}else{gl.polygonOffset(-2,-2);const hw=d.sz*kw/2,hh=d.sz/2,rx=d.ny,ry=-d.nx,ox=d.nx*.004,oy=d.ny*.004;
+let P4;if(d.flat){/* flat decals overlap at the same height. They get one small, fixed depth bias (just enough to sit on the floor) and write no depth, so the newest (drawn last) lands on top of older ones without flicker. A bias that grew with every decal pushed far blood in front of enemies, props and walls */ /* blood on the ground: a flat quad lying on the floor, turned to the direction it was sprayed */const h=d.sz/2*(typeof bdGk=='function'?bdGk(d):1),cr=Math.cos(d.rot||0)*h,sr=Math.sin(d.rot||0)*h,q=(u,v)=>[d.x+u*cr-v*sr,d.y+u*sr+v*cr,d.z];P4=[q(-1,-1),q(1,-1),q(1,1),q(-1,1)]}else{const hw=d.sz*kw/2,hh=d.sz/2,rx=d.ny,ry=-d.nx,ox=d.nx*.004,oy=d.ny*.004;
 const a=[d.x-rx*hw+ox,d.y-ry*hw+oy,d.z+hh],b=[d.x+rx*hw+ox,d.y+ry*hw+oy,d.z+hh],c=[d.x+rx*hw+ox,d.y+ry*hw+oy,d.z-hh],e=[d.x-rx*hw+ox,d.y-ry*hw+oy,d.z-hh];P4=[a,b,c,e]}
-const UV=[[0,0],[1,0],[1,1],[0,1]];let o=0;for(const i of[0,1,2,0,2,3]){tmp[o++]=P4[i][0];tmp[o++]=P4[i][1];tmp[o++]=P4[i][2];tmp[o++]=UV[i][0];tmp[o++]=UV[i][1];tmp[o++]=1;tmp[o++]=40}
+for(let vi=0;vi<6;vi++){const i=vi<3?vi:vi==3?0:vi-2,q=P4[i];tmp[o++]=q[0];tmp[o++]=q[1];tmp[o++]=q[2];tmp[o++]=i==1||i==2?1:0;tmp[o++]=i>1?1:0;tmp[o++]=1;tmp[o++]=40}DCL.push(d)}
 /* aF = (shade multiplier, fog floor); the fog factor uses the distance like the software renderer */
-for(let i=0;i<6;i++){tmp[i*7+5]=1;tmp[i*7+6]=40}
-gl.uniform1f(pr.u.uFK,FKU);gl.bindTexture(gl.TEXTURE_2D,texOf(d.t,0,0,false));drawDyn(pr,tmp,42,[['aPos',3,7,0],['aUV',2,7,3],['aF',2,7,5]])}
+if(o){if(!dynBuf)dynBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,dynBuf);gl.bufferData(gl.ARRAY_BUFFER,tmp.subarray(0,o),gl.STREAM_DRAW);bindAttr(pr,'aPos',3,7,0,0);bindAttr(pr,'aUV',2,7,3,0);bindAttr(pr,'aF',2,7,5,0);
+ let nfl=0,pf=-1;for(let i=0;i<DCL.length;i++){const d=DCL[i],f=d.flat?1:0;if(f&&!nfl++)gl.depthMask(false);if(f!==pf){pf=f;if(f)gl.polygonOffset(-1,-4);else gl.polygonOffset(-2,-2)}gl.bindTexture(gl.TEXTURE_2D,texOf(d.t,0,0,false));gl.drawArrays(gl.TRIANGLES,i*6,6)}DCL.length=0}
 gl.disable(gl.POLYGON_OFFSET_FILL);gl.depthMask(true);gl.uniform1f(pr.u.uAT,0)}
 function drawShields(list,dX,dY,plX,plY,ps){const pr=P_.mesh;setCam(pr,dX,dY,ps);const d=[];
 for(const s of list){const nx=-Math.sin(s.sh.a),ny=Math.cos(s.sh.a),sh=s.sh;const cr=1-sh.hp/sh.mhp,en=DM&&sh.o&&!wAlly(sh),rc=en?255:80+cr*175,gc=en?110-cr*70:230-cr*150,bc=en?90-cr*60:255-cr*200;const fz=SW?(()=>{const f=swNearFloor(sh.x,sh.y,P.z);return f===f?f:P.z})():FHc(sh.x,sh.y);

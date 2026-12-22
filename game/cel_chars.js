@@ -18,7 +18,7 @@ function rnd(sd){let t=sd|0;return()=>{t=t+0x6D2B79F5|0;let r=Math.imul(t^t>>>15
 /* dusty, muted paint: greens and yellows (which glare at full strength) are held back more than reds and violets */
 function opal(hue,sat){const h=((hue%360)+360)%360,gy=h>45&&h<170?.72:1,s=Math.min(40,sat*.28+19)*gy;return{base:hsl(hue,s,54),shade:hsl(hue-10,s+6,34),deep:hsl(hue-18,s+8,21),light:hsl(hue+4,s+2,67),ink:BLK,mark:hsl(hue+150,s-4,58)}}
 const STEEL={base:'#9aa0b6',shade:'#5c6080',deep:'#34364e',light:'#d6dae8'},DBONE={base:'#e2d8c4',shade:'#a0919c',deep:'#6a5c74',light:'#f6f0e2'},GORE={base:'#8a2c44',shade:'#5c1830',deep:'#340c1c',light:'#b84a5c'},LEAF={base:hsl(104,24,44),shade:hsl(128,28,28),deep:hsl(150,30,17),light:hsl(92,28,58)};
-function canvas(){const c=document.createElement('canvas');c.width=c.height=SZ;const g=c.getContext('2d');g.scale(SC,SC);g.lineJoin='miter';g.miterLimit=3;g.lineCap='round';return[c,g]}
+function canvas(){const c=document.createElement('canvas');c.width=c.height=SZ;const g=c.getContext('2d',{willReadFrequently:true});g.scale(SC,SC);g.lineJoin='miter';g.miterLimit=3;g.lineCap='round';return[c,g]}
 function done(c){const a=new Uint32Array(c.getContext('2d').getImageData(0,0,SZ,SZ).data.buffer);a.__as=1;return a}
 function poly(q,pts){q.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)q.lineTo(pts[i][0],pts[i][1]);q.closePath()}
 /* ---- the inking ---- */

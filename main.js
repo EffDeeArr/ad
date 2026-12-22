@@ -9,13 +9,17 @@ const crypto = require('crypto');
 const { startServer } = require('./server');
 // Steam invites (see steam.js). Only switched on when the game was started from Steam (as a non-Steam shortcut), when started with
 // --steam, or when settings.json has "steam": true. Anything wrong with Steam just leaves it off.
-let steam = null, steamPendingJoin = null;
+let steam = null, steamPendingJoin = null, gameLive = false;
+ipcMain.on('game:live', (e, v) => { gameLive = v === true; });
 try {
   const sf = path.join(app.getPath('userData'), 'settings.json');
   let st = {}; try { st = JSON.parse(require('fs').readFileSync(sf, 'utf8')) || {}; } catch (x) {}
   const fromSteam = !!(process.env.SteamGameId || process.env.SteamAppId || process.env.STEAM_COMPAT_APP_ID || process.argv.includes('--steam'));
   if (st.steam !== false && (fromSteam || st.steam === true)) {
     steam = require('./steam').create({
+      // 0.9.532: the overlay needs a window that keeps drawing. steamworks.js does that by repainting the whole window 60 times a second on a timer of its own,
+      // on top of (and out of step with) the game's own frames. The game draws every frame while it is being played, so this only runs in the menus.
+      repaint: () => { setInterval(() => { if (gameLive) return; for (const w of BrowserWindow.getAllWindows()) { try { if (!w.isDestroyed() && !w.isMinimized()) w.webContents.invalidate(); } catch (x) {} } }, 1000 / 30).unref(); },
       appId: Number.isInteger(st.steamAppId) && st.steamAppId > 0 ? st.steamAppId : 480,
       log: s => console.log('[steam] ' + s),
       onJoin: r => {

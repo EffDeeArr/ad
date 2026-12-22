@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('native', {
   gpuStatus: () => ipcRenderer.invoke('gpu:status'),
   gpuSet: (m, k, a) => ipcRenderer.invoke('gpu:set', m, k, a),
   gpuRestart: () => ipcRenderer.invoke('gpu:restart'),
+  gameLive: v => ipcRenderer.send('game:live', !!v),
   fpsUnlock: v => ipcRenderer.invoke('fps:unlock', typeof v === 'number' ? v : (v ? 999 : 0)),
   fbList: (d, a) => ipcRenderer.invoke('fb:list', d, a),
   fbRead: f => ipcRenderer.invoke('fb:read', f),

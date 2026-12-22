@@ -16,7 +16,7 @@ const casC=(v)=>v<0?0:v>255?255:v|0;
 const casPack=(r,g,b,a)=>((a===undefined?255:a)<<24|casC(b)<<16|casC(g)<<8|casC(r))>>>0;
 const casMix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 function casTile(fn){const t=new Uint32Array(65536);for(let y=0;y<256;y++)for(let x=0;x<256;x++){const c=fn(x,y);t[y*256+x]=casPack(c[0],c[1],c[2],c[3])}return t}
-function casCanvas(draw,post){const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d');draw(c);const d=c.getImageData(0,0,256,256),u=new Uint32Array(d.data.buffer.slice(0));
+function casCanvas(draw,post){const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d',{willReadFrequently:true});draw(c);const d=c.getImageData(0,0,256,256),u=new Uint32Array(d.data.buffer.slice(0));
 if(post)for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=y*256+x,v=u[i],r=v&255,g=(v>>8)&255,b=(v>>16)&255,a=v>>>24,o=post(x,y,r,g,b,a);u[i]=casPack(o[0],o[1],o[2],o[3]===undefined?a:o[3])}return u}
 /* running-bond stone brick with bevelled edges, grout, cracks and moss */
 function casBrick(o){const sd=o.seed,rh=o.rh||32,bw=o.bw||64,stack=o.stack,base=o.base,mor=o.mortar,moss=o.moss===undefined?.5:o.moss;

@@ -463,7 +463,7 @@ AA.mats=function(){const G=v=>[v,v,v],B=200,out=[];
  const grit=(g,sd,k)=>tile9(g,()=>{const R=rnd(sd);for(let i=0;i<5*k;i++){const x=R()*64,y=R()*64,a=R()*6.28,L=3+R()*6,w=.5+R()*.9;fillP(g,[[x,y],[x+Math.cos(a)*L,y+Math.sin(a)*L],[x+Math.cos(a+1.57)*w,y+Math.sin(a+1.57)*w]],G(B-150),.9)}
   for(let i=0;i<4*k;i++){const x=R()*64,y=R()*64,a=.6+R()*.5;for(let j=0;j<3;j++)hl(g,[[x+j*1.1,y+j*.5],[x+j*1.1+Math.cos(a)*(2.4+R()*2),y+j*.5+Math.sin(a)*(2.4+R()*2)]],G(B-130),.26,{amp:0,taper:1})}
   for(let i=0;i<3*k;i++){const x=R()*64,y=R()*64,r=3+R()*5,pts=[];for(let q=0;q<5;q++){const a=q/5*6.28+R()*.6;pts.push([x+Math.cos(a)*r*(.5+R()*.7),y+Math.sin(a)*r*(.4+R()*.5)])}fillP(g,pts,G(B-46),.55)}});
- const grey=(f,gk)=>{SD=7;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.scale(4,4);g.lineJoin='round';g.lineCap='round';fillR(g,0,0,64,64,G(B));f(g);if(gk!==0)grit(g,101+out.length*7,gk||1);g.filter='none';const d=g.getImageData(0,0,256,256).data,a=new Uint8Array(65536);for(let i=0;i<65536;i++)a[i]=d[i*4];return a};
+ const grey=(f,gk)=>{SD=7;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d',{willReadFrequently:true});g.scale(4,4);g.lineJoin='round';g.lineCap='round';fillR(g,0,0,64,64,G(B));f(g);if(gk!==0)grit(g,101+out.length*7,gk||1);g.filter='none';const d=g.getImageData(0,0,256,256).data,a=new Uint8Array(65536);for(let i=0;i<65536;i++)a[i]=d[i*4];return a};
  /* wood: long grain lines and a knot, a pale streak or two */
  out.push(grey(g=>{tile9(g,()=>{const R=rnd(31);for(let i=0;i<7;i++){const y=R()*64;fillR(g,0,y,64,1.2+R()*2.5,G(B+16),.6)}for(let i=0;i<9;i++){const y=R()*64;hl(g,[[0,y],[16,y+(R()-.5)*1.5],[32,y+(R()-.5)*1.5],[48,y+(R()-.5)*1.5],[64,y]],G(B-60),.28+R()*.25,{amp:.2,gap:.15})}
   for(let k=0;k<2;k++){const x=R()*64,y=R()*64;g.beginPath();g.ellipse(x,y,2.2,1,0,0,7);g.fillStyle=css(G(B-70));g.fill();hl(g,[[x-4.5,y-.2],[x-2,y-1.8],[x+2,y-1.8],[x+4.5,y-.2]],G(B-55),.3,{amp:.04});hl(g,[[x-4.5,y+.2],[x-2,y+1.8],[x+2,y+1.8],[x+4.5,y+.2]],G(B-55),.3,{amp:.04})}})}));
@@ -589,14 +589,14 @@ const UC={img:{},mask:{},mk:{}};
 (function(){const S=window.ANIMECITY_SRC,M=window.ANIMECITY_MASK||{};if(!S)return;for(const k in S){const im=new Image();im.src=S[k];UC.img[k]=im}for(const k in M){const im=new Image();im.src=M[k];UC.mask[k]=im}})();
 const ucReady=()=>{const v=Object.values(UC.img).concat(Object.values(UC.mask));return v.length>0&&v.every(i=>i.complete&&i.naturalWidth>0)};
 /* the wall mask of a texture as 256x256 weights (0..1) */
-function ucMask(k){if(UC.mk[k])return UC.mk[k];const im=UC.mask[k];if(!im)return null;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.drawImage(im,0,0,256,256);const d=g.getImageData(0,0,256,256).data,m=new Float32Array(65536);for(let i=0;i<65536;i++)m[i]=d[i*4]/255;return UC.mk[k]=m}
+function ucMask(k){if(UC.mk[k])return UC.mk[k];const im=UC.mask[k];if(!im)return null;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,256,256);const d=g.getImageData(0,0,256,256).data,m=new Float32Array(65536);for(let i=0;i<65536;i++)m[i]=d[i*4]/255;return UC.mk[k]=m}
 /* give the building's walls its own colour: each wall pixel keeps its shading and is tinted from the sheet's cream to the chosen colour */
 function ucWall(g,key,hue){const M=window.ANIMECITY_META,m=ucMask(key),ref=M.ref&&M.ref[key];if(!m||!ref)return;const W=M.walls[(((hue|0)%360+360)%360/36|0)%M.walls.length],k=[W[0]/ref[0],W[1]/ref[1],W[2]/ref[2]];if(Math.abs(k[0]-1)+Math.abs(k[1]-1)+Math.abs(k[2]-1)<.02)return;
  const id=g.getImageData(0,0,256,256),d=id.data;for(let i=0;i<65536;i++){const w=m[i];if(w<=0)continue;const j=i*4;for(let c=0;c<3;c++){const v=d[j+c];d[j+c]=Math.min(255,v*(1-w)+v*k[c]*w)}}g.putImageData(id,0,0)}
 AA.cityReady=ucReady;
 /* the city is at dusk: everything is toned down a little and cooled toward blue, except the warm lit windows, which keep glowing */
 const DUSK=[.66,.65,.77];
-function ucPaint(f){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.imageSmoothingQuality='high';f(g);const id=g.getImageData(0,0,256,256),d=id.data;
+function ucPaint(f){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';f(g);const id=g.getImageData(0,0,256,256),d=id.data;
  for(let j=0;j<d.length;j+=4){const r=d[j],gg=d[j+1],b=d[j+2];if(r>200&&gg>110&&b<120&&r-b>110)continue;d[j]=r*DUSK[0];d[j+1]=gg*DUSK[1];d[j+2]=b*DUSK[2]}
  const a=new Uint32Array(d.buffer);a.__ap=1;return a}
 function hangSign(g,cx,cy,txt){const w=txt.length>4?50:42,h=19,x=cx-w/2,y=cy-h/2;g.save();g.lineCap='round';g.strokeStyle='#3a3a48';g.lineWidth=1.6;g.beginPath();g.moveTo(x+7,y+1);g.lineTo(cx,y-12);g.lineTo(x+w-7,y+1);g.stroke();
