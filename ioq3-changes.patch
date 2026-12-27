@@ -12,10 +12,10 @@ index 41dc936..c36399e 100644
      ${SOURCE_DIR}/client/cl_keys.c
      ${SOURCE_DIR}/client/cl_main.c
 diff --git a/cmake/identity.cmake b/cmake/identity.cmake
-index e90934c..a63f44b 100644
+index e90934c..b49a4df 100644
 --- a/cmake/identity.cmake
 +++ b/cmake/identity.cmake
-@@ -1,10 +1,10 @@
+@@ -1,21 +1,21 @@
 -set(PROJECT_NAME ioq3)
 +set(PROJECT_NAME ArberiaQ3)
  set(PROJECT_VERSION 1.36)
@@ -30,8 +30,10 @@ index e90934c..a63f44b 100644
  
  set(CGAME_MODULE cgame)
  set(GAME_MODULE qagame)
-@@ -13,9 +13,9 @@ set(UI_MODULE ui)
- set(WINDOWS_ICON_PATH ${CMAKE_SOURCE_DIR}/misc/windows/quake3.ico)
+ set(UI_MODULE ui)
+ 
+-set(WINDOWS_ICON_PATH ${CMAKE_SOURCE_DIR}/misc/windows/quake3.ico)
++set(WINDOWS_ICON_PATH ${CMAKE_SOURCE_DIR}/misc/windows/arberia.ico)
  
  set(MACOS_ICON_PATH ${CMAKE_SOURCE_DIR}/misc/macos/quake3_flat.icns)
 -set(MACOS_BUNDLE_ID org.ioquake.${CLIENT_NAME})
@@ -96690,7 +96692,7 @@ index 5985ec6..2b026ca 100644
 +	return ok;
 +}
 diff --git a/code/sys/win_resource.rc b/code/sys/win_resource.rc
-index 8923123..a9023ac 100644
+index 8923123..a8fb641 100644
 --- a/code/sys/win_resource.rc
 +++ b/code/sys/win_resource.rc
 @@ -54,7 +54,7 @@ END
@@ -96698,7 +96700,7 @@ index 8923123..a9023ac 100644
  // remains consistent on all systems.
  #ifdef WINDOWS_ICON_PATH
 -IDI_ICON1               ICON    DISCARDABLE     WINDOWS_ICON_PATH
-+IDI_ICON1               ICON    DISCARDABLE     "/home/claude/q3/ioq3/misc/windows/quake3.ico"
++IDI_ICON1               ICON    DISCARDABLE     "/home/claude/q3/ioq3/misc/windows/arberia.ico"
  #else
  IDI_ICON1               ICON    DISCARDABLE     "quake3.ico"
  #endif

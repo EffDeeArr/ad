@@ -54,7 +54,7 @@ END
 // Icon with lowest ID value placed first to ensure application icon
 // remains consistent on all systems.
 #ifdef WINDOWS_ICON_PATH
-IDI_ICON1               ICON    DISCARDABLE     "/home/claude/q3/ioq3/misc/windows/quake3.ico"
+IDI_ICON1               ICON    DISCARDABLE     "/home/claude/q3/ioq3/misc/windows/arberia.ico"
 #else
 IDI_ICON1               ICON    DISCARDABLE     "quake3.ico"
 #endif
