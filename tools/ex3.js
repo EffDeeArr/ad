@@ -1,0 +1,6 @@
+const {chromium}=require('/home/claude/.npm-global/lib/node_modules/playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:480,height:270}});await p.addInitScript(()=>{window.GLR_FORCE=1});await p.goto('file:///mnt/attach/outputs/ArberiaDeathmatch-Desktop/game/index.html');await p.waitForTimeout(4000);
+await p.evaluate(()=>{newRun('');fl=30;startFloor();state='play';window.__S=[];const o=ctdMesh;ctdMesh=function(S){const M=o(S);window.__S.push([S,M]);return M};try{ctdIntroSkip();csStop()}catch(e){}state='play';P.inv=1e9});await p.waitForTimeout(6000);
+const r=await p.evaluate(()=>{const out={n:__S.length,keys:__S[0]?Object.keys(__S[0][0]).join():''};const conv=M=>(Array.isArray(M)?M:M.F||Object.values(M).flat()).filter(f=>f&&f.p&&f.p.length>2).map(f=>({p:f.p,c:f.c.map(x=>Math.round(x)),e:f.e?1:0}));
+if(__S[0]){const S=__S[__S.length-1][0];out.S=JSON.stringify(S).slice(0,900);out.fr=[0,1,2,3].map(i=>conv(ctdMesh(Object.assign({},S,{t:S.t+i*1.4,flash:0}))));}return out});
+console.log(r.n,r.keys,r.S,(r.fr||[]).map(f=>f.length));if(r.fr){const a=r.fr[0].flatMap(f=>f.p);for(const k of[0,1,2])console.log(Math.min(...a.map(v=>v[k])),Math.max(...a.map(v=>v[k])));fs.writeFileSync('exp/vesp.json',JSON.stringify(r.fr))}await b.close()})()

@@ -1,0 +1,2 @@
+# pvs.sh name mode map secs limit "cmds"
+cd /home/claude/q3; ./inst.sh||exit 1; rm -rf /tmp/h_$1/arberia/screenshots /tmp/m.jpg; ./t.sh $1 "set s_volume 0; set arb_mode $2; set arb_bots 5; set arb_skill 2; set arb_limit $5; set arb_new 1; set arb_bot 2; sv_maxclients 8; map $3; $6 quit" $4 >/dev/null; grep -a "rror\|ignal" /tmp/h_$1/log | sort | uniq -c | head; montage /tmp/h_$1/arberia/screenshots/*.jpg -tile 4x -geometry 480x270+2+2 /tmp/m.jpg

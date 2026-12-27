@@ -1,0 +1,2 @@
+# e.sh "map:floor map:floor ..." : one shot each
+cd /home/claude/q3; rm -rf /tmp/h_e/arberia/screenshots; C="set s_volume 0; set arb_mode none; set arb_new 1; set arb_bot 3; set arb_god 2;"; i=10; for q in $1; do C="$C set arb_new 1; set arb_floor ${q#*:}; map ${q%:*}; set arb_bot 3; wait 45; set arb_bot 0; wait 8; screenshotJPEG e$i; wait 3;"; i=$((i+1)); done; ./t.sh e "$C quit" ${2:-115} >/dev/null; grep -a "rror\|ignal" /tmp/h_e/log | grep -v IP6|head -5; montage /tmp/h_e/arberia/screenshots/*.jpg -tile 4x -geometry 480x270+2+2 /tmp/m.jpg

@@ -1,0 +1,10 @@
+const {chromium}=require('/home/claude/.npm-global/lib/node_modules/playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:1280,height:720}});await p.addInitScript(()=>{window.GLR_FORCE=1});p.on('pageerror',e=>console.log('PE',e.message.slice(0,200)));await p.goto('file:///mnt/attach/outputs/ArberiaDeathmatch-Desktop/game/index.html');await p.waitForTimeout(4000);
+const r=await p.evaluate(async(src)=>{newRun('');fl=3;seed=7932;startFloor();state='play';ov.style.display='none';window.requestAnimationFrame=()=>0;await new Promise(r=>setTimeout(r,300));
+const A="const F=VM_F,out=[]";if(!src.includes(A))return{err:'no hook '+src.slice(0,200)};src=src.replace(A,"window.__V={gx,gy,gz,F:VM_F,LW,LH,GA,faces:[]};"+A);
+const B="const n=dirOf(f.n,g);";if(!src.includes(B))return{err:'no hook2'};src=src.replace(B,B+"window.__V.faces.push({p:pp,n,c:f.c,e:f.e?1:0,a:f.a});");
+const names=['vmDraw'];{const t=document.createElement('script');t.textContent='window.__vd='+src;document.head.appendChild(t)}
+const out=[];for(const cen of[true,false])for(const wt of WT){VMCEN=cen;const k=wt.t;Wp=Object.assign({},wt,{k,name:k,dmg:20,rate:2,pel:1,hue:205,m:wt.m||0,perk:null,mag:30,rt:2});P.ammo=30;P.kick=0;P.reload=0;P.vx=P.vy=0;P.bob=0;P.sct=undefined;P.msd=0;P.mse=0;P.nk=0;P.fsT=-99;P.pt=0;T=100;
+ let err='';for(let i=0;i<30;i++){try{__vd(0,0,Wp)}catch(e){err=e.message}}const V=window.__V;const tip=(vmBuild(Wp).tip||[])[0];out.push({k,cen:cen?1:0,err,g:[V.gx,V.gy,V.gz],F:V.F/V.LH,faces:V.faces.map(f=>({p:f.p,n:f.n,c:f.c.map(x=>Math.round(x)),e:f.e,a:f.a===undefined?1:f.a}))})}
+return{out}},fs.readFileSync('/tmp/vmdraw.js','utf8').trim());
+if(r.err)console.log(r.err);else{for(const w of r.out)console.log(w.k,w.cen,w.err,w.g.map(x=>x.toFixed(2)).join(),w.F.toFixed(3),w.faces.length,JSON.stringify(w.faces[0]).slice(0,90));fs.writeFileSync('exp2/vm.json',JSON.stringify(r.out))}await b.close()})()

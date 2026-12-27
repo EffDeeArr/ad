@@ -1,0 +1,26 @@
+1 ICON "icon.ico"
+1 24 "res/app.manifest"
+1 VERSIONINFO
+FILEVERSION @N@
+PRODUCTVERSION @N@
+FILEOS 0x40004
+FILETYPE 1
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "040904B0"
+  BEGIN
+   VALUE "CompanyName", "EffDeeArr"
+   VALUE "FileDescription", "@D@"
+   VALUE "FileVersion", "@V@"
+   VALUE "ProductName", "Arberia Deathmatch"
+   VALUE "ProductVersion", "@V@"
+   VALUE "OriginalFilename", "@F@"
+   VALUE "LegalCopyright", "EffDeeArr"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x409, 1200
+ END
+END

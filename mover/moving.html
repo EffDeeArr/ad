@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:DG;src:local("DotGothic16")}
+body{margin:0;height:100vh;background:#14102a;color:#1c1430;font:17px DG,"DotGothic16",Consolas,Menlo,monospace;display:flex;align-items:center;justify-content:center;-webkit-app-region:drag;overflow:hidden;user-select:none}
+.c{position:relative;width:440px;padding:34px 28px 26px;background:#e9dfc6;clip-path:polygon(0 3px,99.4% 0,100% 98.6%,.6% 100%)}
+.w{filter:drop-shadow(6px 7px 0 #5b4f8f)}
+.t{position:absolute;z-index:1;margin:-16px 0 0 20px;background:#e0a92a;padding:6px 14px;font-weight:bold;font-size:19px;clip-path:polygon(0 0,100% 4px,99% 100%,1% 96%)}
+h1{font-size:21px;margin:6px 0 8px}p{margin:0 0 16px;color:#5b4f78;line-height:1.35}
+.b{height:18px;background:#b9b0cc;box-shadow:0 0 0 2px #1c1430}.b i{display:block;height:100%;width:0;background:#e0a92a}
+.s{margin-top:10px;font-size:15px}
+button{-webkit-app-region:no-drag;font:bold 16px DG,Consolas,Menlo,monospace;border:2px solid #1c1430;background:#e0a92a;padding:8px 16px;margin:14px 10px 0 0;cursor:pointer;color:#1c1430}button.n{background:#f4ecd8}
+</style></head><body><div class="w"><div class="t">New engine</div><div class="c"><h1 id="h">Arberia Deathmatch</h1><p id="p">The game moved to a new engine. Your cosmetics, loot boxes, ledger, keys and settings come along.</p><div class="b" id="b"><i id="i"></i></div><div class="s" id="s">Looking for it...</div><div id="k"></div></div></div>
+<script>const{ipcRenderer}=require('electron'),$=i=>document.getElementById(i);
+function show(o){if(o.err){$('s').textContent='The download stopped: '+o.err;$('k').innerHTML='<button id="a">Try again</button><button class="n" id="o">Play the old version</button>';$('a').onclick=()=>{$('k').innerHTML='';$('s').textContent='Looking for it...';ipcRenderer.send('mv','again')};$('o').onclick=()=>ipcRenderer.send('mv','old');return}
+if(o.start){$('i').style.width='100%';$('s').textContent='Starting...';return}
+if(o.v)$('h').textContent='Arberia Deathmatch '+o.v;$('i').style.width=(100*o.got/o.total)+'%';$('s').textContent=Math.floor(o.got/1e6)+' of '+Math.ceil(o.total/1e6)+' MB'}</script></body></html>

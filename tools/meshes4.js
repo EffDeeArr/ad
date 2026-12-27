@@ -1,0 +1,15 @@
+const {chromium}=require('/home/claude/.npm-global/lib/node_modules/playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:960,height:540}});p.on('pageerror',e=>console.log('PE',e.message.slice(0,150)));await p.addInitScript(()=>{window.GLR_FORCE=1});await p.goto('file:///mnt/attach/outputs/ArberiaDeathmatch-Desktop/game/index.html');await p.waitForTimeout(4000);
+const M=await p.evaluate(()=>{const o={_scale:{}};const cl=F=>F.filter(f=>f&&f.p&&f.p.length>2).map(f=>({p:f.p.map(v=>v.map(x=>+x.toFixed(4))),n:f.n||null,c:f.c.map(x=>Math.max(0,Math.min(255,Math.round(x)))),e:f.e?1:0}));newRun('');fl=1;HSC.on=true;HSC.L=1;HSC.bud=-999;
+o.pvfist=cl(vmFists());{const Z=vmFists().map(f=>({...f,c:f.c.map((v,i)=>v*[.75,1.25,.6][i]+[10,40,10][i])}));o.pvzhand=cl(Z)}
+for(const t of[0,1])o['pvflag'+t]=[0,1,2,3,4,5].map(k=>cl(flagMesh(t,k/6*6.2832,0).map(f=>f.g===0?{...f,e:1}:f)));
+{const F=[];F.push(...vmBox(0,.1,0,.44,.18,.26,[52,56,70]),...vmBox(0,.16,0,.46,.03,.28,[202,162,74]),...vmBox(0,.06,0,.46,.03,.28,[202,162,74]),...vmBox(-.06,.215,0,.2,.05,.16,[20,18,30]),...vmBox(-.06,.245,0,.16,.012,.1,[255,70,60],{e:1}),...vmBox(.15,.22,.05,.05,.05,.05,[255,48,48],{e:1}),...vmCyl(.16,.2,-.06,.012,.16,[180,180,190],{ax:'y',n:6}));o.pvbomb=cl(F)}
+{const A=ahMeshes();for(const k in A)o['ah_'+k]=cl(A[k].map(f=>({...f,p:f.p.map(v=>[v[0],v[1]-.39,v[2]])})))}
+o.ahock=cl(arcHockMesh({kind:'ahock',x:0,y:0,yaw:0},1));o.ahmon=cl(arcMonMesh({kind:'ahmon',x:0,y:0,yaw:0},1,null));
+const H=(hue,gun,tc,hat,cape,zb)=>{const sv=R;R=mul(77);const f=humFrames(hue,gun,[],null,tc,hat,cape);R=sv;if(zb)f.spec.zb=1;return f.spec};
+const mk=(sp,ph)=>hmMeshOf(sp,hmGeo(sp,ph,0));const cnt={};const pls=[[0,TEAMC[0]],[215,TEAMC[1]],[30,''],[90,''],[140,''],[190,''],[260,''],[310,'']];
+pls.forEach(([h,t],i)=>{const sp=H(h,'Rattler',t,0,0),fr=[0,1,2,3].map(k=>cl(mk(sp,k)));cnt['pl'+i]=fr.map(f=>f.length);o['pvpl'+i]=fr});{const sp=H(100,'Hands','',0,0,1),fr=[0,1,2,3].map(k=>cl(mk(sp,k)));cnt.z=fr.map(f=>f.length);o.pvzomb=fr}
+const key=f=>f.p.map(v=>v.map(x=>x.toFixed(2)).join()).join(';')+f.c.map(Math.round).join();const base=new Set(mk(H(30,'Rattler','',0,0),0).map(key));
+COS.forEach((c,i)=>{if(!c)return;if(c.k=='hat'||c.k=='cape'){try{const F=mk(H(30,'Rattler','',c.k=='hat'?i:0,c.k=='cape'?i:0),0).filter(f=>!base.has(key(f)));cnt['cos'+i]=F.length;o['cos_'+i]=cl(F)}catch(e){cnt['cos'+i]='ERR '+e.message}}});
+o._cos=COS.map((c,i)=>c&&{i,n:c.n,k:c.k,r:c.r,d:c.d,c:c.c||'',sp:c.sp||0,w:c.w||c.wk||'',f:c.f||''});for(const k in o)if(/^(pvpl|pvzomb|cos_)/.test(k))o._scale[k]=1.143;o._cnt=cnt;let mx=0,mn=9;for(const f of o.pvpl0[0])for(const v of f.p){mx=Math.max(mx,v[1]);mn=Math.min(mn,v[1])}o._h=[mn,mx];return o});
+console.log(JSON.stringify(M._cnt),M._h);fs.writeFileSync('exp3/cos.json',JSON.stringify(M._cos));delete M._cos;delete M._cnt;delete M._h;fs.writeFileSync('exp3/meshes_pvp.json',JSON.stringify(M));await b.close()})()

@@ -1,0 +1,10 @@
+// What you own and wear: kept in archived settings, so it survives between sessions. Used by the menus and the client. GPL v2 or later.
+#include "arb_cos.h"
+static byte cosOwn[COS_N];static int cosWear[3],cosSkin[W_COUNT],cosBox;
+static int XV(int c){return c>='0'&&c<='9'?c-'0':c>='a'&&c<='f'?c-'a'+10:0;}
+static void CosLoad(void){char b[256],t[16];int i,n=0;const char*p;trap_Cvar_VariableStringBuffer("arb_own",b,256);n=strlen(b);memset(cosOwn,0,sizeof cosOwn);for(i=0;i<COS_N&&i/4<n;i++)cosOwn[i]=(XV(b[i/4])>>(i&3))&1;trap_Cvar_VariableStringBuffer("arb_cos",b,256);cosWear[0]=cosWear[1]=cosWear[2]=0;sscanf(b,"%d %d %d",&cosWear[0],&cosWear[1],&cosWear[2]);for(i=0;i<3;i++)if(cosWear[i]<0||cosWear[i]>=COS_N||COS[cosWear[i]].k!=i||!cosOwn[cosWear[i]])cosWear[i]=0;trap_Cvar_VariableStringBuffer("arb_skins",b,256);p=b;for(i=0;i<W_COUNT;i++){cosSkin[i]=atoi(p);if(cosSkin[i]<0||cosSkin[i]>=COS_N||COS[cosSkin[i]].w!=i||!cosOwn[cosSkin[i]])cosSkin[i]=0;p=strchr(p,' ');if(!p){for(i++;i<W_COUNT;i++)cosSkin[i]=0;break;}p++;}trap_Cvar_VariableStringBuffer("arb_boxes",t,16);cosBox=atoi(t);}
+static void CosSave(void){char b[256]="";int i;for(i=0;i<(COS_N+3)/4;i++){int j,v=0;for(j=0;j<4;j++)if(i*4+j<COS_N&&cosOwn[i*4+j])v|=1<<j;b[i]="0123456789abcdef"[v];}b[i]=0;trap_Cvar_Set("arb_own",b);trap_Cvar_Set("arb_cos",va("%d %d %d",cosWear[0],cosWear[1],cosWear[2]));b[0]=0;for(i=0;i<W_COUNT;i++)Q_strcat(b,256,va(i?" %d":"%d",cosSkin[i]));trap_Cvar_Set("arb_skins",b);trap_Cvar_Set("arb_boxes",va("%d",cosBox));}
+static int CosWorn(int id){return COS[id].k==3?cosSkin[COS[id].w]==id:COS[id].k>=0&&cosWear[COS[id].k]==id;}
+static void CosToggle(int id){int w=CosWorn(id);if(!cosOwn[id])return;if(COS[id].k==3)cosSkin[COS[id].w]=w?0:id;else cosWear[COS[id].k]=w?0:id;CosSave();}
+static int CosGive(int id){if(id<1||id>=COS_N)return 0;CosLoad();if(cosOwn[id])return 0;cosOwn[id]=1;if(COS[id].k==3?!cosSkin[COS[id].w]:!cosWear[COS[id].k])CosToggle(id);CosSave();return 1;}
+static int CosRoll(void){int i,n=0,p[COS_N];for(i=1;i<COS_N;i++)if(!cosOwn[i]&&!COS[i].sp)p[n++]=i;return n?p[rand()%n]:0;}

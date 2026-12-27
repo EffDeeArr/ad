@@ -1,0 +1,1 @@
+W=40 B=0 G=1 ./ow.sh o7 "give owx w; give owx e0; wait 60; give owx x; wait 20; screenshotJPEG a00; give owx r9; wait 50; screenshotJPEG a01; wait 60; screenshotJPEG a02; owmap; wait 10; screenshotJPEG a03; owmap; wait 5; give owx L; wait 60; screenshotJPEG a04; pick 1 0; wait 200; screenshotJPEG a05" 100

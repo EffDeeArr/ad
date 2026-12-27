@@ -1,0 +1,82 @@
+// Run modifiers and ARAM: names and texts taken from the game. GPL v2 or later.
+#ifndef ARB_MODS_H
+#define ARB_MODS_H
+enum{RM_ARSENAL=1,RM_BOUNTY=2,RM_THIN=4,RM_TWIN=8,RM_FREE=16,RM_ARAM=32,RM_N=6};
+typedef struct{const char*n,*g,*c;}rmod_t;
+static const rmod_t RMOD[RM_N]={{"Arsenal","Pick any weapon in the game to start.","Enemies have 50% more health."},{"Bounty","You earn double money.","Enemies hit twice as hard."},{"Thin crowds","Half as many enemies per floor.","You earn no money and can't buy anything from shops."},{"Twin powers","Two power picks after every floor.","Enemies have double health."},{"Free shops","Everything in every shop is free.","Enemies move three times as fast."},{"ARAM","Pick a rule-bending augment on floor 1 and every 3rd floor after (Silver, Gold or Prismatic, 2 rerolls).","Each time, the monsters gain a mutation of the same tier."}};
+typedef struct{int t;const char*n,*d;}aug_t;
+enum{AG_LASTBUL,AG_FIRSTI,AG_BRASS,AG_INTEREST,AG_WANTED,AG_LANDING,AG_SHRAP,AG_TAIL,AG_ECHO,AG_RECALL,AG_SWAP,AG_CATCHER,AG_WRECK,AG_ROULETTE,AG_LOAN,AG_RICOCHET,AG_BLOOD,AG_SIEGE,AG_HYDRA,AG_RUBBER,AG_HOURGLASS,AG_CONTRACT,AG_LOOP,AG_HILL,AG_VOLATILE,AG_TINY,AG_DOMINO,AG_CEILING,AG_PUPPET,AG_DECOY,AG_GIANT,AG_POSSESS,AG_DOPPEL,AG_OVERKILL,AG_PANIC,AG_HUNKER,AG_STREAK,AG_VOODOO,AG_STICKY,AG_MIDAS,AG_BLACKHOLE,AG_N};
+static const aug_t AUG[AG_N]={
+{0,"Last Bullet","The last round in every magazine hits four times as hard."},
+{0,"First Impression","Your first hit on each monster deals double damage."},
+{0,"Hot Brass","Starting a reload flings the empty magazine at whatever you're aiming at."},
+{0,"Interest","Each new floor pays you 10% of the money you're holding (up to $60)."},
+{0,"Wanted Poster","One monster per floor has a bounty on it (it sparkles gold). Kill it for a big payout."},
+{0,"Heavy Landing","Landing from a jump slams the ground: monsters around you are hurt, knocked back and stunned."},
+{0,"Shrapnel Walls","Bullets that hit a wall burst into fragments that hurt monsters near the spot."},
+{0,"Tailwind","While you're running flat out, your shots deal 25% more damage."},
+{1,"Echo Self","A ghost of you repeats every shot 1.5 seconds later, from where you fired it, at 60% damage."},
+{1,"Recall","Once per floor, a hit that would drop you below a quarter of your health (or kill you) rewinds you to where you were 3 seconds ago."},
+{1,"Swap Shot","Every 6 seconds, the first shot that hits a monster swaps your places with it (not bosses)."},
+{1,"Bullet Catcher","Blocking with a melee weapon catches monster bullets. Your next swing throws them all back."},
+{1,"Wrecking Body","You walk straight through breakable walls, smashing them as you go."},
+{1,"Weapon Roulette","Every reload hands you a random gun instead, fully loaded and 30% stronger."},
+{1,"Loan Shark","$300 right now. Every new floor takes $40, and if you can't pay you lose 10 max health."},
+{1,"Ricochet","Bullets that hit a wall bounce off once at 70% damage."},
+{2,"Blood for Bullets","Your guns never run dry, but every shot costs 1 health (it never kills you). Kills heal 10."},
+{2,"Siege Rounds","Bullets punch through up to two walls and deal 50% more damage for each wall they pass."},
+{2,"Hydra","Every hit you take fires a ring of twelve shots out of you."},
+{2,"Rubber Room","Bullets bounce off walls up to three times, each bounce 25% stronger."},
+{2,"Hourglass","Each floor starts a 60 second clock; kills add 3 seconds. Open the portal in time for +8% damage for the run. Run out and you take 50% more damage until the floor ends."},
+{2,"Contract Killer","Three monsters per floor are marked (red sparkle). Kill them in order for +6% damage each, for good. Killing anything else while a contract is open costs 3 health."},
+{2,"Time Loop","Once per run, instead of dying you're thrown back to where this floor began, at full health."},
+{2,"King of the Hill","Stand still for 1.5 seconds and your damage triples until you move."},
+{2,"Volatile World","Every crate, barrel and breakable thing explodes when it breaks, hurting monsters around it."},
+{0,"Tiny","You're small: you see from lower down and a third of monster bullets fly over your head, but you have 15% less max health."},
+{0,"Domino","Monsters you hit are knocked into the ones behind them, hurting them too."},
+{0,"Ceiling Hunter","Aim above a monster and shoot the ceiling: a chunk of it comes down on the monster."},
+{1,"Puppeteer","A melee hit turns a monster to your side for 5 seconds: it fights the others and you can't hurt it."},
+{1,"Mirror Decoy","Press crouch to send a decoy of you running the other way. Monsters chase it for 4 seconds. Every 8 seconds."},
+{1,"Giant","You're huge: 60% more max health and you shove monsters aside, hurting them. But you can't crouch and you're easier to hit."},
+{2,"Possession","Kill a big monster (twice the health of an ordinary one) and you take over its body: its health shields yours and your hits carry its strength, until that body is destroyed."},
+{2,"Doppelganger","A copy of you with your gun and 40% of your health fights at your side. If it falls, it's back on the next floor."},
+{0,"Overkill","Damage left over from a kill carries on to the nearest monster."},
+{0,"Panic Button","Once per floor, dropping below 30% health blasts every monster around you away and stuns them."},
+{0,"Hunker Down","While crouching you take 30% less damage and your shots hit 20% harder."},
+{1,"Hot Streak","Every 3 kills without getting hit refill your magazine and add 15% damage (up to +75%). Getting hit ends the streak."},
+{1,"Voodoo Pins","Monsters you hit are pinned for 6 seconds. Hurting one pinned monster hurts every other pinned one for 40%."},
+{1,"Sticky Bomb","Every 6 seconds your next hit sticks a bomb on the monster. It blows 2 seconds later, hurting everything around it."},
+{2,"Midas Touch","Kills pay money worth a fifth of the monster's health, and every $100 you hold adds 5% damage."},
+{2,"Black Hole","Every 15 seconds, your next kill collapses into a black hole that drags monsters in and grinds them for 3 seconds."},
+};
+enum{MU_SHARP,MU_MEDIC,MU_THIEF,MU_MARTYR,MU_REGEN,MU_VOLAT,MU_WARLORD,MU_SPLIT,MU_ZERK,MU_REINF,MU_RAISE,MU_MIMIC,MU_GUARD,MU_COPY,MU_LURK,MU_SAPPER,MU_TUNNEL,MU_HAUNT,MU_HIVE,MU_SHIELD,MU_THORN,MU_LEECH,MU_BLINK,MU_WALLB,MU_BROOD,MU_SHORT,MU_N};
+static const aug_t MUT[MU_N]={
+{0,"Sharpshooters","Monster bullets fly 35% faster."},
+{0,"Medics","One in six monsters heals the monsters around it."},
+{0,"Thieves","Monsters that hit you steal some of your money."},
+{1,"Martyrs","A dying monster enrages the monsters near it: 25% more damage and speed for 6 seconds."},
+{1,"Regenerators","Monsters heal quickly when they haven't been hit for 3 seconds."},
+{1,"Volatile","Monsters burst a moment after dying. Don't stand on the body."},
+{1,"Warlords","Every floor has a Warlord: bigger and three times as tough. While it lives, the other monsters hit 20% harder."},
+{2,"Splitters","Monsters split into two smaller ones when they die."},
+{2,"Berserkers","Monsters get faster and hit harder the more hurt they are."},
+{2,"Reinforcements","A fresh pack of three monsters arrives every 25 seconds until the portal opens."},
+{2,"Restless Dead","One in four slain monsters gets back up 3 seconds later at half health."},
+{0,"Mimics","Some crates, barrels and chests are monsters waiting for you to come close."},
+{0,"Bodyguards","The toughest third of the monsters come with a shield bubble you have to shoot off first."},
+{1,"Copycats","Monsters copy a trick from your newest augment."},
+{1,"Lurkers","One monster in four is invisible until it's close or you hit it."},
+{1,"Sappers","Monsters plant charges on walls and pillars. Get clear before they blow."},
+{1,"Tunnelers","Some monsters dig straight through walls to get to you."},
+{2,"Haunted","A ghost drifts after you through walls. It can't die; shooting it only drives it back for a while."},
+{0,"Hivemind","Hurt one monster and every monster on the floor knows where you are."},
+{0,"Shieldbearers","One monster in three takes 40% less damage from the front. Flank them."},
+{0,"Thornbacks","Hitting a monster with a melee weapon costs you 2 health."},
+{1,"Leeches","Monsters heal half of the damage they deal to you."},
+{1,"Blinkers","Monsters that are after you blink a few steps closer every few seconds."},
+{1,"Wallbreakers","Monster bullets blow holes in the walls they hit."},
+{2,"Broodmothers","Monsters keep hatching small, fast young while they hunt you."},
+{1,"Short Supply","Your ammo is limited: you start with 4 magazines and only get more from the ones monsters drop when they die (half of them do)."},
+};
+static const char*const TIERN[3]={"Silver","Gold","Prismatic"};static const float TIERC[3][3]={{.78f,.82f,.87f},{.95f,.76f,.31f},{.84f,.61f,1}};
+#endif

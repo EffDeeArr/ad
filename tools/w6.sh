@@ -1,0 +1,1 @@
+./t.sh g1 "set arb_new 1; set arb_kind 99; set arb_god 1; set s_volume 0; set arb_floor 1; map a_t0_1; wait 150; screenshotJPEG a1; pick 1 2; wait 30; gsv; wait 5; screenshotJPEG a2; gsb 2 2 1 -1 0 0 0 1 4 1 -1 0 4 2 2 2 2 0 11 3 5 \"Big Bertha\"; wait 30; pick 2 0; wait 60; screenshotJPEG a3; quit" 100 >/dev/null; python3 sh.py g1 a1 a2 a3

@@ -1,0 +1,2 @@
+# pv.sh name mode map secs bots : unattended match, log lines
+cd /home/claude/q3; ./tb.sh $1 "set arb_mode $2; set arb_bots ${5:-6}; set arb_skill 1; set arb_limit ${6:-0}; set arb_bot 2; set arb_dbg 1;  set s_volume 0; set arb_new 1; sv_maxclients 8; timescale ${7:-3}; map $3" $4 >/dev/null 2>&1; echo "== $2"; grep -a "^PV\|^PB\|^TB\|ERROR\|rror:\|Signal\|signal" /tmp/h_$1/log | cut -c1-260 | tail -${8:-6}

@@ -1,0 +1,2 @@
+# w.sh name "cmds" secs [map] : Frontier Town scenes, contact sheet in /tmp/m.jpg
+cd /home/claude/q3; ./inst.sh || exit; rm -rf /tmp/h_$1/arberia/screenshots; ./t.sh $1 "set s_volume 0; set arb_mode none; set arb_new 1; set arb_bot 0; set arb_god ${G:-1}; set arb_floor 4; map ${4:-a_west_0}; wait 200; set arb_bot 3; wait 40; set arb_bot 0; give clear; $2 quit" ${3:-100} >/dev/null; grep -a "rror\|ignal" /tmp/h_$1/log | grep -v IP6|head -5; cd /tmp/h_$1/arberia/screenshots; montage *.jpg -tile 3x -geometry 480x270+2+2 /tmp/m.jpg

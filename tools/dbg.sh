@@ -1,0 +1,1 @@
+cd /home/claude/q3; bash mkg.sh linux /tmp/mtg >/dev/null 2>&1; cp /tmp/mtg/*.so run/arberia/; cd run;  SDL_AUDIODRIVER=dummy HOME=/tmp/h_$1 timeout 110 xvfb-run -a -s "-screen 0 1280x720x24" gdb -batch -ex run -ex bt --args ./arberia.x86_64 +set fs_homepath /tmp/h_$1 +set r_fullscreen 0 +set r_mode -1 +exec t_$1.cfg 2>&1 | grep -A14 "SIGSEGV\|SIGABRT" | cut -c1-300

@@ -1,0 +1,2 @@
+# ow.sh name "cmds" secs [map] : open world scenes -> /tmp/m.jpg
+cd /home/claude/q3; rm -f /tmp/m.jpg; ./inst.sh || exit 1; rm -rf /tmp/h_$1/arberia/screenshots; ./t.sh $1 "set s_volume 0; set arb_mode none; set arb_new 1; set arb_bot ${B:-3}; set arb_god ${G:-2}; set arb_floor 1; map ${4:-a_ow_0}; wait ${W:-60}; set arb_bot 0; $2 quit" ${3:-100} >/dev/null; grep -a "rror\|ignal\|WARN" /tmp/h_$1/log | grep -v "IP6\|WARNING: sh"|sort|uniq -c|head -8; cd /tmp/h_$1/arberia/screenshots; montage *.jpg -tile 3x -geometry 640x360+2+2 /tmp/m.jpg

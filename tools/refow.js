@@ -1,0 +1,4 @@
+const {chromium}=require('/home/claude/.npm-global/lib/node_modules/playwright');
+(async()=>{const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:960,height:540}});p.on('pageerror',e=>console.log('PE',e.message.slice(0,150)));await p.addInitScript(()=>{window.GLR_FORCE=1});await p.goto('file:///mnt/attach/outputs/ArberiaDeathmatch-Desktop/game/index.html');await p.waitForTimeout(4000);
+await p.evaluate(sd=>{owReset();OW=owNewState(sd);Wp=OW.inv.w[0];P.mhp=P.hp=200;owWorldGen(sd);ov.style.display='none';ov.innerHTML='';owEnterWorld(owStartAt());P.inv=1e9;state='play'},1201);await p.waitForTimeout(6000);let i=0;
+for(const[x,y,a,pt]of JSON.parse(process.argv[2])){await p.evaluate(([x,y,a,pt])=>{owJump({x,y,a});P.pt=pt||0},[x,y,a,pt]);await p.waitForTimeout(5000);await p.screenshot({path:`/tmp/ro${i++}.png`})}await b.close()})()

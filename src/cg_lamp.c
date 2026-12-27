@@ -1,0 +1,14 @@
+// Lamps: wall lamps, street lamps and hanging bulbs, one wherever the floor's light comes from. GPL v2 or later.
+#define MAXLAMP 260
+static float circC[3]; // the carousel on a circus floor
+static struct{int k,on,had;vec3_t o,b;float yaw,cord;byte c[3];}lmp[MAXLAMP];static int nLmp;static qhandle_t mLmp[4][2];
+static int LampWall(int i){return VxSolidAt(lmp[i].b[0]/64,-lmp[i].b[1]/64,lmp[i].b[2]/64,.06f,.1f);}
+static void LampLoad(const char*map){static char buf[16000];static const char*const N[4]={"wall","street","bulb","cord"};fileHandle_t f;int n,i;char*p;nLmp=0;circC[0]=0;for(i=0;i<4;i++){mLmp[i][0]=trap_R_RegisterModel(va("models/lamp/%s.md3",N[i]));mLmp[i][1]=i<3?trap_R_RegisterModel(va("models/lamp/%s_e.md3",N[i])):0;}
+	n=trap_FS_FOpenFile(va("maps/%s.lmp",map),&f,FS_READ);if(!f)return;if(n>(int)sizeof buf-1)n=sizeof buf-1;trap_FS_Read(buf,n,f);trap_FS_FCloseFile(f);buf[n]=0;
+	for(p=buf;p&&*p&&nLmp<MAXLAMP;p=strchr(p,'\n')?strchr(p,'\n')+1:NULL){char t;int r,g,b;float yaw;vec3_t o;i=nLmp;if(p[0]=='C'){circC[0]=sscanf(p,"C %f %f %f %f",&o[0],&o[1],&circC[1],&circC[2])==4;continue;}if(sscanf(p,"%c %f %f %f %f %d %d %d",&t,&o[0],&o[1],&o[2],&yaw,&r,&g,&b)!=8)continue;memset(&lmp[i],0,sizeof lmp[i]);VectorCopy(o,lmp[i].o);lmp[i].yaw=yaw;lmp[i].c[0]=r;lmp[i].c[1]=g;lmp[i].c[2]=b;lmp[i].on=1;
+		if(t=='W'){vec3_t d;VectorSet(d,cos(yaw*M_PI/180),sin(yaw*M_PI/180),0);VectorMA(o,-12,d,lmp[i].b);lmp[i].had=LampWall(i);}else if(t=='S')lmp[i].k=1;
+		else{trace_t tr;vec3_t e;VectorCopy(o,e);e[2]+=420;lmp[i].k=2;trap_CM_BoxTrace(&tr,o,e,NULL,NULL,0,CONTENTS_SOLID);if(tr.startsolid||tr.fraction==1)continue;lmp[i].cord=tr.endpos[2]-o[2]-7;if(lmp[i].cord<1)lmp[i].o[2]-=1-lmp[i].cord,lmp[i].cord=1;}
+		nLmp++;}}
+static void LampPart(qhandle_t h,int i,float zs,const byte*c,int ink){refEntity_t r;vec3_t a;if(!h)return;memset(&r,0,sizeof r);r.reType=RT_MODEL;r.hModel=h;VectorCopy(lmp[i].o,r.origin);if(zs>0)r.origin[2]+=7;VectorCopy(r.origin,r.oldorigin);VectorCopy(r.origin,r.lightingOrigin);r.renderfx=RF_LIGHTING_ORIGIN|RF_MINLIGHT;VectorSet(a,0,lmp[i].yaw,0);AnglesToAxis(a,r.axis);if(zs>0){VectorScale(r.axis[2],zs/64,r.axis[2]);r.nonNormalizedAxes=qtrue;}
+	if(c){r.shaderRGBA[0]=c[0];r.shaderRGBA[1]=c[1];r.shaderRGBA[2]=c[2];}else r.shaderRGBA[0]=r.shaderRGBA[1]=r.shaderRGBA[2]=255;r.shaderRGBA[3]=255;if(noir&&c)r.shaderRGBA[0]=r.shaderRGBA[1]=r.shaderRGBA[2]=245;trap_R_AddRefEntityToScene(&r);if(ink&&cInk.integer){r.customShader=shInk;trap_R_AddRefEntityToScene(&r);}}
+static void LampDraw(void){static int chk;int i;for(i=0;i<nLmp;i++){float d=Distance(lmp[i].o,vorg);if(d>1920)continue;if(!lmp[i].k&&lmp[i].had&&(i+chk)%30==0&&d<1400)lmp[i].on=LampWall(i);if(!lmp[i].on)continue;LampPart(mLmp[lmp[i].k][0],i,0,NULL,d<900);LampPart(mLmp[lmp[i].k][1],i,0,lmp[i].c,0);if(lmp[i].k==2&&lmp[i].cord>1.5f)LampPart(mLmp[3][0],i,lmp[i].cord,NULL,0);}chk++;}

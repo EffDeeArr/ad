@@ -1,0 +1,1 @@
+S=""; for t in $1; do S="$S give ${t%:*}; give clear; give mon ${t#*:} 3; wait 8; +attack; wait 7; screenshotJPEG ${t%:*}a; wait 5; screenshotJPEG ${t%:*}b; wait 5; -attack; screenshotJPEG ${t%:*}c; wait 40; screenshotJPEG ${t%:*}d;"; done; ./mon.sh rg "give crit; give crit; give crit; $S" 120 a_t0_3 2

@@ -1,32 +1,16 @@
 # Arberia Deathmatch
 
-A procedurally generated first-person shooter that runs as a desktop app (Electron) or in a browser.
-Rendered on the graphics card (WebGL 2, with an optional native Vulkan renderer). Campaign floors with bosses, shops, powers, and online/LAN
-multiplayer.
+A first-person roguelike on the Quake 3 engine. Every floor is new.
 
-## Play
+- **Windows:** run `ArberiaDeathmatchInstaller.exe` from the [latest release](https://github.com/EffDeeArr/ad/releases/latest).
+- **Mac:** unzip `ArberiaDeathmatch-Mac.zip` and open the app. It isn't signed by Apple; if macOS blocks it, use System Settings > Privacy & Security > Open Anyway.
+- **Linux:** unzip `ArberiaDeathmatch-Linux.zip` and run `./arberia.x86_64` (needs SDL2).
 
-- **Windows:** download `ArberiaDeathmatchInstaller.exe` from the [latest release](https://github.com/EffDeeArr/ad/releases/latest) and run it
-  (it can also add the game to Steam). Or download `ArberiaDeathmatch-Desktop-vX.XX.zip`, unpack it and run it, or build it with `BUILD.bat`.
-- **Mac:** download `ArberiaDeathmatchInstaller-Mac.zip` from the [latest release](https://github.com/EffDeeArr/ad/releases/latest), unzip it and open
-  *Arberia Deathmatch Installer* (it can also add the game to Steam). The app isn't signed yet, so macOS blocks it the first time: go to **System Settings → Privacy & Security** and click **Open Anyway** (on older macOS, right-click it and choose **Open**).
-- **Linux:** `./BUILD.sh` makes a folder build in `dist/linux-unpacked` that updates itself from GitHub; start it with `./PLAY-LINUX.sh`. (`./BUILD.sh appimage` makes a single AppImage, which cannot self-update.)
+The game updates itself. Invites work without opening ports.
 
-## Updating
+## Building
 
-Run `Updater.exe` from the [latest release](https://github.com/EffDeeArr/ad/releases/latest) next to the game (or give it
-the game folder as an argument). It downloads the newest game files from this repository's latest release, checks
-them, backs up the files it replaces, and installs them. It works from any earlier version.
+`ioq3` is the engine (CMake), `src` the game's code (`mk.sh`), `helper` finds players and brings updates (Go), `setup` the Windows setup program,
+`mac/macbuild.py` the Mac version. `tools/pack.sh` puts a release together. The game's data is in the release's pak files.
 
-## Building from source
-
-```
-npm install
-npm start          # run it
-npm run dist       # Windows portable build (see BUILD.bat / BUILD.sh)
-```
-
-## License and credits
-
-The game's own code and art are MIT licensed, see [LICENSE](LICENSE). Third-party components, fonts and sound samples
-(including CC BY-SA 3.0 orchestral samples) and trademark notes are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+Built on [ioquake3](https://ioquake3.org), GPL v2, see `LICENSE`.

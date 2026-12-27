@@ -1,0 +1,7 @@
+const {chromium}=require('/home/claude/.npm-global/lib/node_modules/playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:960,height:540}});await p.addInitScript(()=>{window.GLR_FORCE=1});await p.goto('file:///mnt/attach/outputs/ArberiaDeathmatch-Desktop/game/index.html');await p.waitForTimeout(4000);
+const r=await p.evaluate(()=>{const o={};for(const w of WT){const M=vmBuild({k:w.t,hue:205,m:0});const ks={},vals={};for(const f of M.F)for(const k in f)if(!['p','n','c'].includes(k)){ks[k]=(ks[k]||0)+1;if(typeof f[k]!='object'){vals[k]=vals[k]||{};vals[k][f[k]]=(vals[k][f[k]]||0)+1}}o[w.t]=[Object.keys(M).join(),ks,vals]}return o});
+for(const k in r)console.log(k,JSON.stringify(r[k]).slice(0,420));
+await p.evaluate(()=>{newRun('');fl=3;seed=7932;startFloor();state='play';P.inv=1e9;ov.style.display='none';window.W0=runWeapons()[0]});
+for(const k of ['Rattler','Pistol','Scattergun','Sniper','Twin fang','Minigun','Flamethrower','Reaper axe','Ninja sword','Hand cannon','Grenade launcher','Lance']){await p.evaluate(k=>{const b=WT.find(w=>w.t==k);Wp=Object.assign({},b,{k,name:k,dmg:20,rate:2,pel:1,hue:205,m:b.m||0,perk:null,mag:30,rt:2});P.ammo=30;P.kick=0;P.reload=0;state='play';ov.style.display='none'},k);await p.waitForTimeout(700);await p.screenshot({path:'ref/w_'+k.replace(' ','_')+'.png'})}
+await b.close()})()

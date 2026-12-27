@@ -1,0 +1,8 @@
+// the colours of the map card for every floor: exp3/mm.json
+const {chromium}=require('/home/claude/.npm-global/lib/node_modules/playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});let p;const open=async()=>{p=await b.newPage({viewport:{width:320,height:200}});await p.addInitScript(()=>{window.GLR_FORCE=1});await p.goto('file:///mnt/attach/outputs/ArberiaDeathmatch-Desktop/game/index.html');await p.waitForTimeout(5000);await p.evaluate(()=>{newRun('');window.requestAnimationFrame=()=>0})};await open();
+const out=fs.existsSync('exp3/mm.json')?JSON.parse(fs.readFileSync('exp3/mm.json')):{};
+for(const f of fs.readdirSync('exp3').filter(f=>/^map_.*json$/.test(f))){const key=f.slice(4,-5);if(out[key])continue;const J=JSON.parse(fs.readFileSync("exp3/"+f)),seed=J.seed,fl_=J.fl,n=J.N;if(seed===undefined){console.log(key,"no seed");continue}const k=key.split('_')[0];
+try{const r=await p.evaluate(([k,sd,f])=>{window.ARX=k=='arena';window.VXOFF=0;NOIRFORCE=0;CIRCFORCE=0;DBGT='';if(k=='noir')NOIRFORCE=f;if(k=='circus')CIRCFORCE=f;seed=sd;fl=f;startFloor();const d=mg.getImageData(0,0,mm.width,mm.height).data,pal=[],ix=[],m=new Map();for(let i=0;i<d.length;i+=4){const c=d[i+3]<200?0:(d[i]<<16|d[i+1]<<8|d[i+2]);let q=m.get(c);if(q===undefined){q=pal.length;m.set(c,q);pal.push(c)}ix.push(q)}return{n:mm.width,pal,ix:ix.map(x=>x.toString(36)).join(pal.length>36?',':'')}},[k,seed,fl_]);
+if(r.n!=n||r.pal.length>36)console.log(key,'size',r.n,n,r.pal.length);out[key]=r}catch(e){console.log(key,'FAIL',e.message.slice(0,80));try{await p.close()}catch(e){}await open()}}
+fs.writeFileSync('exp3/mm.json',JSON.stringify(out));console.log(Object.keys(out).length);await b.close()})()

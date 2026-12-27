@@ -1,0 +1,10 @@
+const {chromium}=require('/home/claude/.npm-global/lib/node_modules/playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:960,height:540}});p.on('pageerror',e=>console.log('PE',e.message.slice(0,150)));await p.addInitScript(()=>{window.GLR_FORCE=1});await p.goto('file:///mnt/attach/outputs/ArberiaDeathmatch-Desktop/game/index.html');await p.waitForTimeout(4000);
+const M=await p.evaluate(()=>{const o={_scale:{}},NO=[4,6,5,6,5,5,4],PK=['rec','brl','muz','mag','stk','sgt','grp'];const key=f=>f.p.map(v=>v.map(x=>x.toFixed(4)).join()).join('|');
+const run=v=>gsMesh(v.join(','));const def=[0,0,0,5,0,4,0,14,14,14];
+const cls=v=>{const F=run(v),A=run([...v.slice(0,7),2,v[8],v[9]]),B=run([...v.slice(0,7),v[7],2,v[9]]),C=run([...v.slice(0,7),v[7],v[8],2]);return F.F.map((f,i)=>{const d=(q)=>q.F[i].c.join()!=f.c.join();return{k:key(f),s:d(A)?1:d(B)?2:d(C)?3:0,p:f.p,n:f.n,c:f.c.map(x=>Math.max(0,Math.min(255,Math.round(x)))),e:f.e?1:0}})};
+const put=(n,F)=>{for(const s of[0,1,2,3]){const G=F.filter(f=>f.s==s).map(f=>({p:f.p.map(v=>v.map(x=>+x.toFixed(4))),n:f.n||null,c:s?f.c.map((x,i)=>Math.min(255,Math.round(x/[236,234,226][i]*255))):f.c,e:s?1:f.e}));if(G.length){o['gp_'+n+'_'+s]=G;o._scale['gp_'+n+'_'+s]=48}}};
+/* what every build shares, then each option's own faces */
+for(let r=0;r<4;r++){const v=def.slice();v[0]=r;const F=cls(v);const w=v.slice();w[1]=5;w[6]=1;const G=new Set(cls(w).map(f=>f.k));put('rec'+r,F.filter(f=>G.has(f.k)))}
+o._tip=[];for(let i=1;i<7;i++)for(let q=0;q<NO[i];q++){const v=def.slice(),w=def.slice();v[i]=q;w[i]=(q+1)%NO[i];if(i==2){v[1]=w[1]=0}const G=new Set(cls(w).map(f=>f.k));put(PK[i]+q,cls(v).filter(f=>!G.has(f.k)));if(i==1){const t=run(v).tip[0];o._tip.push(t)}}
+return o});fs.writeFileSync('exp3/meshes_gun.json',JSON.stringify(M));console.log(Object.keys(M).filter(k=>k[0]!='_').map(k=>k+':'+M[k].length).join(' '));console.log(JSON.stringify(M._tip));await b.close()})()

@@ -1,0 +1,2 @@
+# mon.sh name "cmds" secs map floor
+cd /home/claude/q3; ./inst.sh||exit 1; rm -rf /tmp/h_$1/arberia/screenshots /tmp/m.jpg; ./t.sh $1 "set s_volume 0; set arb_mode none; set arb_new 1; set arb_bot 3; set arb_god 1; set arb_fox 1; set arb_floor ${5:-6}; map $4; wait 60; set arb_bot 0; $2 quit" $3 >/dev/null; grep -a "rror\|ignal" /tmp/h_$1/log | sort|uniq -c|head -5; montage /tmp/h_$1/arberia/screenshots/*.jpg -tile 4x -geometry 480x270+2+2 /tmp/m.jpg

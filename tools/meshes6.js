@@ -1,0 +1,8 @@
+const {chromium}=require('/home/claude/.npm-global/lib/node_modules/playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:960,height:540}});p.on('pageerror',e=>console.log('PE',e.message.slice(0,150)));await p.addInitScript(()=>{window.GLR_FORCE=1});await p.goto('file:///mnt/attach/outputs/ArberiaDeathmatch-Desktop/game/index.html');await p.waitForTimeout(4000);
+const M=await p.evaluate(()=>{newRun('');const o={};const cl=F=>F.filter(f=>f&&f.p&&f.p.length>2).map(f=>({p:f.p.map(v=>v.map(x=>+x.toFixed(4))),n:f.n||null,c:f.c.map(x=>Math.max(0,Math.min(255,Math.round(x)))),e:f.e?1:0}));for(let i=0;i<39;i++){let M=null;try{M=propMeshOf(3000+i);M=Array.isArray(M)?M:M&&M.F}catch(e){}if(M&&M.length)o['ow3_'+i]=cl(M)}
+ owMeshes().forEach((m,i)=>o['owm'+i]=cl(m));for(let b=0;b<3;b++)for(const rv of[0,1]){const L=[owHorseMesh(b,0,0,rv)];for(const g of[1,2])for(let k=0;k<8;k++)L.push(owHorseMesh(b,k/8+.001,g,rv));o['owh'+(rv?'r':'')+b]=L.map(cl)}
+ const it=(n,q)=>{o['owi_'+n]=cl(owItemMesh(q,{T:{id:0},i:0}).F)};OW={house:null};['head','body','legs','feet'].forEach((s,i)=>{for(let t=0;t<6;t++)it('a'+i+t,{slot:s,tier:t,def:.1,nm:'x'})});it('band',{k:'band'});it('band5',{k:'band5'});it('tonic',{k:'tonic'});OWFOOD.forEach((f,i)=>it('f'+i,{fd:f.k}));
+ {const F=[...vmCyl(0,.12,0,.02,.16,[255,226,122],{ax:'y',n:4,r2:.13,e:1}),...vmCyl(0,.28,0,.13,.16,[255,240,170],{ax:'y',n:4,r2:.02,e:1})];o.owi_relic=cl(F)}
+ return o});
+for(const k in M)if(k[0]!='_')console.log(k,Array.isArray(M[k][0])?M[k].map(x=>x.length).join():M[k].length);fs.writeFileSync('exp3/meshes_z6.json',JSON.stringify(M));await b.close()})()

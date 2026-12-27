@@ -1,0 +1,3 @@
+const {chromium}=require('/home/claude/.npm-global/lib/node_modules/playwright');
+(async()=>{const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:1280,height:720}});await p.addInitScript(()=>{window.GLR_FORCE=1});await p.goto('file:///mnt/attach/outputs/ArberiaDeathmatch-Desktop/game/index.html');await p.waitForTimeout(6000);
+await p.evaluate(()=>{const cs=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height);document.querySelectorAll('body *').forEach(e=>{if(e.tagName!='CANVAS'&&!e.querySelector('canvas'))e.style.visibility='hidden'})});await p.waitForTimeout(500);await p.screenshot({path:'ref/titlebg.png'});await b.close()})()

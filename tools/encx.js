@@ -1,0 +1,12 @@
+// the Encyclopedia: every page as text, and the enemies' pictures
+const {chromium}=require('/home/claude/.npm-global/lib/node_modules/playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:960,height:540}});p.on('pageerror',e=>console.log('PE',e.message.slice(0,150)));await p.addInitScript(()=>{window.GLR_FORCE=1});await p.goto('file:///mnt/attach/outputs/ArberiaDeathmatch-Desktop/game/index.html');await p.waitForTimeout(4000);
+const M=await p.evaluate(()=>{newRun('');const D=encData(),o={pages:[],img:{}};
+ const clear=(c)=>{const g=c.getContext('2d'),d=g.getImageData(0,0,c.width,c.height),q=d.data,W=c.width,H=c.height,st=[],seen=new Uint8Array(W*H);const is=i=>q[i*4]==20&&q[i*4+1]==18&&q[i*4+2]==28;for(let i=0;i<W*H;i++)if(is(i))q[i*4+3]=0;g.putImageData(d,0,0);return c.toDataURL().slice(22)};
+ const shot=pre=>{const c=document.createElement('canvas');c.width=300;c.height=240;encDraw(c,pre);return clear(c)};
+ const lines=h=>{const d=document.createElement('div');d.innerHTML=h;const L=[];const T=e=>e.textContent.replace(/\s+/g,' ').trim();const walk=n=>{for(const e of n.children){const t=e.tagName;if(t=='P'){const s=T(e);if(s)L.push((e.querySelector('i,span')&&e.children.length==1&&T(e.children[0])==s?'i':'p')+s)}else if(t=='H3')L.push('h'+T(e));else if(t=='TR')L.push('r'+T(e.children[0])+'\t'+T(e.children[1]));else walk(e)}};walk(d);return L};
+ let ei=0;for(const t of['w','p','e','t','g'])for(const it of D[t]){const q={t,n:it.n,s:it.s,rare:it.rare?1:0,pt:it.pt||0,L:lines(it.h()),pic:'',looks:0,rot:0};
+  if(t=='w')q.pic='w:'+it.n;if(t=='p'){const w=POW.find(x=>!x.dbg&&x.n==it.n);q.pic='p:'+w.id}
+  if(t=='e'){q.pic='e:'+ei;const pre=it.pre;if(pre.k=='ch'){const gs=it.n=='Humans'?['pistol','shotgun','smg','rifle','Reaper axe','Quake hammer','Ninja sword','Twin daggers']:[0];q.looks=gs.length;q.rot=16;gs.forEach((g,gi)=>{if(g)ENC.hg=g;pre.sp=pre.mk();for(let r=0;r<16;r++){ENC.yaw=(r+.5)/16*6.2832;ENC.tm=(r%4)*4;o.img[ei+'_'+gi+'_'+r]=shot(pre)}})}else{const n=pre.rr?4:1;q.looks=n;for(let r=0;r<n;r++){ENC.rr=r;o.img[ei+'_'+r+'_0']=shot(pre)}}ei++}
+  o.pages.push(q)}return o});
+for(const k in M.img)fs.writeFileSync('exp3/enc/e'+k+'.png',Buffer.from(M.img[k],'base64'));delete M.img;fs.writeFileSync('exp3/enc.json',JSON.stringify(M));console.log(M.pages.length,M.pages.filter(x=>x.t=='e').map(x=>x.n+':'+x.looks).join(', '));await b.close()})();

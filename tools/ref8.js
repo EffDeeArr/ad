@@ -1,0 +1,4 @@
+const {chromium}=require('/home/claude/.npm-global/lib/node_modules/playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:1280,height:720}});await p.goto('file:///mnt/attach/outputs/ArberiaDeathmatch-Desktop/game/index.html');await p.waitForTimeout(4000);
+const r=await p.evaluate(()=>{newRun('');const o={st:{},pic:{},ic:{}};for(const q of POW){if(q.dbg||q.stat)continue;const L=[];for(let n=1;n<=5;n++){P.pw={[q.id]:n};let s='';try{const v=powStack(q);s=typeof v=='string'?v:JSON.stringify(v)}catch(e){s='ERR '+e.message}L.push(s)}o.st[q.id]=L}
+for(const id of ACT)o.pic[id]=pPic(id).slice(22);return o});console.log(JSON.stringify(r.st).slice(0,3500));for(const k in r.pic)fs.writeFileSync('exp2/ab/b_'+k+'.png',Buffer.from(r.pic[k],'base64'));fs.writeFileSync('exp2/stack.json',JSON.stringify(r.st));await b.close()})()

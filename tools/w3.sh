@@ -1,0 +1,2 @@
+C="set arb_new 1; set arb_ammo 5; set arb_god 1; set s_volume 0;"
+./t.sh w3 "$C set arb_floor 30; map a_s30_0; wait 130; screenshotJPEG a1; wait 260; screenshotJPEG a2; wait 200; screenshotJPEG a3; wait 180; screenshotJPEG a4; wait 160; screenshotJPEG a5; wait 200; screenshotJPEG a6; wait 200; screenshotJPEG a7; wait 200; screenshotJPEG a8; wait 200; screenshotJPEG a9; quit" 280; tail -3 /tmp/h_w3/log; python3 sh.py w3 a1 a2 a3 a4 a5 a6 a7 a8 a9

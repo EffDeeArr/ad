@@ -1,0 +1,1 @@
+cd /home/claude/q3; ./inst.sh||exit; rm -rf /tmp/h_$1/arberia/screenshots; ./t.sh $1 "set arb_god 1; $2 quit" ${3:-150}; grep -a "rror\|ignal" /tmp/h_$1/log | head;  montage /tmp/h_$1/arberia/screenshots/*.jpg -tile 2x -geometry 1000x562+2+2 /tmp/m.jpg
