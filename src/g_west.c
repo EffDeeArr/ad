@@ -7,6 +7,8 @@ static int WIn(const float*b,const vec3_t o,float p){return o[0]>b[0]-p&&o[1]>b[
 static void WestReset(void){trap_SetConfigstring(22,"");memset(&wf,0,sizeof wf);memset(&wc,0,sizeof wc);memset(&wst,0,sizeof wst);memset(&wd,0,sizeof wd);memset(&wr,0,sizeof wr);memset(&rc,0,sizeof rc);memset(al,0,sizeof al);memset(brkT,0,sizeof brkT);}
 static int WestEnt(const char*c,char kv[][2][128],int n,const vec3_t o);
 static wpac_t*WPac(int r){int i;for(i=0;i<wf.np;i++)if(wf.p[i].r==r&&wf.p[i].e&&wf.p[i].e->inuse&&wf.p[i].e->peace&&!wf.p[i].e->dead)return&wf.p[i];return NULL;}
+// nobody sells you anything once the storekeeper is after you, dead, or knows you robbed the bank
+static int StoreShut(int cn){if(!wf.on||(WPac(WR_STORE)&&!wf.robbed))return 0;if(cn>=0&&WPac(WR_STORE))Say(cn,"\"We don't serve thieves here.\"");return 1;}
 static int WGrp(int r){return r==WR_RIDER?1:r==WR_SMITH?2:r==WR_STORE?3:0;}
 static gentity_t*WMan(const vec3_t o,int i,int gun,const char*n){vec3_t p;gentity_t*e;VectorCopy(o,p);p[2]+=30;if(!DropTo(p,8,4))VectorCopy(o,p);efName=n;e=MkHuman(p,flr,gun);efName=NULL;if(!e)return NULL;e->kind=KW_PEOPLE+i;e->s.modelindex=e->kind;return e;}
 // everyone and everything takes their place when the floor starts
@@ -119,7 +121,7 @@ static int WestUse(int cn){gclient_t*c=&gc[cn];int p=WestPrompt(cn),i;if(!p)retu
 static void TribUse(int cn){gclient_t*c=&gc[cn];int tk=c->tixN>>8!=flr,late=flr>15&&!c->k.loyal;Dlg(cn,DLG_TRIB,"Tribute for the Unblinking",va("A small plaque reads: 'All who give are remembered.' There is a coin slot, and a single pink eye that never closes.%s",c->k.loyal?" Your name is already on the list.":""),va("%s|%s|Walk away~",tk?"Take the $5~A note is tucked inside the lid.":"Empty~Somebody has already taken the tribute.",late?"The slot is rusted shut~":c->k.loyal?"You have already given~":va("Donate $200~%s",c->k.money>=200?"You have enough.":"You need $200.")));}
 static int WBuy(int cn,int cost){int h;if(Pay(cn,cost,&h))return 1;Say(cn,"\"Come back when you have the money.\"");SndTo(cn,SQ_NOPE);return 0;}
 static void AlSpawn(int cn);
-static void WestPick(int cn,int i){gclient_t*c=&gc[cn];int k=c->dlg;c->menu=0;c->dlg=0;trap_SendServerCommand(cn,"dlg 0");
+static void WestPick(int cn,int i){gclient_t*c=&gc[cn];int k=c->dlg;c->menu=0;c->dlg=0;trap_SendServerCommand(cn,"dlg 0");if((k==DLG_SMITH&&!WPac(WR_SMITH))||(k==DLG_STORE&&!WPac(WR_STORE))||(k==DLG_HIRE&&!WPac(WR_DARTS)))return;
 	if(k==DLG_SMITH&&i==0&&!wf.pmSold){if(!WBuy(cn,100))return;{wpn_t w;const wt_t*t=&WT[W_HANDCANNON];GenW(&w,W_HANDCANNON);w.perk=w.minor=0;w.dmg=(int)rr(70,92);w.rate=rr(1.55f,1.85f);w.spr=.012f;w.mag=6;w.pi=1;w.rt=t->rt*.8f;w.gf=0;w.look=0;w.tint=77;Q_strncpyz(w.nm,"Peacemaker",36);if(!c->k.nw)c->k.nw=1;c->k.w[c->k.cur]=w;c->k.ammo[c->k.cur]=MagOf(c,c->k.cur);c->rel[c->k.cur]=0;SendLook(cn,c->k.cur);}wf.pmSold=1;Say(cn,"THE PEACEMAKER");SndTo(cn,SQ_WPEACE);}
 	else if(k==DLG_STORE&&i>=0&&i<5){if(!WBuy(cn,WSTO[i].pr))return;trap_SendServerCommand(cn,va("cos %d",WSID[i]));SndTo(cn,SQ_BUY);}else if(k==DLG_STORE&&i==5){if(wf.qdSold||PW(c,QDRAW)>=2||!WBuy(cn,90))return;Give(cn,PW_QDRAW,0);wf.qdSold=1;Say(cn,va("QUICKDRAW x%d",PW(c,QDRAW)));SndTo(cn,SQ_BUY);}
 	else if(k==DLG_HIRE&&i==0&&!c->k.ally){wpac_t*p=WPac(WR_DARTS);int h_;if(!p)return;if(!Pay(cn,150,&h_)){Say(cn,"\"Money first, partner.\"");SndTo(cn,SQ_NOPE);return;}c->k.ally=1;{vec3_t o;VectorCopy(p->e->org,o);Free(p->e);p->e=NULL;AlSpawn(cn);if(al[cn]){VectorCopy(o,al[cn]->org);Place(al[cn]);}}Say(cn,"\"Let's ride.\"");SndTo(cn,SQ_BUY1);}

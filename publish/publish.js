@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 // Puts a version of Arberia Deathmatch on GitHub: the source on the main branch, and a release with the setup program, the Linux and Mac
 // versions, the single files the game's own updater fetches, and the last update of the older game. Start it with PUBLISH.bat or PUBLISH.sh.
-//   node publish.js            asks what to do
+//   node publish.js            publishes: main is replaced and every player is offered this version
 //   node publish.js build      only makes the downloads, in the "out" folder; nothing leaves this computer
 //   node publish.js test       a test release: people can download it from the releases page, nobody is offered it as an update, main stays as it is
-//   node publish.js live       the real thing: main is replaced and every player is offered this version
 'use strict';
 const fs = require('fs'), path = require('path'), cp = require('child_process'), zlib = require('zlib'), crypto = require('crypto'), os = require('os'), readline = require('readline');
 const here = __dirname, game = path.resolve(here, '..'), out = path.join(here, 'out');
@@ -88,9 +87,8 @@ function pushMain(token) {   // the main branch becomes this version's source, o
 }
 (async () => {
   say('Arberia Deathmatch ' + ver + '\n'); let what = process.argv[2];
-  if (!what) { say('1  Test release (on the releases page, nobody is offered it)\n2  Real release (replaces the main branch, every player is offered it)\n'); what = { 1: 'test', 2: 'live' }[await ask('Which one? ')]; }
+  if (!what) what = 'live';   // double-clicking PUBLISH.bat publishes, no questions
   if (what === 'build') { build(null, tag); return; } if (what !== 'test' && what !== 'live') die('Nothing done.');
-  if (what === 'live' && process.argv[3] !== 'yes' && (await ask('This moves every player to the new engine. Type yes to go on: ')) !== 'yes') die('Nothing done.');
   let token = process.env.GITHUB_TOKEN || ''; try { if (!token) token = fs.readFileSync(TOKEN_FILE, 'utf8').trim(); } catch (e) {}
   if (!token) { say('First time: this needs a GitHub access token.\n  1. Open https://github.com/settings/personal-access-tokens/new (log in as EffDeeArr)\n  2. Repository access: "Only select repositories" -> ad\n  3. Repository permissions: Contents: Read and write\n  4. Generate token and copy it\n'); token = await ask('Paste it here and press Enter: '); }
   const me = await gh('GET', '/user', token).catch(e => ({ status: 0 })); if (me.status !== 200) die('GitHub did not accept the token (' + me.status + '). Delete .arberia-publish-token in your user folder and run this again.');

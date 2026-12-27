@@ -16,6 +16,7 @@ static int PCut(float(*p)[2],int n,float nx,float ny,float d){float o[PMX][2];in
 // fills a convex shape in the current colour, with a soft pixel along its edge
 static void Poly(const float(*pp)[2],int n,int soft){float p[PMX][2],q[20];int i,k;float ar=0,e=1/vS;if(n<3||n>PMX-4)return;for(i=0;i<n;i++){p[i][0]=pp[i][0];p[i][1]=pp[i][1];TP(&p[i][0],&p[i][1]);}if(cY0>-1e5f){n=PCut(p,n,0,1,cY0);if(n<3)return;n=PCut(p,n,0,-1,-cY1);if(n<3)return;}
 	for(i=0;i<n;i++){int j=(i+1)%n;ar+=p[i][0]*p[j][1]-p[j][0]*p[i][1];}
+	if(ar<0){for(i=1;i<n-i;i++)for(k=0;k<2;k++){float t=p[i][k];p[i][k]=p[n-i][k];p[n-i][k]=t;}ar=-ar;}
 	for(k=0;k<4;k++){q[k*5+2]=q[k*5+3]=.5f;q[k*5+4]=1;}
 	for(i=1;i<n-1;i+=2){int a[4];a[0]=0;a[1]=i;a[2]=i+1;a[3]=i+2<n?i+2:i+1;for(k=0;k<4;k++){q[k*5]=p[a[k]][0];q[k*5+1]=p[a[k]][1];}QPut(q,shWhite);}
 	if(soft)for(i=0;i<n;i++){int j=(i+1)%n;float dx=p[j][0]-p[i][0],dy=p[j][1]-p[i][1],l=sqrt(dx*dx+dy*dy),nx,ny;if(l<.02f)continue;nx=dy/l*e;ny=-dx/l*e;if(ar<0){nx=-nx;ny=-ny;}q[0]=p[i][0];q[1]=p[i][1];q[5]=p[j][0];q[6]=p[j][1];q[10]=p[j][0]+nx;q[11]=p[j][1]+ny;q[15]=p[i][0]+nx;q[16]=p[i][1]+ny;q[14]=q[19]=0;QPut(q,shWhite);}QFlush();}

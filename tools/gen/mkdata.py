@@ -1,6 +1,7 @@
 # packs what the generator needs into q3/pk2/gen: the game's scripts, the picture sets and the rooms off the map
 import json,glob,os,base64,struct,sys,re
 import numpy as np
+sys.path.insert(0,'/home/claude/q3');from tight import tighten
 Q='/home/claude/q3/';O=Q+'pk2/gen/';os.makedirs(O,exist_ok=True)
 src=open(Q+'conv3.py').read().split("if __name__=='__main__'")[0]
 sys.argv=['x'];os.chdir(Q);exec(src);O=Q+'pk2/'
@@ -21,7 +22,7 @@ for f in sorted(glob.glob('/home/claude/gen/styles_*.json')):
 IN={}
 for f in sorted(glob.glob(D+'interior_*.json')):
     m=json.load(open(f));n=os.path.basename(f)[:-5];nf=len(A(m['fn'],np.float32))//3;plain.update(m['tex']);noirs.update(m['tex'])
-    IN[n]={'tris':A(m['tris'],np.float32),'tf':A(m['tf'],np.int32),'fsh':A(m['fsh'],np.uint8),'fn':A(m['fn'],np.float32),'fmat':A(m['fmat'],np.uint16),'BP':A(m['BP'],np.float32),'B0':A(m['B0'],np.int32)[:m['nB']+1],'soup':A(m['soup'],np.float32),'tex':[tid(h) for h in m['tex']],'cb':m['cb'],'LT':[[l['x'],l['y'],l['z'],l['r'],*l['c'],l['k'],0] for l in m['LT'] if not l['sun']]}
+    IN[n]={'tris':A(m['tris'],np.float32),'tf':A(m['tf'],np.int32),'fsh':A(m['fsh'],np.uint8),'fn':A(m['fn'],np.float32),'fmat':A(m['fmat'],np.uint16),'BP':A(m['BP'],np.float32),'B0':A(m['B0'],np.int32)[:m['nB']+1],'soup':A(m['soup'],np.float32),'tex':[tid(h) for h in m['tex']],'cb':[[round(float(v),3) for v in q] for q in tighten(m['cb'],A(m['soup'],np.float32).reshape(-1,16)[:,:9].reshape(-1,3,3))],'LT':[[l['x'],l['y'],l['z'],l['r'],*l['c'],l['k'],0] for l in m['LT'] if not l['sun']]}
 import pickle
 for f in glob.glob(D+'shaders_*.pk'):shaders.update(pickle.load(open(f,'rb')))
 new=0

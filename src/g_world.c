@@ -2,7 +2,7 @@
 static gentity_t*Prop(int pm,const vec3_t at,float yaw){gentity_t*e=Spawn(ET_PROP);if(!e)return&ge[ENTITYNUM_WORLD];VectorCopy(at,e->org);e->s.modelindex=pm;e->s.angles2[YAW]=yaw;e->s.origin2[0]=1;Place(e);return e;}
 static void SolidBox(gentity_t*e,float hx,float hy,float h){VectorSet(e->r.mins,-hx,-hy,0);VectorSet(e->r.maxs,hx,hy,h);e->r.contents=CT_SOLID;VectorSet(e->s.angles,hx,hy,h);e->s.generic1|=GF_SOLID;Place(e);}
 // the chest fills its cell until it is opened, and the cell is free again after that
-static void ChestOn(gentity_t*e){int c=CellOf(e->org);if(c<0||fabs(gH[c]*gS-e->org[2])>.4f*gS)return;SolidBox(e,gS*.5f-.1f,gS*.5f-.1f,1.4f*gS);}
+static void ChestOn(gentity_t*e){int c=CellOf(e->org);if(c<0||fabs(gH[c]*gS-e->org[2])>.4f*gS)return;{float a=e->s.angles2[YAW]*M_PI/180,c_=fabs(cos(a)),s_=fabs(sin(a));SolidBox(e,c_*14+s_*20,s_*14+c_*20,27);}}
 static void ChestOff(gentity_t*e){int c=CellOf(e->org),i;if(!(e->s.generic1&GF_SOLID))return;e->r.contents=0;e->s.generic1&=~GF_SOLID;if(c>=0&&(gG[c]&4)){gG[c]&=~4;if(gN<=300)gG0[c]&=~4;for(i=0;i<MAXP;i++)flc[i]=-1;}}
 static void Unsolid(gentity_t*e){e->r.contents=0;e->s.generic1&=~GF_SOLID;Place(e);}
 static void Glow(gentity_t*e,int r,int g,int b,int rad){e->s.constantLight=r|(g<<8)|(b<<16)|((rad>>2)<<24);}
@@ -32,7 +32,7 @@ static void KdOpen(int i){if(kd.st[i])return;kd.st[i]=1;Snd(SQ_KDOPEN,kd.dp[i]);
 static void KdStep(float dt){int i,j;if(!kd.on)return;kd.bump-=dt;
 	for(i=0;i<kd.nd;i++)if(kd.st[i]&&kd.o[i]<1){gentity_t*e=kd.door[i];kd.o[i]=MIN(1,kd.o[i]+dt*.7f);e->org[2]=kd.dp[i][2]+kd.o[i]*kd.h*.97f;Place(e);if(kd.o[i]>=1){Free(e);kd.door[i]=NULL;}}
 	for(j=0;j<MAXP;j++){float*o=gc[j].ps.origin;if(!ALIVE(j)||gc[j].down>0)continue;
-		if(!kd.got&&Dist2(o,kd.ko)<.6f*gS&&fabs(o[2]-FEET-kd.ko[2])<40){if(kz.on&&!kz.done){if(kd.bump<=0){kd.bump=1.6f;Say(j,va("THE KEY IS CAGED: %s",KzHint()));}}else{kd.got=1;{int q;for(q=0;q<kd.nd;q++)if(kd.cell[q]>=0)gG[kd.cell[q]]&=~4;for(q=0;q<MAXP;q++)flc[q]=-1;}Snd(SQ_KDKEY,kd.ko);Free(kd.key);Say(-1,va("%s HAS THE %s KEY",coop>1?gc[j].k.name:"YOU",KNM[kd.col]));if(coop<2)Say(-1,va("YOU HAVE THE %s KEY",KNM[kd.col]));OpenExit();}}
+		if(!kd.got&&Dist2(o,kd.ko)<.6f*gS&&fabs(o[2]-FEET-kd.ko[2])<40){if(kz.on&&!kz.done){if(kd.bump<=0){kd.bump=1.6f;Say(j,va("THE KEY IS CAGED: %s",KzHint()));}}else{kd.got=1;{int q;for(q=0;q<kd.nd;q++)if(kd.cell[q]>=0)gG[kd.cell[q]]&=~4;for(q=0;q<MAXP;q++)flc[q]=-1;}Snd(SQ_KDKEY,kd.ko);Free(kd.key);if(coop>1)Say(-1,va("%s HAS THE %s KEY",gc[j].k.name,KNM[kd.col]));else Say(-1,va("YOU HAVE THE %s KEY",KNM[kd.col]));OpenExit();}}
 		for(i=0;i<kd.nd;i++){float d;if(kd.st[i])continue;d=Dist2(o,kd.dp[i])/gS;if(kd.got){if(d<1.4f)KdOpen(i);}else if(d<.95f&&kd.bump<=0){kd.bump=2.2f;Say(j,va("YOU NEED THE %s KEY",KNM[kd.col]));SndTo(j,SQ_KDLOCK);SndTo(j,SQ_KDPUZ);}}
 		if(kz.on&&!kz.done){if(kz.kind==KZ_PLATES||kz.kind==KZ_RACE)for(i=0;i<kz.want;i++)if(!kz.lit[i]&&Dist2(o,kz.p[i])<.42f*gS&&o[2]-FEET-kz.p[i][2]<20)KzLight(i);
 			if(kz.kind==KZ_ORDER&&Dist2(o,kd.ko)<7*gS&&!kz.step&&(kz.demoT-=dt)<=0){kz.demoT=6;kz.demo0=now;kz.demoU=-1;}
