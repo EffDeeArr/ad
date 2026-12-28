@@ -36,7 +36,7 @@ static void KdStep(float dt){int i,j;if(!kd.on)return;kd.bump-=dt;
 		for(i=0;i<kd.nd;i++){float d;if(kd.st[i])continue;d=Dist2(o,kd.dp[i])/gS;if(kd.got){if(d<1.4f)KdOpen(i);}else if(d<.95f&&kd.bump<=0){kd.bump=2.2f;Say(j,va("YOU NEED THE %s KEY",KNM[kd.col]));SndTo(j,SQ_KDLOCK);SndTo(j,SQ_KDPUZ);}}
 		if(kz.on&&!kz.done){if(kz.kind==KZ_PLATES||kz.kind==KZ_RACE)for(i=0;i<kz.want;i++)if(!kz.lit[i]&&Dist2(o,kz.p[i])<.42f*gS&&o[2]-FEET-kz.p[i][2]<20)KzLight(i);
 			if(kz.kind==KZ_ORDER&&Dist2(o,kd.ko)<7*gS&&!kz.step&&(kz.demoT-=dt)<=0){kz.demoT=6;kz.demo0=now;kz.demoU=-1;}
-			kz.hintT-=dt;if(kz.hintT<=0&&Dist2(o,kd.ko)<3.2f*gS){kz.hintT=6;Say(j,va("%s TO OPEN THE CAGE",KzHint()));}}}
+			kz.hintT-=dt;if(kz.hintT<=0&&Dist2(o,kd.ko)<3.2f*gS){kz.hintT=6;Say(j,kz.kind<4?va("%s TO OPEN THE CAGE",KzHint()):KzHint());}}}
 	if(kz.on&&!kz.done){if(kz.kind==KZ_RACE&&kz.clock>0){int a=(int)ceil(kz.clock),b;kz.clock-=dt;b=(int)ceil(kz.clock);if(kz.clock<=0)KzReset("TOO SLOW");else if(a!=b&&b<=5){Say(-1,va("%d",b));Snd(SQ_KZTICK,kd.ko);}}
 		if(kz.kind==KZ_ORDER&&kz.demo0&&!kz.step){int u=(now-kz.demo0)/600;if(u!=kz.demoU){if(kz.demoU>=0&&kz.demoU<4)KzShow(kz.seq[kz.demoU],0);kz.demoU=u;if(u>=0&&u<4){KzShow(kz.seq[u],1);Snd(SQ_KZO0+kz.seq[u],kz.p[kz.seq[u]]);}else kz.demo0=0;}}
 		if(kz.kind==KZ_WEIGHT)for(i=MAX_CLIENTS;i<nents;i++)if(ge[i].inuse&&ge[i].et==ET_CRATE&&ge[i].own<0&&Dist2(ge[i].org,kz.p[0])<.42f*gS&&ge[i].org[2]-kz.p[0][2]<16&&fabs(ge[i].vel[0])+fabs(ge[i].vel[1])<32){KzDone();break;}}}

@@ -40,34 +40,42 @@ int StepSlide(vec3_t org,vec3_t vel,const vec3_t mn,const vec3_t mx,float dt,flo
 void PlayerBox(const playerState_t*ps,vec3_t mn,vec3_t mx){VectorSet(mn,-14,-14,-FEET);VectorSet(mx,14,14,(ps->pm_flags&PMF_DUCK)||(ps->stats[ST_PF]&PF_DOWN)?10:30);}
 static void Accel(playerState_t*ps,const vec3_t dir,float want,float a,float dt){float cur=DotProduct(ps->velocity,dir),add=want-cur,s;if(add<=0)return;s=a*dt*want;if(s>add)s=add;VectorMA(ps->velocity,s,dir,ps->velocity);}
 static void PmSingle(playerState_t*ps,const usercmd_t*c,int msec,tracef_t tr){
-	float dt=msec*.001f,sp,sc,drop,m;vec3_t mn,mx,f,r,w,dn;trace_t t;int ground,i,pf=ps->stats[ST_PF];vec3_t a;
+	float dt=msec*.001f,sp=0,sc,drop,m;vec3_t mn,mx,f,r,w,dn;trace_t t;int ground,i,pf=ps->stats[ST_PF];vec3_t a;
 	if(pf&PF_FREEZE){VectorClear(ps->velocity);return;}
 	PM_UpdateViewAnglesArb(ps,c);
 	if(ps->pm_type==1){VectorClear(ps->velocity);return;}
-	if(ps->pm_time>0){ps->pm_time-=msec;if(ps->pm_time<=0){ps->pm_time=0;ps->pm_flags&=~PMF_SLIDING;}}
+	if(ps->pm_time>0){ps->pm_time-=msec;if(ps->pm_time<=0){ps->pm_time=-350;ps->pm_flags&=~PMF_SLIDING;}}else if(ps->pm_time<0)ps->pm_time=MIN(0,ps->pm_time+msec);
 	// Tactical Sprint: hold to run, double-tap for a two-second burst
 	if(pf&PF_SPRINT){int sh=!!(c->buttons&BT_SPRINT),fw=c->forwardmove>0,run;if(ps->torsoTimer>0)ps->torsoTimer=MAX(0,ps->torsoTimer-msec);if(ps->weaponTime>0){ps->weaponTime-=msec;if(ps->weaponTime<=0)ps->weaponTime=-6000;}else if(ps->weaponTime<0)ps->weaponTime=MIN(0,ps->weaponTime+msec);if(sh&&!(ps->pm_flags&PMF_SHWAS)){if(ps->torsoTimer>0&&!ps->weaponTime&&fw)ps->weaponTime=2000;ps->torsoTimer=300;}if(sh)ps->pm_flags|=PMF_SHWAS;else ps->pm_flags&=~PMF_SHWAS;
-		run=sh&&fw&&!(ps->pm_flags&(PMF_SLIDING|PMF_DUCK))&&!(c->buttons&(BT_ATK|BT_ALT));if(run)ps->pm_flags|=PMF_RUN;else{ps->pm_flags&=~PMF_RUN;if(ps->weaponTime>0)ps->weaponTime=-6000;}}else ps->pm_flags&=~(PMF_RUN|PMF_SHWAS);
+		run=sh&&fw&&!(ps->pm_flags&(PMF_SLIDING|PMF_DUCK))&&!(c->buttons&BT_ATK)&&!((ps->stats[ST_FLAGS]&FL_ZOOM)&&ps->stats[ST_WPN]-1==W_SNIPER);if(run)ps->pm_flags|=PMF_RUN;else{ps->pm_flags&=~PMF_RUN;if(ps->weaponTime>0)ps->weaponTime=-6000-ps->weaponTime;}}else ps->pm_flags&=~(PMF_RUN|PMF_SHWAS);
 	// crouch and slide
-	if((c->upmove<0&&!(pf&PF_GIANT))||(pf&PF_DOWN)){if(!(ps->pm_flags&PMF_DUCK)){ps->pm_flags|=PMF_DUCK;m=sqrt(Square(ps->velocity[0])+Square(ps->velocity[1]));if((pf&PF_SLIDE)&&!(pf&PF_DOWN)&&m>150&&ps->groundEntityNum!=ENTITYNUM_NONE){ps->pm_flags|=PMF_SLIDING;ps->pm_time=700;ps->velocity[0]*=(ps->speed*1.9f)/m;ps->velocity[1]*=(ps->speed*1.9f)/m;}}}
-	else if(ps->pm_flags&PMF_DUCK){playerState_t q=*ps;q.pm_flags&=~PMF_DUCK;PlayerBox(&q,mn,mx);tr(&t,ps->origin,mn,mx,ps->origin,ps->clientNum,MASK_MOVE_P);if(!t.allsolid&&!t.startsolid){ps->pm_flags&=~(PMF_DUCK|PMF_SLIDING);ps->pm_time=0;}}
+	if((c->upmove<0&&!(pf&PF_GIANT))||(pf&PF_DOWN)){if(!(ps->pm_flags&PMF_DUCK)){ps->pm_flags|=PMF_DUCK;m=sqrt(Square(ps->velocity[0])+Square(ps->velocity[1]));if((pf&PF_SLIDE)&&!(pf&PF_DOWN)&&m>.45f*PSPD&&!ps->pm_time&&ps->groundEntityNum!=ENTITYNUM_NONE){int out=(ps->pm_flags&PMF_RUN)!=0;ps->pm_flags|=PMF_SLIDING;ps->pm_time=out?950:800;ps->grapplePoint[2]=MAX(m*1.6f,PSPD*2.3f)*(out?-1.2f:1);}}}
+	else if(ps->pm_flags&PMF_DUCK){playerState_t q=*ps;q.pm_flags&=~PMF_DUCK;PlayerBox(&q,mn,mx);tr(&t,ps->origin,mn,mx,ps->origin,ps->clientNum,MASK_MOVE_P);if(!t.allsolid&&!t.startsolid){if(ps->pm_flags&PMF_SLIDING)ps->pm_time=-350;ps->pm_flags&=~(PMF_DUCK|PMF_SLIDING);}}
 	PlayerBox(ps,mn,mx);
-	{int want=((ps->pm_flags&PMF_DUCK)?EYE_DUCK:EYE_STAND)+((pf&PF_TINY)?((ps->pm_flags&PMF_DUCK)?-4:-12):(pf&PF_GIANT)?7:0),st=(int)(msec*.14f)+1;if(ps->viewheight<want)ps->viewheight=MIN(want,ps->viewheight+st);else if(ps->viewheight>want)ps->viewheight=MAX(want,ps->viewheight-st);}
+	{int want=((ps->pm_flags&PMF_DUCK)?EYE_DUCK:EYE_STAND)+((pf&PF_TINY)?((ps->pm_flags&PMF_DUCK)?-4:-12):(pf&PF_GIANT)?7:0)+(TALLF(ps->stats[ST_KIND])?((ps->pm_flags&PMF_DUCK)?6:8):0),st=(int)(msec*.14f)+1;if(ps->viewheight<want)ps->viewheight=MIN(want,ps->viewheight+st);else if(ps->viewheight>want)ps->viewheight=MAX(want,ps->viewheight-st);}
 	VectorCopy(ps->origin,dn);dn[2]-=.5f;tr(&t,ps->origin,mn,mx,dn,ps->clientNum,MASK_MOVE_P);ground=t.fraction<1&&t.plane.normal[2]>=.7f&&!(ps->velocity[2]>60&&DotProduct(ps->velocity,t.plane.normal)>10);
 	if(t.allsolid){int x,y,z;for(z=0;z<=2&&t.allsolid;z++)for(x=-1;x<=1&&t.allsolid;x++)for(y=-1;y<=1&&t.allsolid;y++){VectorSet(w,ps->origin[0]+x*(1+z*4),ps->origin[1]+y*(1+z*4),ps->origin[2]+z*2);tr(&t,w,mn,mx,w,ps->clientNum,MASK_MOVE_P);if(!t.allsolid)VectorCopy(w,ps->origin);}ground=1;VectorSet(t.plane.normal,0,0,1);t.entityNum=ENTITYNUM_WORLD;}
 	if(pf&PF_HOVER)ground=1;ps->groundEntityNum=ground?(t.fraction<1?t.entityNum:ENTITYNUM_WORLD):ENTITYNUM_NONE;
-	if(c->upmove<10)ps->pm_flags&=~PMF_JUMPHELD;
+	if(c->upmove<10||!(pf&PF_Q3))ps->pm_flags&=~PMF_JUMPHELD;if(ground)ps->pm_flags&=~PMF_PAD;
 	if(ground&&c->upmove>=10&&!(ps->pm_flags&PMF_JUMPHELD)&&!(pf&PF_DOWN)){ps->pm_flags|=PMF_JUMPHELD;ps->velocity[2]=ps->stats[ST_JUMP];ground=0;ps->groundEntityNum=ENTITYNUM_NONE;}
-	// friction
-	sp=VectorLength(ps->velocity);if(ground){float fr=(ps->pm_flags&PMF_SLIDING)?.9f:(pf&PF_Q3)?6:12;m=sqrt(Square(ps->velocity[0])+Square(ps->velocity[1]));if(m<1){ps->velocity[0]=ps->velocity[1]=0;}else{drop=MAX(m,100)*fr*dt;sc=MAX(0,m-drop)/m;ps->velocity[0]*=sc;ps->velocity[1]*=sc;}}
 	VectorSet(a,0,ps->viewangles[YAW],0);AngleVectors(a,f,r,NULL);for(i=0;i<3;i++)w[i]=f[i]*c->forwardmove+r[i]*c->rightmove;w[2]=0;m=VectorNormalize(w);
-	sp=m>8?ps->speed:0;if(pf&PF_DOWN)sp*=.25f;else if(ps->pm_flags&PMF_DUCK)sp*=(pf&PF_CFOOT)?.75f:.5f;else if(ps->pm_flags&PMF_RUN)sp*=ps->weaponTime>0?1.9f:1.5f;
-	if(!(ps->pm_flags&PMF_SLIDING))Accel(ps,w,sp,ground?((pf&PF_Q3)?10:18):(pf&PF_Q3)?1:5,dt);if(!(pf&PF_Q3)&&!ground){float h=sqrt(Square(ps->velocity[0])+Square(ps->velocity[1])),lim=ps->speed*1.5f;if(h>lim&&h<900&&ps->gravity>300){ps->velocity[0]*=lim/h;ps->velocity[1]*=lim/h;}}
+	{float cr=(ps->pm_flags&PMF_DUCK)?1:0;if(!(pf&(PF_DOWN|PF_TINY|PF_GIANT))){int st=EYE_STAND+(TALLF(ps->stats[ST_KIND])?8:0),dk=EYE_DUCK+(TALLF(ps->stats[ST_KIND])?6:0);cr=(float)(st-ps->viewheight)/(st-dk);cr=cr<0?0:cr>1?1:cr;}
+	sp=m>8?ps->speed:0;if(pf&PF_DOWN)sp*=.25f;else sp*=1-((pf&PF_CFOOT)?.25f:.5f)*cr;
+	// a sprint builds up and lets go over a moment
+	{int k=ps->bobCycle,to=(ps->pm_flags&PMF_RUN)?(ps->weaponTime>0?230:128):0,d=to-k,s=(int)(d*MIN(1,dt*(d>0?7:10)));if(!s&&d)s=d>0?1:-1;ps->bobCycle=k+s;sp*=1+(k+s)/256.f;}}
+	if(ps->pm_flags&PMF_DASH);
+	else if(pf&PF_Q3){if(ground){m=sqrt(Square(ps->velocity[0])+Square(ps->velocity[1]));if(m<1&&!(ps->pm_flags&PMF_SLIDING))ps->velocity[0]=ps->velocity[1]=0;else if(m>=1&&!(ps->pm_flags&PMF_SLIDING)){drop=MAX(m,100)*6*dt;sc=MAX(0,m-drop)/m;ps->velocity[0]*=sc;ps->velocity[1]*=sc;}}if(!(ps->pm_flags&PMF_SLIDING))Accel(ps,w,sp,ground?10:1,dt);}
+	else if(ps->pm_flags&PMF_PAD)Accel(ps,w,sp,5,dt); // thrown by a launch pad
+	else if(!(ps->pm_flags&PMF_SLIDING)){int on=sp>0;float k=1-exp(-dt*(ground?(on?30:24):(on?8:2.2f)));for(i=0;i<2;i++)ps->velocity[i]+=(w[i]*sp-ps->velocity[i])*k;if(!on&&Square(ps->velocity[0])+Square(ps->velocity[1])<Square(.04f*ps->speed))ps->velocity[0]=ps->velocity[1]=0;}
+	// the slide: fast at first, easing off to a little under walking speed
+	if(ps->pm_flags&PMF_SLIDING){float v0=fabs(ps->grapplePoint[2]),D=ps->grapplePoint[2]<0?950:800,u=1-ps->pm_time/D,v;u=u<0?0:u>1?1:u;v=.9f*PSPD+(v0-.9f*PSPD)*pow(1-u,1.3);m=sqrt(Square(ps->velocity[0])+Square(ps->velocity[1]));if(m<20||(!ground&&u*D>80)){ps->pm_flags&=~PMF_SLIDING;ps->pm_time=-350;}else{ps->velocity[0]*=v/m;ps->velocity[1]*=v/m;}}
 	if(pf&PF_HOVER)ps->velocity[2]=c->upmove*.8f;else if(!ground)ps->velocity[2]-=ps->gravity*dt;
 	else if(t.fraction<1){float v0=sqrt(Square(ps->velocity[0])+Square(ps->velocity[1]));if(t.plane.normal[2]<1){Clip(ps->velocity,t.plane.normal,ps->velocity);m=VectorLength(ps->velocity);if(m>1)VectorScale(ps->velocity,v0/m,ps->velocity);}else ps->velocity[2]=0;}
 	{float oz=ps->origin[2];StepSlide(ps->origin,ps->velocity,mn,mx,dt,18,ps->clientNum,MASK_MOVE_P,tr,ground&&!(pf&PF_HOVER));
 	// stay on the floor when walking down steps
 	if(ground&&!(pf&PF_HOVER)&&ps->velocity[2]<=0){VectorCopy(ps->origin,dn);dn[2]-=18;tr(&t,ps->origin,mn,mx,dn,ps->clientNum,MASK_MOVE_P);if(!t.allsolid&&t.fraction<1&&t.plane.normal[2]>=.7f)VectorCopy(t.endpos,ps->origin);}(void)oz;}
+	// a push carries you its whole distance, quickly at first
+	{float*k=ps->grapplePoint,l=sqrt(k[0]*k[0]+k[1]*k[1]);if(l>.3f){vec3_t v,o;float g=MIN(l,MAX(l*MIN(1,dt*14),448*dt)),mv;VectorSet(v,k[0]/l*g/dt,k[1]/l*g/dt,0);VectorCopy(ps->origin,o);StepSlide(ps->origin,v,mn,mx,dt,18,ps->clientNum,MASK_MOVE_P,tr,0);mv=sqrt(Square(ps->origin[0]-o[0])+Square(ps->origin[1]-o[1]));k[0]-=k[0]/l*g;k[1]-=k[1]/l*g;if(mv<g*.3f)k[0]=k[1]=0;}else if(l)k[0]=k[1]=0;}
 }
 void PM_UpdateViewAnglesArb(playerState_t*ps,const usercmd_t*c){int i;ps->viewangles[ROLL]=0;for(i=0;i<2;i++){short t=c->angles[i]+ps->delta_angles[i];if(i==PITCH){if(t>16000){ps->delta_angles[i]=16000-c->angles[i];t=16000;}else if(t<-16000){ps->delta_angles[i]=-16000-c->angles[i];t=-16000;}}ps->viewangles[i]=SHORT2ANGLE(t);}}
 void ArbPmove(playerState_t*ps,const usercmd_t*cmd,tracef_t tr){int fin=cmd->serverTime,ms;if(fin<ps->commandTime)return;if(fin>ps->commandTime+1000)ps->commandTime=fin-1000;

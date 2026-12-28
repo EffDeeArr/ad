@@ -16,7 +16,7 @@ enum{CN_CRASH,CN_DOOM,CN_ENDING,CN_ALIEN,CN_ELEV,CN_N};
 static const char*const CNN[CN_N]={"crash","doom","ending","alien","elev"};static const float CNL[CN_N]={31,8.2f,21.4f,26,17};
 static int cinOn,cinK,cinSkip;static float cinT;
 static void FilmStart(int k){int i;cinOn=1;cinK=k;cinT=CNL[k]+.4f;cinSkip=0;for(i=0;i<MAXP;i++)if(ACTIVE(i)){gc[i].inv=99;gc[i].ps.velocity[0]=gc[i].ps.velocity[1]=0;}trap_SendServerCommand(-1,va("film %s %d",CNN[k],(int)(CNL[k]*1000)));}
-static void LeaveFloor(void){int k;stage=SG_NEXT;nextT=now;{int q;for(q=0;q<MAXP;q++)gc[q].twin2=0;}trap_SendServerCommand(-1,va("loot %d",flr));{int q;for(q=0;q<MAXP;q++)if(ACTIVE(q))SndTo(q,SN_PHASE);}for(k=0;k<MAXP;k++)if(ACTIVE(k)){gclient_t*c=&gc[k];if(!c->k.started)continue;if(c->k.dead){c->k.dead=0;c->k.hp=c->k.mhp*.5f;}else c->k.hp=MIN(c->k.mhp,c->k.hp+c->k.mhp*.25f);c->down=0;c->menuq=0;MenuNext(k);}}
+static void LeaveFloor(void){int k;stage=SG_NEXT;nextT=now;{int q;for(q=0;q<MAXP;q++)gc[q].twin2=0;}trap_SendServerCommand(-1,va("loot %d",flr));{int q;for(q=0;q<MAXP;q++)if(ACTIVE(q))SndTo(q,SN_PHASE);}for(k=0;k<MAXP;k++)if(ACTIVE(k)){gclient_t*c=&gc[k];if(!c->k.started)continue;if(c->k.dead){c->k.dead=0;c->k.hp=c->k.mhp*.5f;}else if(c->down>0)c->k.hp=MAX(c->k.hp,c->k.mhp*.5f);c->down=0;c->menuq=0;MenuNext(k);}}
 static void FilmEnd(void){int i,k=cinK;cinOn=0;for(i=0;i<MAXP;i++)gc[i].inv=1.2f;trap_SendServerCommand(-1,"film -");if(k==CN_CRASH||k==CN_ALIEN)LeaveFloor();else if(k==CN_DOOM){for(i=0;i<MAXP;i++)if(ALIVE(i)){gc[i].inv=0;gc[i].k.pw[PW_PHOENIX]=gc[i].k.pw[PW_DOWNED]=0;gc[i].k.hp=0;Die(i);}}else if(k==CN_ENDING){trap_SendServerCommand(-1,"cos 47");for(i=0;i<MAXP;i++)if(ACTIVE(i)){LedSend(i,1);trap_SendServerCommand(i,va("over %d %d %d 1",flr,gc[i].k.kills,gc[i].k.money));}stage=SG_OVER;overT=now;}}
 static int FilmStep(float dt){if(!cinOn)return 0;cinT-=dt;if(cinT<=0||(cinSkip&&cinT<CNL[cinK]-1))FilmEnd();return 1;}
 // ------------------------------------------------------------------ the station falls apart: twenty seconds to reach the pod; or the button, for a loyal supporter
@@ -37,5 +37,11 @@ static gentity_t*tpOff;static float tpT;
 static void TeleStart(void){vec3_t o;if(flr!=29||pv.on)return;VectorCopy(exitP,o);o[2]-=24;DropTo(o,8,20);tpOff=Prop(PM_tpoff,o,0);}
 static int OwLeave(void);static int LeaveHook(void){int i;if(OwOnF())return OwLeave();if(flr==29){tpT=1.9f;for(i=0;i<MAXP;i++)if(ACTIVE(i)){gc[i].inv=99;trap_SendServerCommand(i,"tele 1900");SndTo(i,SQ_TPSTART);}return 1;}if(kindF==K_S25){FilmStart(CN_ALIEN);return 1;}return 0;}
 static void ExtraReset(void){cinOn=0;cinT=0;memset(&sp15,0,sizeof sp15);memset(&ci,0,sizeof ci);tpOff=NULL;tpT=0;zdorm=0;}
-static void ExtraStart(void){if(kindF==K_S15&&!pv.on)FilmStart(CN_ELEV);TeleStart();}
-static void ExtraStep(float dt){if(tpOff&&openX){Free(tpOff);tpOff=NULL;}if(kindF==K_S15)PodStep(dt);ColiStep(dt);if(tpT>0){int i;for(i=0;i<MAXP;i++)if(ALIVE(i)){vec3_t d;VectorSubtract(exitP,gc[i].ps.origin,d);d[2]=0;if(VectorLength(d)<200)VectorMA(gc[i].ps.origin,MIN(1,dt*8),d,gc[i].ps.origin);VectorClear(gc[i].ps.velocity);}if((tpT-=dt)<=0)LeaveFloor();}}
+// the hideout's safe: it opens when the last bandit falls, and the portal only opens once somebody has the Time Component
+static gentity_t*tcE;static int tcSt;
+static void TcStart(void){vec3_t o;tcE=NULL;tcSt=0;if(kindF!=K_S20||pv.on)return;VectorSet(o,21.5f*gS,-5.5f*gS,0);tcE=Prop(PM_tc17,o,0);}
+static void TcStep(void){if(!tcE||tcSt||nleft>0)return;tcSt=1;tcE->s.modelindex=PM_tc18;Place(tcE);SndTo(-1,SN_HEAD+2);}
+static int TcNear(int cn){return tcE&&tcSt==1&&Dist2(gc[cn].ps.origin,tcE->org)<1.7f*gS;}
+static int TcUse(int cn){if(!TcNear(cn))return 0;tcSt=2;tcE->s.modelindex=PM_tc19;Place(tcE);Say(-1,coop>1?va("%s grabbed the Time Component!",gc[cn].k.name):"You grabbed the Time Component!");SndTo(-1,SQ_KDKEY);return 1;}
+static void ExtraStart(void){TcStart();if(kindF==K_S15&&!pv.on)FilmStart(CN_ELEV);TeleStart();}
+static void ExtraStep(float dt){TcStep();if(tpOff&&openX){Free(tpOff);tpOff=NULL;}if(kindF==K_S15)PodStep(dt);ColiStep(dt);if(tpT>0){int i;for(i=0;i<MAXP;i++)if(ALIVE(i)){vec3_t d;VectorSubtract(exitP,gc[i].ps.origin,d);d[2]=0;if(VectorLength(d)<200)VectorMA(gc[i].ps.origin,MIN(1,dt*8),d,gc[i].ps.origin);VectorClear(gc[i].ps.velocity);}if((tpT-=dt)<=0)LeaveFloor();}}

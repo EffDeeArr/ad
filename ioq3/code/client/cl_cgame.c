@@ -173,7 +173,10 @@ CL_SetUserCmdValue
 =====================
 */
 void CL_SetUserCmdValue( int userCmdValue, float sensitivityScale ) {
-	cl.cgameUserCmdValue = userCmdValue;
+	// Arberia: recoil and sway, in hundredths of a degree (pitch in the upper half, yaw in the lower)
+	cl.viewangles[PITCH] += (short)( (unsigned)userCmdValue >> 16 ) * .01f;
+	cl.viewangles[YAW] += (short)( userCmdValue & 0xffff ) * .01f;
+	cl.cgameUserCmdValue = 0;
 	cl.cgameSensitivity = sensitivityScale;
 }
 

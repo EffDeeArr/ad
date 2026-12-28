@@ -67,7 +67,7 @@ static void MakeAdj(wpn_t*w){const wt_t*b=&WT[w->kind];float best=.3f,v;int a=0;
 	TRY(POS(w->dmg,b->d0,b->d1),1,2)if(w->kind!=W_CHAINFLAIL){TRY(POS(w->rate,b->r0,b->r1),b->melee?4:3,5)}
 	if(b->melee){TRY(POS(w->range,b->range*.9f,b->range*1.1f),6,7)}else{TRY(POS(w->mag,b->mag*.8f,b->mag*1.25f),8,9)TRY(1-POS(w->rt,b->rt*.85f,b->rt*1.2f),10,11)if(b->spr>0){TRY(POS(w->spr,b->spr*.85f,b->spr*1.15f),12,13)}}w->adj=a;}
 static void GenW(wpn_t*w,int k){const wt_t*t=&WT[k];memset(w,0,sizeof*w);w->kind=k;w->hue=ri(0,359);w->dmg=rr(t->d0,t->d1);w->rate=rr(t->r0,t->r1);w->pel=ri(t->p0,t->p1);w->spr=t->spr*rr(.85f,1.15f);w->mag=(int)(t->mag*rr(.8f,1.25f)+.5f);w->rt=t->rt*rr(.85f,1.2f);w->range=t->range*rr(.9f,1.1f);w->kb=t->kb;w->pi=t->pi;
-	if(k==W_SNIPER){w->mag=3;w->rate*=1.25f;}if(k==W_TWINDAGGERS)w->dmg*=1.25f;if(!t->melee&&w->mag<1)w->mag=1;w->perk=t->perk?t->perk:ri(0,4);MakeAdj(w);
+	w->kb*=rr(.85f,1.15f);if(!pv.on){if(k==W_SNIPER&&coop<2){w->mag=3;w->rate*=1.25f;}if(k==W_TWINDAGGERS)w->dmg*=1.25f;if(k==W_FANGUN)w->dmg*=1.05f;}w->dmg=(int)(w->dmg+.5f);if(!t->melee&&w->mag<1)w->mag=1;w->perk=t->perk?t->perk:ri(0,4);MakeAdj(w);
 	if(R()<.22f){do w->minor=ri(1,4);while(k==W_CHAINFLAIL&&w->minor==MIN_SWIFT);if(w->minor==MIN_KEEN)w->cc=.15f;if(w->minor==MIN_SWIFT)w->rate*=1.12f;if(w->minor==MIN_SIPHON)w->ls=.04f;if(w->minor==MIN_ROOMY){if(t->melee){w->range*=1.2f;w->kb*=1.2f;}else{w->mag=(int)(w->mag*1.35f+.5f);w->rt*=.85f;}}}}
 static int MagOf(gclient_t*c,int s){return WT[c->k.w[s].kind].melee?0:MAX(1,(int)(c->k.w[s].mag*c->k.mm+.5f));}
 static int IsMelee(gclient_t*c){return c->k.nw>0&&WT[c->k.w[c->k.cur].kind].melee;}
@@ -79,18 +79,22 @@ static int WpUse(gclient_t*c,const wpn_t*w,int p){int k=w->kind,ml=WT[k].melee,f
 static int OwCarried(const wpn_t**w);
 static int Carried(gclient_t*c,const wpn_t**w){int n=0,i;if(OwOnF())return OwCarried(w);for(i=0;i<c->k.nw&&i<2;i++)w[n++]=&c->k.w[i];return n;}
 static int WpOk(gclient_t*c,int p){const wpn_t*w[8];int i,n=Carried(c,w);if(p==PW_DEFLECT||p==PW_OSHIELD){for(i=0;i<n;i++)if(!WT[w[i]->kind].melee)return 0;return n>0;}for(i=0;i<n;i++)if(WpUse(c,w[i],p))return 1;return!n;}
-static int PowOk(gclient_t*c,int p){const pow_t*q=&POW[p];int n=c->k.pw[p];if(q->shop)return 0;if(q->max&&n>=q->max)return 0;if(q->mp&&coop<2)return 0;if(!WpOk(c,p))return 0;
-	switch(p){case PW_DUO:return c->k.nw==2&&!WT[c->k.w[0].kind].melee&&!WT[c->k.w[1].kind].melee&&coop<2;case PW_DOWNED:return coop>1;case PW_TURRET:return!c->k.pw[PW_STURRET];
+// how many you can hold: fire builds up on a Flamethrower, and co-op allows one frag grenade
+static int PwMax(gclient_t*c,int p){if(p==PW_EMBER)return c->k.nw&&c->k.w[c->k.cur].kind==W_FLAMETHROWER?5:1;if(p==PW_FRAG&&(coop>1||pv.on))return 1;return POW[p].max;}
+static int PowOk(gclient_t*c,int p){const pow_t*q=&POW[p];int n=c->k.pw[p];if(q->shop)return 0;if(PwMax(c,p)&&n>=PwMax(c,p))return 0;if(q->mp&&coop<2)return 0;if(!WpOk(c,p))return 0;
+	switch(p){case PW_DUO:return c->k.nw==2&&!WT[c->k.w[0].kind].melee&&!WT[c->k.w[1].kind].melee&&coop<2;case PW_DOWNED:return coop>1;case PW_TURRET:return!c->k.pw[PW_STURRET];case PW_CDR:return c->k.cdr<2.999f;
 	case PW_HOOKS:case PW_MESSIAH:return kindF!=K_S15;}return 1;}
 static int StatRoll(int p){return POW[p].stat?ri(POW[p].lo,POW[p].hi):0;}
 static int Sample(gclient_t*c,opt_t*o,int n,int rare,int stats){int i,j,t,got=0,ab=0,p;for(t=0;t<900&&got<n;t++){p=ri(0,PW_COUNT-1);if(!!POW[p].rare!=rare||(POW[p].stat&&!stats)||!PowOk(c,p))continue;for(j=0;j<got;j++)if(o[j].val==p)break;if(j<got)continue;if(POW[p].act&&!c->k.pw[p]){int u=0;for(i=0;i<4;i++)if(c->k.slots[i])u++;if(ab>=2||u>=4)continue;ab++;}
 	memset(&o[got],0,sizeof(opt_t));o[got].type='p';o[got].val=p;o[got].w.mag=StatRoll(p);got++;}return got;}
 static void GenThree(gclient_t*c,opt_t*o,int nomelee){int i,j,t,ok,m;for(t=0;t<40;t++){m=0;for(i=0;i<3;i++){do{ok=1;j=ri(0,W_COUNT-1);if(nomelee&&WT[j].melee)ok=0;for(int q=0;q<i;q++)if(o[q].w.kind==j)ok=0;}while(!ok);memset(&o[i],0,sizeof(opt_t));o[i].type='w';GenW(&o[i].w,j);m+=WT[j].melee;}if(m||nomelee||R()<.4f)break;}}
+// a fresh Energy Shield on top of whatever another power gives
+static void EShield(gclient_t*c){float es=50+25*(PW(c,ESHIELD)-1);if(!PW(c,ESHIELD))return;c->k.ss=MAX(0,c->k.ss)-MIN(c->esd,MAX(0,c->k.ss))+es;c->esd=es;}
 static void Give(int cn,int p,int v){gclient_t*c=&gc[cn];int i;if(p<0||p>=PW_COUNT)return;if(p==PW_STURRET&&PW(c,TURRET)){c->k.pw[PW_TURRET]=0;for(i=0;i<4;i++)if(c->k.slots[i]==PW_TURRET+1)c->k.slots[i]=0;}
 	if(POW[p].act&&!c->k.pw[p])for(i=0;i<4;i++)if(!c->k.slots[i]){c->k.slots[i]=p+1;c->abcd[i]=0;break;}c->k.pw[p]++;if(POW[p].rare)c->k.pw[p]=1;
 	if(POW[p].stat){float t=c->k.stp[p];c->k.stp[p]=p==PW_HP||p==PW_SPD||p==PW_LUCK||p==PW_MM?t+v:p==PW_ARMOR?(1-(1-t/100)*(1-v/100.f))*100:((1+t/100)*(1+v/100.f)-1)*100;}
-	switch(p){case PW_DMG:c->k.dm*=1+v/100.f;break;case PW_ROF:c->k.rf*=1+v/100.f;break;case PW_HP:c->k.mhp+=v;c->k.hp=c->k.mhp;break;case PW_SPD:c->k.sp=1+c->k.stp[p]/100;break;case PW_ARMOR:c->k.ar*=1-v/100.f;break;case PW_LUCK:c->k.luck+=v/100.f;break;case PW_RL:c->k.rl*=1+v/100.f;break;case PW_MM:c->k.mm=1+c->k.stp[p]/100;break;case PW_CDR:c->k.cdr*=1+v/100.f;break;case PW_JUMP:c->k.jm*=1+v/100.f;break;
-	case PW_QDRAW:c->k.rf*=1.2f;break;case PW_GLASS:c->k.dm*=1.5f;c->k.mhp*=.7f;c->k.hp=MIN(c->k.hp,c->k.mhp);break;case PW_SSHIELD:c->k.ss=50;break;case PW_DUAL:c->menuq=MN_WEAPON2;break;}
+	switch(p){case PW_DMG:c->k.dm*=1+v/100.f;break;case PW_ROF:c->k.rf*=1+v/100.f;break;case PW_HP:c->k.mhp+=v;c->k.hp=c->k.mhp;break;case PW_SPD:c->k.sp=1+c->k.stp[p]/100+c->k.spd;break;case PW_ARMOR:c->k.ar*=1-v/100.f;break;case PW_LUCK:c->k.luck+=v/100.f;break;case PW_RL:c->k.rl*=1+v/100.f;break;case PW_MM:c->k.mm=1+c->k.stp[p]/100;for(i=0;i<c->k.nw;i++){c->k.ammo[i]=MagOf(c,i);c->rel[i]=0;}break;case PW_CDR:c->k.cdr=MIN(3,c->k.cdr*(1+v/100.f));break;case PW_JUMP:c->k.jm*=1+v/100.f;break;
+	case PW_QDRAW:c->k.rf*=1.2f;break;case PW_GLASS:c->k.dm*=1.5f;c->k.mhp*=.7f;c->k.hp=MIN(c->k.hp,c->k.mhp);break;case PW_SSHIELD:c->k.ss=50;break;case PW_ESHIELD:if(!pv.on)EShield(c);break;case PW_DUAL:c->menuq=MN_WEAPON2;break;}
 	{static const char q[]="";(void)q;}}
 // ------------------------------------------------------------------ cards
 // a stat's running total with one more roll added, worked out the way the original does
@@ -105,7 +109,12 @@ static void MenuWeapon(int cn){gclient_t*c=&gc[cn];c->menu=MN_WEAPON;c->nopt=3;i
 static void MenuPower(int cn){gclient_t*c=&gc[cn];c->menu=MN_POWER;c->nopt=Sample(c,c->opt,3,0,0);SendMenu(cn,"Roll your power","This is the first piece of your build.","");}
 static void MenuNext(int cn){gclient_t*c=&gc[cn];int b=flr%5==0||bossEnt==-2;c->menu=MN_NEXT;c->nopt=Sample(c,c->opt,(b?4:3)+PW(c,OPT),b,1);if(!b&&R()<.01f&&c->nopt)Sample(c,c->opt,1,1,0);SendMenu(cn,b?"Boss down":va("Floor %d cleared",flr),b?"Boss reward: pick one of four RARE powers, or none.":"Take one upgrade.","Take none");}
 static void MenuChest(int cn){gclient_t*c=&gc[cn];c->menu=MN_CHEST;c->nopt=Sample(c,c->opt,3+PW(c,OPT),0,0);SendMenu(cn,"Hidden chest","A power was stashed here.","Take none");}
-static void MenuWeapon2(int cn){gclient_t*c=&gc[cn];c->menu=MN_WEAPON2;c->nopt=3;GenThree(c,c->opt,PW(c,DUO));SendMenu(cn,"Second Weapon","Pick one to carry with your first.","");}
+// what a cursed chest offers: three copies of a power, and what they cost you
+static const char CBOON[13][2]={{PW_VAMP,0},{PW_BOOM,1},{PW_CRIT,2},{PW_REGEN,1},{PW_PIERCE,3},{PW_THORNS,4},{PW_BOUNTY,2},{PW_ZERK,0},{PW_CHAIN,5},{PW_EXEC,2},{PW_CORPSE,4},{PW_MOMENTUM,1},{PW_LOADER,3}};
+static int CurN(gclient_t*c,int p){int m=PwMax(c,p);return m>0?MAX(0,MIN(3,m-c->k.pw[p])):3;}
+static void MenuCurse(int cn){gclient_t*c=&gc[cn];int o[13],i,j,n=0,t;for(i=0;i<13;i++)o[i]=i;for(i=12;i>0;i--){j=ri(0,i);t=o[i];o[i]=o[j];o[j]=t;}c->menu=MN_CURSE;for(i=0;i<13&&n<3+PW(c,OPT);i++){int p=CBOON[o[i]][0];if(!PowOk(c,p)||CurN(c,p)<1)continue;memset(&c->opt[n],0,sizeof(opt_t));c->opt[n].type='p';c->opt[n].val=p;c->opt[n].w.mag=1000+CurN(c,p)*10+CBOON[o[i]][1];n++;}c->nopt=n;SendMenu(cn,"Cursed chest","Great power, terrible price. Choose carefully.","Walk away");}
+static void Curse(gclient_t*c,int k){switch(k){case 0:c->k.ar*=1.2f;break;case 1:c->k.mhp=(int)(c->k.mhp*.8f+.5f);c->k.hp=MIN(c->k.hp,c->k.mhp);break;case 2:c->k.dm*=.85f;break;case 3:c->k.rf*=.85f;break;case 4:c->k.spd-=.1f;c->k.sp=1+c->k.stp[PW_SPD]/100+c->k.spd;break;case 5:c->k.rl*=.8f;c->k.msw=(c->k.msw>0?c->k.msw:1)*.8f;break;}}
+static void MenuWeapon2(int cn){gclient_t*c=&gc[cn];c->menu=MN_WEAPON2;c->nopt=3;GenThree(c,c->opt,PW(c,DUO));SendMenu(cn,"Pick your second weapon","Swap with the scroll wheel or 1 and 2.","");}
 static void MenuShop(int cn,int again){gclient_t*c=&gc[cn];int i;c->menu=MN_SHOP;if(!again&&!c->noded){c->noded=1;c->nopt=Sample(c,c->opt,3,0,1);if(c->nopt==3&&R()<.25f&&Sample(c,&c->opt[2],1,1,0))c->opt[2].cost=150+5*ri(0,2);
 		if(kindF==K_NOIR&&!PW(c,CIGAR)){c->opt[0].val=PW_CIGAR;c->opt[0].w.mag=0;c->opt[0].cost=30;}
 		for(i=0;i<c->nopt;i++)if(!c->opt[i].cost)c->opt[i].cost=40+5*ri(0,8);for(i=0;i<c->nopt;i++)c->opt[i].cost=COST(c->opt[i].cost);memset(&c->opt[c->nopt],0,2*sizeof(opt_t));c->opt[c->nopt].type='h';c->opt[c->nopt++].cost=COST(5);c->opt[c->nopt].type='s';c->opt[c->nopt++].cost=COST(10);}
@@ -118,7 +127,7 @@ static void CloseMenu(int cn){gc[cn].menu=0;trap_SendServerCommand(cn,"nocards")
 static void NewKeep(keep_t*k){char n[32];Q_strncpyz(n,k->name,32);memset(k,0,sizeof*k);Q_strncpyz(k->name,n,32);k->rr=2;k->hp=k->mhp=100;k->dm=k->rf=k->sp=k->rl=k->mm=k->cdr=k->jm=k->ar=1;}
 static void NextMap(void);static void PlacePlayer(int cn);
 static void SendLook(int cn,int s){wpn_t*w=&gc[cn].k.w[s];signed char*d=w->dz;trap_SendServerCommand(cn,va("wl %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d \"%s\" %d",s,w->kind,w->look,w->tint,w->gf,d[0],d[1],d[2],d[3],d[4],d[5],d[6],d[7],d[8],d[9],w->nm,w->hue));}
-static int owOn;static float ldX=19,ldY=19,ldR=13.1f,ldP[8];static int ldNP;static void OwKill(gentity_t*e);static int OwHit(gentity_t*e,int cn);static void OwPeace(gentity_t*e,float dt);static void OwDeath(void);static float OwArmor(void);static float OwSpeed(void);static int OwOnF(void);static int MoneyCap(void){if(OwOnF())return PW(&gc[0],RICH)?5000:2500;int i;for(i=0;i<MAXP;i++)if(ACTIVE(i)&&PW(&gc[i],RICH))return 500;return 200;}
+static int owOn;static float ldX=19,ldY=19,ldR=13.1f,ldP[8];static int ldNP;static void OwKill(gentity_t*e);static int OwHit(gentity_t*e,int cn);static void OwPeace(gentity_t*e,float dt);static void OwDeath(void);static float OwArmor(void);static float OwSpeed(void);static int OwOnF(void);static int MoneyCap(void){if(OwOnF())return PW(&gc[0],RICH)?5000:2500;int i;for(i=0;i<MAXP;i++)if(ACTIVE(i)&&PW(&gc[i],RICH))return coop>1&&!pv.on?800:500;return coop>1&&!pv.on?400:200;}
 static void AddMoney(int cn,int v){gclient_t*c=&gc[cn];if(RMON(THIN))return;if(RMON(BOUNTY))v*=2;c->k.money=MIN(MoneyCap(),c->k.money+v);}
 static void MenuAug(int cn,int t,const int*ex,int nex);static void AugPick(int cn,int i);static float ModsHurt(int cn,float d,gentity_t*src,float hp0);static void ModsHurtAfter(int cn,float d,gentity_t*src);static int ModsDie(int cn);static void ModsKill(gentity_t*e,int cn);static float ModsHit(gentity_t*e,float a,int cn,const wpn_t*w,int zone);static void ModsAfter(gentity_t*e,float a,int cn,const wpn_t*w,float hp0,const vec3_t eo);static void ModsEnemy(gentity_t*e);static void ModsProj(gentity_t*b);static void ModsE(gentity_t*e,float dt,int cn,float d,int see);static float ModsSpd(gentity_t*e);static float ModsDmg(gentity_t*e);
 static void Pick(int cn,int i){gclient_t*c=&gc[cn];int m=c->menu;opt_t*o=i>=0&&i<c->nopt?&c->opt[i]:NULL;if(!m)return;
@@ -127,8 +136,9 @@ static void Pick(int cn,int i){gclient_t*c=&gc[cn];int m=c->menu;opt_t*o=i>=0&&i
 	case MN_POWER:if(!o&&c->nopt)return;if(o)Give(cn,o->val,o->w.mag);if(pv.on){CloseMenu(cn);PvPicked(cn);return;}c->k.started=1;CloseMenu(cn);if(!c->ps.stats[ST_HP])PlacePlayer(cn);break;
 	case MN_WEAPON2:if(!o)return;c->k.w[1]=o->w;SendLook(cn,1);c->k.nw=2;c->k.ammo[1]=MagOf(c,1);CloseMenu(cn);if(stage==SG_NEXT)c->menuq=-1;break;
 	case MN_NEXT:if(o)Give(cn,o->val,o->w.mag);if(RMON(TWIN)&&!c->twin2){c->twin2=1;if(c->menuq!=MN_WEAPON2){MenuNext(cn);return;}}if(c->menuq==MN_WEAPON2){c->menuq=0;MenuWeapon2(cn);return;}CloseMenu(cn);c->menuq=-1;break;
+	case MN_CURSE:if(o){int n=(o->w.mag-1000)/10,q=o->w.mag%10,p=o->val;while(n-->0)Give(cn,p,0);Curse(c,q);SndTo(cn,SQ_CURSED);}CloseMenu(cn);break;
 	case MN_CHEST:if(o)Give(cn,o->val,o->w.mag);if(c->menuq==MN_WEAPON2){c->menuq=0;MenuWeapon2(cn);return;}CloseMenu(cn);break;
-	case MN_SHOP:if(!o){CloseMenu(cn);break;}if(o->sold)return;if(o->type=='p'&&POW[o->val].max&&c->k.pw[o->val]>=POW[o->val].max)return;
+	case MN_SHOP:if(!o){CloseMenu(cn);break;}if(o->sold)return;if(o->type=='p'&&PwMax(c,o->val)&&c->k.pw[o->val]>=PwMax(c,o->val))return;
 		{int sh=o->cost-c->k.money;if(sh>0){if(!PW(c,BLOOD)||c->k.hp<=sh+1){SndTo(cn,SQ_NOPE);return;}c->k.hp-=sh;c->k.money=0;SndTo(cn,SQ_BLOODPAY);}else c->k.money-=o->cost;SndTo(cn,SQ_BUY);}
 		if(o->type=='p'){o->sold=1;Give(cn,o->val,o->w.mag);}else if(o->type=='h'){c->k.hp=MIN(c->k.mhp,c->k.hp+20);SndTo(cn,SN_PICK);}else{float r=R();if(r<.02f){opt_t q;if(Sample(c,&q,1,1,0)){Give(cn,q.val,0);Say(cn,va("Scratch-off: %s",POW[q.val].n));}}else if(r<.08f){AddMoney(cn,100);Say(cn,"Scratch-off: you won $100");}else if(r<.28f){AddMoney(cn,20);Say(cn,"Scratch-off: you won $20");}else Say(cn,"Scratch-off: nothing");}
 		if(c->menuq==MN_WEAPON2){c->menuq=0;MenuWeapon2(cn);return;}MenuShop(cn,1);return;
@@ -150,19 +160,19 @@ static float splK;static const wpn_t*splW;static void Splash(const vec3_t at,flo
 // remembers the floor each power and weapon first turned up on
 static void KeepLog(int cn){keep_t*k=&gc[cn].k;int i,j;for(i=0;i<PW_COUNT;i++)if(k->pw[i]&&!k->pwf[i])k->pwf[i]=flr;for(i=0;i<k->nw;i++){const char*n=WpnName(&k->w[i]);for(j=0;j<k->whn;j++)if(k->whk[j]==k->w[i].kind&&!Q_stricmpn(k->whs[j],n,35))break;if(j<k->whn)continue;if(k->whn==8){for(j=1;j<8;j++){k->whk[j-1]=k->whk[j];k->whf[j-1]=k->whf[j];memcpy(k->whs[j-1],k->whs[j],36);}k->whn=7;}j=k->whn++;k->whk[j]=k->w[i].kind;k->whf[j]=flr;Q_strncpyz(k->whs[j],n,36);}}
 static void LedSend(int cn,int res){gclient_t*c=&gc[cn];char w[200]="",p[700]="";int i;KeepLog(cn);{char q[900]="",z[300]="";for(i=0;i<c->k.whn;i++)Q_strcat(q,900,va("%d|%d|%s;",c->k.whk[i],c->k.whf[i],c->k.whs[i]));for(i=0;i<PW_COUNT;i++)if(c->k.pw[i]&&strlen(z)<290)Q_strcat(z,300,va("%d ",c->k.pwf[i]));trap_SendServerCommand(cn,va("ledx \"%s\" \"%s\"",q,z));}for(i=0;i<c->k.nw;i++)Q_strcat(w,200,va(i?", %s":"%s",WpnName(&c->k.w[i])));for(i=0;i<PW_COUNT;i++)if(c->k.pw[i])Q_strcat(p,250,va(c->k.pw[i]>1?"%s%s x%d":"%s%s",p[0]?", ":"",POW[i].n,c->k.pw[i]));trap_SendServerCommand(cn,va("led %d %d %d %d %d \"%s\" \"%s\" %d \"%s\" %d %d",res,flr,c->k.kills,(int)c->k.secs,(int)c->k.dealt,w,p,(int)(c->k.best+.5f),c->k.bestw,c->k.sf,c->k.sh));}
-static void Die(int cn){gclient_t*c=&gc[cn];int i,al=0;vec3_t o;if(c->k.dead)return;PMid(cn,o);if(!pv.on&&ModsDie(cn))return;
-	if(PW(c,PHOENIX)){c->k.pw[PW_PHOENIX]=0;c->k.hp=c->k.mhp*.5f;c->inv=2;Boom(o,3);Splash(o,3,120*c->k.dm,cn,NULL,1);Snd(SN_PHOENIX,o);Say(cn,"Phoenix Heart");return;}
+static int noDown;static void Die(int cn){gclient_t*c=&gc[cn];int i,al=0;vec3_t o;if(c->k.dead)return;PMid(cn,o);if(!pv.on&&ModsDie(cn))return;
+	if(PW(c,PHOENIX)){c->k.pw[PW_PHOENIX]=0;c->k.hp=c->k.mhp*.5f;c->inv=2.5f;Boom(o,5);if(pv.on)Splash(o,3,120*c->k.dm,cn,NULL,1);else for(i=MAX_CLIENTS;i<nents;i++){gentity_t*e=&ge[i];vec3_t q;float l;if(!e->inuse||e->et!=ET_ENEMY||e->dead||e->peace)continue;Center(e,q);l=Dist2(q,o);if(l>5*gS)continue;l=MAX(1,l);e->vel[0]+=(q[0]-o[0])/l*(e->boss?.3f:2.5f)*448;e->vel[1]+=(q[1]-o[1])/l*(e->boss?.3f:2.5f)*448;DamageE(e,60,cn,NULL,2,NULL,1);}Snd(SN_PHOENIX,o);Say(cn,"Phoenix Heart");return;}
 	if(pv.on){PvDie(cn);return;}
-	if(PW(c,DOWNED)&&coop>1&&c->down<=0){for(i=0;i<MAXP;i++)if(i!=cn&&ALIVE(i)&&gc[i].down<=0)al=1;if(al){c->down=30;c->k.hp=1;c->revive=0;SndTo(cn,SQ_DOWNED);Say(-1,va("%s is down",c->k.name));return;}}
+	if(PW(c,DOWNED)&&coop>1&&c->down<=0&&!noDown){for(i=0;i<MAXP;i++)if(i!=cn&&ALIVE(i)&&gc[i].down<=0)al=1;if(al){c->down=1;c->inv=2;c->k.hp=1;c->revive=0;SndTo(cn,SQ_DOWNED);Say(-1,va("%s is down",c->k.name));return;}}
 	c->k.dead=1;c->k.hp=0;c->down=0;Snd(SN_DEATH,o);{gentity_t*e=Ev(EV_HDIE,c->ps.origin,3);if(e){e->s.modelindex=0;e->org[2]-=FEET;Place(e);}}
 	if(c->menu){CloseMenu(cn);}
 	if(OwOnF()){OwDeath();return;}for(al=i=0;i<MAXP;i++)if(ALIVE(i))al=1;if(!al&&stage==SG_PLAY){for(i=0;i<MAXP;i++)if(ACTIVE(i))LedSend(i,coop>1?2:0);stage=SG_OVER;overT=now;for(i=0;i<MAXP;i++)if(ACTIVE(i)){int k=0,j;for(j=0;j<MAXP;j++)if(ACTIVE(j))k+=gc[j].k.kills;trap_SendServerCommand(i,va("over %d %d %d",flr,k,gc[i].k.money));}}
 	else if(coop>1)Say(-1,va("%s died. Clear the floor to bring them back.",c->k.name));}
 static void HurtP(int cn,float d,gentity_t*src,int melee,const vec3_t from){gclient_t*c=&gc[cn];float a;if(!ALIVE(cn)||stage!=SG_PLAY||c->menu||c->inv>0||c->ifr>0||c->fall>0||d<=0||cvGod.integer||c->down>0)return;
-	if(c->block>0&&d<999){if(PW(c,OSHIELD)){SndTo(cn,SQ_SHBLOCK);return;}d*=.5f;}if(c->ps.pm_flags&PMF_SLIDING)d*=.5f;
-	if(PW(c,AEGIS)&&c->ag<=0){c->ag=10;SndTo(cn,SN_AEGIS);return;}d*=c->k.ar;if(OwOnF())d*=OwArmor();if(c->k.nw&&c->k.w[c->k.cur].gf&&GF(&c->k.w[c->k.cur],GLASS))d*=1.15f;if(c->copy&T_ARMOR)d*=.6f;if(!pv.on)d=ModsHurt(cn,d,src,c->k.hp);
-	if(c->k.ss>0){a=MIN(c->k.ss,d);c->k.ss-=a;d-=a;if(c->k.ss<=0)SndTo(cn,SN_SHIELD);}if(c->k.oh>0){a=MIN(c->k.oh,d);c->k.oh-=a;d-=a;}
-	c->k.hp-=d;if(!pv.on)ModsHurtAfter(cn,d,src);c->hurtT=0;if(PW(c,IFR))c->ifr=1;else c->ifr=.06f;if(from)Dir(cn,from);else c->ps.persistant[PE_HURTS]++;SndTo(cn,SN_HURT);
+	if(PW(c,AEGIS)&&c->ag<=0){c->ag=10;c->inv=MAX(c->inv,.4f);SndTo(cn,SN_AEGIS);return;}if(c->block>0&&d<999){if(PW(c,OSHIELD)){SndTo(cn,SQ_SHBLOCK);return;}d*=.5f;}if(c->ps.pm_flags&PMF_SLIDING)d*=.5f;
+	d*=c->k.ar;if(OwOnF())d*=OwArmor();if(c->k.nw&&c->k.w[c->k.cur].gf&&GF(&c->k.w[c->k.cur],GLASS))d*=1.15f;if(c->copy&T_ARMOR)d*=.6f;if(!pv.on)d=ModsHurt(cn,d,src,c->k.hp);
+	if(c->k.oh>0){a=MIN(c->k.oh,d);c->k.oh-=a;d-=a;}if(c->k.ss>0){a=MIN(c->k.ss,d);c->k.ss-=a;d-=a;if(c->k.ss<=0)SndTo(cn,SN_SHIELD);}
+	c->k.hp-=d;if(!pv.on)ModsHurtAfter(cn,d,src);c->hurtT=0;if(PW(c,IFR)&&!pv.on)c->ifr=1;else if(!pv.on)c->ifr=.1f;/* .2 s in the original; half of it for twice the enemies at half the damage */if(from)Dir(cn,from);else c->ps.persistant[PE_HURTS]++;SndTo(cn,SN_HURT);
 	if(melee>0&&src){if(PW(c,PSP))c->psp=3;if(PW(c,PRF))c->prf=3;if(PW(c,THORNS))DamageE(src,100*PW(c,THORNS),cn,NULL,2,NULL,1);if(src->ls)src->hp=MIN(src->mhp,src->hp+d*.5f);}
 	if(c->k.hp<=0)Die(cn);}
 // ------------------------------------------------------------------ monsters
@@ -226,7 +236,7 @@ static void KillE(gentity_t*e,int cn){vec3_t o;int i;gclient_t*c=cn>=0?&gc[cn]:N
 		v->s.generic1=st|((!GoreOk(e))<<3)|(e->fx?64:0)|((!e->hum&&!e->boss&&!e->tur&&(k==W_NINJASWORD||k==W_REAPERAXE||k==W_QUAKEHAMMER)&&rec)?16:0);v->s.angles2[PITCH]=atan2(e->ldy,e->ldx)*57.29578f;v->s.otherEntityNum=MAX(0,k+1);v->s.otherEntityNum2=e->lsw;v->s.legsAnim=rec?e->lzn:0;v->s.frame=MIN(200,(int)(ov*40));if(c&&PW(c,BMESS))v->s.generic1|=32;}}
 	if(e->tr&T_VOLATILE){Boom(o,2);Splash(o,2,30,-1,e,0);for(i=0;i<MAXP;i++)if(ALIVE(i)&&Distance(gc[i].ps.origin,o)<2*TILE)HurtP(i,CROWD?9:18,e,0,o);}
 	if(e->tr&T_SPLIT)Splitter(e);
-	if(c){int m=e->boss?5:1;c->k.kills++;for(i=0;i<MAXP;i++)if(ACTIVE(i))AddMoney(i,e->tur?0:m+(i==cn?PW(&gc[i],PCHG):0));if(PW(c,MOMENTUM))c->mom[0]=3;{wpn_t*w=&c->k.w[c->k.cur];if(w->gf&&GF(w,FEED))c->k.ammo[c->k.cur]=MIN(MagOf(c,c->k.cur),c->k.ammo[c->k.cur]+2);}if(PW(c,LOADER))c->ldE=4;if(PW(c,ADREN))c->adr=1.5f;if(PW(c,BOUNTY))c->k.hp=MIN(c->k.mhp,c->k.hp+5*PW(c,BOUNTY));
+	if(c){int m=e->boss?5:1;c->k.kills++;for(i=0;i<MAXP;i++)if(ACTIVE(i))AddMoney(i,e->tur?0:m+PW(&gc[i],PCHG));if(PW(c,MOMENTUM))c->mom[0]=3;{wpn_t*w=&c->k.w[c->k.cur];if(w->gf&&GF(w,FEED))c->k.ammo[c->k.cur]=MIN(MagOf(c,c->k.cur),c->k.ammo[c->k.cur]+2);}if(PW(c,LOADER))c->ldE=4;if(PW(c,ADREN))c->adr=1.5f;if(PW(c,BOUNTY))c->k.hp=MIN(c->k.mhp,c->k.hp+5*PW(c,BOUNTY));
 		if(PW(c,CORPSE)){Ev(EV_BOOM,o,20);Splash(o,2,e->mhp*.25f*PW(c,CORPSE),cn,e,0);}if(PW(c,COPY)&&(e->tr&~T_MINI)){c->copy=e->tr;c->copyT=5;SndTo(cn,SQ_COPY);}}
 	if(e->boss>=BS_LORD){int p;for(p=0;p<MAXP;p++)if(!OwOnF()&&ALIVE(p)&&!gc[p].menu)MenuPrize(p,e->boss-BS_LORD);{int z;for(z=MAX_CLIENTS;z<nents;z++)if(ge[z].inuse&&ge[z].et==ET_HAZ)Free(&ge[z]);}}
 	if(e->boss){for(i=0;i<3;i++){vec3_t p;VectorCopy(e->org,p);p[0]+=rr(-40,40);p[1]+=rr(-40,40);if(e->boss==BS_VESP)continue;Heart(p);}Snd((kindF==K_ARENA||e->boss>=BS_LORD?SQ_BDEAD:SN_EDIE),o);if(bossEnt==e->s.number)bossEnt=-2;if(e->boss!=BS_KNIGHT||flr>=15)for(i=MAX_CLIENTS;i<nents;i++)if(ge[i].inuse&&ge[i].et==ET_ENEMY&&!ge[i].dead&&ge[i].mini==2)KillE(&ge[i],-1);

@@ -41,7 +41,7 @@ static void PvArm(int cn){pvp_t*p=&pp[cn];gclient_t*c=&gc[cn];int i;
 	case PV_INFECTION:PvStrip(cn);if(!p->zom)PvGun(cn,PvRollW(-1));break;
 	case PV_OITC:PvStrip(cn);PvGun(cn,W_HANDCANNON);c->k.w[0].mag=1;c->k.w[0].rt=1e6f;c->k.ammo[0]=1;break;
 	case PV_ROYALE:PvStrip(cn);c->k.nw=0;break;}
-	if(PW(c,ESHIELD))c->k.ss=50+25*(PW(c,ESHIELD)-1);if(PW(c,SSHIELD))c->k.ss=50;c->k.oh=0;c->k.hp=c->k.mhp;if(c->k.nw){c->k.ammo[0]=pv.mode==PV_OITC?c->k.ammo[0]:MagOf(c,0);if(c->k.nw>1)c->k.ammo[1]=MagOf(c,1);}SendLook(cn,0);}
+	c->esd=0;c->k.ss=PW(c,SSHIELD)?50:0;if(PW(c,ESHIELD)){c->esd=50+25*(PW(c,ESHIELD)-1);c->k.ss+=c->esd;}c->k.oh=0;c->k.hp=c->k.mhp;if(c->k.nw){c->k.ammo[0]=pv.mode==PV_OITC?c->k.ammo[0]:MagOf(c,0);if(c->k.nw>1)c->k.ammo[1]=MagOf(c,1);}SendLook(cn,0);}
 static void PvSpawn(int cn){gclient_t*c=&gc[cn];if(!PVIN(cn))return;if(c->menu){c->menu=0;trap_SendServerCommand(cn,"noload");}c->k.dead=0;c->k.started=1;c->down=0;PvArm(cn);PvWhere(cn);c->inv=pv.mode==PV_DEFUSE||pv.mode==PV_ARMS?.1f:pv.mode==PV_ROYALE?3:2;c->burnT=0;c->chrono=c->nano=c->mes=0;c->psp=c->prf=c->adr=c->ldE=0;c->mom[0]=0;pp[cn].slowT=0;pp[cn].dT=0;pp[cn].rr=0;pp[cn].zh=0;pp[cn].stm=0;pp[cn].tg=-1;pp[cn].gt=0;pp[cn].lastBy=-1;pp[cn].hold=0;pp[cn].stk=0;memset(pp[cn].hb,0,sizeof pp[cn].hb);VectorCopy(c->ps.origin,pp[cn].so);{vec3_t o;PMid(cn,o);Ev(EV_TELE,o,0);}}
 // the loadout screen: kind 1 is pick a gun and powers, 2 is the money shop
 static void PvAsk(int cn,int kind,float secs,int np){pvp_t*p=&pp[cn];gclient_t*c=&gc[cn];int i;if(p->bot){
@@ -70,9 +70,9 @@ static void PvHit(int v,float a,int cn,const wpn_t*w,int zone,const vec3_t dir,i
 	if(t->dfOn>0&&!ml&&c&&!(fl&1)){Snd(SQ_SHBLOCK,o);PMid(cn,q);n=Ev(EV_TRACER,q,0);if(n)VectorCopy(o,n->s.origin2),n->s.clientNum=v;PvHit(cn,a/.75f*2,v,NULL,2,NULL,1);return;}
 	if(pv.mode==PV_INFECTION&&c&&pp[cn].zom&&!p->zom){if(++p->zh>=2){Num2(v,a,1);PvInfect(v,cn);c->ps.persistant[PE_HITS]++;return;}a=MIN(a,MAX(1,t->k.hp-5));}
 	HurtP(v,a,NULL,ml?1:0,c?c->ps.origin:NULL);if(!pv.on)return;a=hp0-(t->k.dead?0:t->k.hp+t->k.ss+t->k.oh);if(a<=0&&!t->k.dead)return;
-	if(ml&&c&&cn!=v){vec3_t d;VectorSubtract(t->ps.origin,c->ps.origin,d);d[2]=0;VectorNormalize(d);VectorMA(t->ps.velocity,(w->kb+.3f)*190,d,t->ps.velocity);if(PW(t,THORNS)&&!(fl&4))PvHit(cn,50*PW(t,THORNS),v,NULL,2,NULL,5);if(PW(t,PSP))t->psp=3;if(PW(t,PRF))t->prf=3;}
+	if(ml&&c&&cn!=v){vec3_t d;VectorSubtract(t->ps.origin,c->ps.origin,d);d[2]=0;VectorNormalize(d);t->ps.grapplePoint[0]+=d[0]*(w->kb+.3f)*16;t->ps.grapplePoint[1]+=d[1]*(w->kb+.3f)*16;if(PW(t,THORNS)&&!(fl&4))PvHit(cn,50*PW(t,THORNS),v,NULL,2,NULL,5);if(PW(t,PSP))t->psp=3;if(PW(t,PRF))t->prf=3;}
 	if(c&&cn!=v){c->ps.persistant[PE_HITS]++;c->ps.persistant[PE_HITKIND]=(zone==1?8:0)|(zone==3?1:crit?2:0)|(t->k.dead?4:0);PgAdd(cn,0,a);Num2(v,a,(zone==3?1:crit?2:0)|(t->k.dead?4:0));if(w&&!(fl&1)){float h;if(w->perk==PERK_BURN||PW(c,EMBER)||w->kind==W_FLAMETHROWER){t->burnT=3;t->burnD=6;t->burnK=.5f;p->lastBy=cn;}if(w->perk==PERK_FREEZE||PW(c,SNOOZE))p->slowT=2.5f;
-			h=a*(.1f*PW(c,VAMP)+(w->perk==PERK_LEECH?.08f:0)+w->ls);if(h>0&&c->k.hp<c->k.mhp)c->k.hp=MIN(c->k.mhp,c->k.hp+h);if(PW(c,OVH)&&c->k.hp>=c->k.mhp-.01f)c->k.oh=MIN(20,c->k.oh+2);
+			h=a*(.1f*PW(c,VAMP)+(w->perk==PERK_LEECH?.08f:0)+w->ls);if(h>0&&c->k.hp<c->k.mhp)c->k.hp=MIN(c->k.mhp,c->k.hp+h);if(PW(c,OVH)&&c->k.hp>=c->k.mhp-.01f)c->k.oh=MIN(PW(c,OVFH)?40:20,c->k.oh+2);
 			i=PW(c,BOOM)+(w->perk==PERK_BLAST);if(i){Ev(EV_BOOM,o,8);Splash(o,1.5f,a*.33f*i,cn,&ge[v],0);}
 			if(PW(c,CHAIN)){int k=PW(c,CHAIN)+1,j;for(j=0;j<MAXP&&k>0;j++){if(!ALIVE(j)||j==v||PvMate(j,cn))continue;PMid(j,q);if(Distance(o,q)>4*gS||!Vis(o,q,CT_SOLID))continue;n=Ev(EV_CHAIN,o,0);if(n)VectorCopy(q,n->s.origin2);PvHit(j,a*.53f,cn,NULL,2,NULL,1);k--;}}}}
 	{n=Ev(EV_BLOOD,o,0);if(n&&dir)VectorCopy(dir,n->s.origin2);}}

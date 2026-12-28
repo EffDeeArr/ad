@@ -16,13 +16,13 @@ enum{BS_NONE,BS_KNIGHT,BS_SUMMON,BS_BANDIT,BS_CINDER,BS_VHAL,BS_WARD,BS_VESP,BS_
 enum{LD_THORN,LD_WYRM,LD_COLOSSUS,LD_BOG,LD_SCARE,LD_CINDER};
 enum{HG_NONE=-1,HG_PISTOL,HG_SHOTGUN,HG_SMG,HG_RIFLE,HG_AXE,HG_HAMMER,HG_SWORD,HG_DAGGER};
 typedef struct{ // kept from floor to floor
-	int started,nw,cur,ammo[2],money,kills,slots[4],nade,dead,relc,ext;unsigned aug[2],amD;int rr,loop,amF,res,amS,ally,loyal;float secs,dealt,best;int sf,sh;char bestw[24];wpn_t w[2];float stp[PW_COUNT],hp,mhp,dm,rf,sp,rl,mm,cdr,jm,ar,luck,oh,ss;unsigned char pw[PW_COUNT],pwf[PW_COUNT],whk[8],whf[8],whn;char whs[8][36];char name[32];}keep_t;
+	int started,nw,cur,ammo[2],money,kills,slots[4],nade,dead,relc,ext;unsigned aug[2],amD;int rr,loop,amF,res,amS,ally,loyal;float secs,dealt,best;int sf,sh;char bestw[24];wpn_t w[2];float stp[PW_COUNT],hp,mhp,dm,rf,sp,rl,mm,cdr,jm,ar,luck,oh,ss;unsigned char pw[PW_COUNT],pwf[PW_COUNT],whk[8],whf[8],whn;char whs[8][36];char name[32];float spd,msw;}keep_t;
 typedef struct{int type,val,cost,sold;wpn_t w;}opt_t;
-enum{MN_NONE,MN_WEAPON,MN_POWER,MN_NEXT,MN_CHEST,MN_SHOP,MN_WEAPON2,MN_OVER,MN_SCRATCH,MN_DSHOP,MN_GUNSMITH,MN_PRIZE,MN_LOAD,MN_AUG,MN_HOCK,MN_BOOK,MN_DLG,MN_RACE,MN_HACK};
+enum{MN_NONE,MN_WEAPON,MN_POWER,MN_NEXT,MN_CHEST,MN_SHOP,MN_WEAPON2,MN_OVER,MN_SCRATCH,MN_DSHOP,MN_GUNSMITH,MN_PRIZE,MN_LOAD,MN_AUG,MN_HOCK,MN_BOOK,MN_DLG,MN_RACE,MN_HACK,MN_CURSE};
 struct gclient_s{playerState_t ps;int tixP,tixW,tixC;int fo;float fk,ft,dvT,dvd[2];int conn,watch,wb,back,swN,swL;usercmd_t cmd;int oldb;keep_t k;
 	int menu,mid,nopt,spec;opt_t opt[8];
-	float cd[2],rel[2],relmax[2],spin[2],abcd[4],nadecd,adr,mom[1],psp,prf,ldE,ag,ifr,inv,hurtT,chrono,nano,mes,zoom,block,blockcd,dfOn,arch,archcd,copyT,down,revive,steady,safeT,regen,fall,flashT,oshT;int copy;
-	float stuckx,stucky;vec3_t safe;vec3_t miss[40];int nmiss;int swing;float swingT;int swingW;int menuq,twin2,lastr2;int vxp,thrw,carry,dshp,nd;opt_t dopt[4];int wsd,lastr;float wsT;int hockF,tixN,hockT,dlg,tixK,rlH,rlH2;float cine,saidT,burnT,burnD,burnK;int q3mv,noded,cp,pad,own_dummy;};
+	float acT,esd,cd[2],rel[2],relmax[2],spin[2],abcd[4],nadecd,adr,mom[1],psp,prf,ldE,ag,ifr,inv,hurtT,chrono,nano,mes,zoom,block,blockcd,dfOn,arch,archcd,copyT,down,revive,heat,zk,mvk,safeT,regen,fall,flashT,oshT;int copy;
+	float stuckx,stucky;vec3_t safe;vec3_t miss[40];int nmiss;int swing;float swingT;int swingW;int menuq,twin2,lastr2;int vxp,thrw,carry,dshp,nd;opt_t dopt[4];int wsd,lastr;float wsT;int hockF,tixN,hockT,dlg,tixK,rlH,rlH2;float cine,saidT,burnT,burnD,burnK;int shT,stT0,stT,ndN,ndS;int q3mv,noded,cp,pad,own_dummy;};
 struct gentity_s{entityState_t s;entityShared_t r;gclient_t*client;int inuse,freeT,et;
 	float hp,mhp,dmg,spd,cd,t0,sc,rad,h,life;vec3_t org,vel;
 	int hitC;int lw,lwT,lzn,lsw;float ldx,ldy,limp;int kind,var,hum,gun,tr,boss,shv,aggro,dead,own,fly,tur,mini,peace,cw;

@@ -90,10 +90,22 @@ index 8cf4ac5..f5107bd 100644
  
  
 diff --git a/code/client/cl_cgame.c b/code/client/cl_cgame.c
-index bfa0bea..f120cc4 100644
+index bfa0bea..5698825 100644
 --- a/code/client/cl_cgame.c
 +++ b/code/client/cl_cgame.c
-@@ -690,6 +690,27 @@ intptr_t CL_CgameSystemCalls( intptr_t *args ) {
+@@ -173,7 +173,10 @@ CL_SetUserCmdValue
+ =====================
+ */
+ void CL_SetUserCmdValue( int userCmdValue, float sensitivityScale ) {
+-	cl.cgameUserCmdValue = userCmdValue;
++	// Arberia: recoil and sway, in hundredths of a degree (pitch in the upper half, yaw in the lower)
++	cl.viewangles[PITCH] += (short)( (unsigned)userCmdValue >> 16 ) * .01f;
++	cl.viewangles[YAW] += (short)( userCmdValue & 0xffff ) * .01f;
++	cl.cgameUserCmdValue = 0;
+ 	cl.cgameSensitivity = sensitivityScale;
+ }
+ 
+@@ -690,6 +693,27 @@ intptr_t CL_CgameSystemCalls( intptr_t *args ) {
  */
  	case CG_GET_ENTITY_TOKEN:
  		return re.GetEntityToken( VMA(1), args[2] );
@@ -121,7 +133,7 @@ index bfa0bea..f120cc4 100644
  	case CG_R_INPVS:
  		return re.inPVS( VMA(1), VMA(2) );
  
-@@ -723,6 +744,18 @@ void CL_InitCGame( void ) {
+@@ -723,6 +747,18 @@ void CL_InitCGame( void ) {
  	info = cl.gameState.stringData + cl.gameState.stringOffsets[ CS_SERVERINFO ];
  	mapname = Info_ValueForKey( info, "mapname" );
  	Com_sprintf( cl.mapname, sizeof( cl.mapname ), "maps/%s.bsp", mapname );
