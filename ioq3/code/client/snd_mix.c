@@ -144,6 +144,26 @@ S_TransferPaintBuffer
 
 ===================
 */
+/*
+Nothing clips however much is going on: a limiter like the one at the end of the original's mix
+*/
+static void S_Limit( int n ) {
+	static float	env;
+	const float		top = 0.56f * 32767 * 256, rel = exp( -1.0 / ( 0.14 * dma.speed ) );
+	int				i;
+
+	for ( i = 0; i < n; i++ ) {
+		float l = abs( paintbuffer[i].left ), r = abs( paintbuffer[i].right ), p = l > r ? l : r, g;
+
+		env = p > env ? p : p + ( env - p ) * rel;
+		if ( env > top ) {
+			g = ( top + ( env - top ) / 16 ) / env;
+			paintbuffer[i].left *= g;
+			paintbuffer[i].right *= g;
+		}
+	}
+}
+
 void S_TransferPaintBuffer(int endtime)
 {
 	int 	out_idx;
@@ -164,6 +184,8 @@ void S_TransferPaintBuffer(int endtime)
 			paintbuffer[i].left = paintbuffer[i].right = sin((s_paintedtime+i)*0.1)*20000*256;
 	}
 
+
+	S_Limit( endtime - s_paintedtime );
 
 	if (dma.samplebits == 16 && dma.channels == 2)
 	{	// optimized case
@@ -520,7 +542,7 @@ void S_PaintChannels( int endtime ) {
 	if(s_muted->integer)
 		snd_vol = 0;
 	else
-		snd_vol = s_volume->value*255;
+		snd_vol = s_volume->value*390; // 0.8 is the original game's 100%
 
 //Com_Printf ("%i to %i\n", s_paintedtime, endtime);
 	while ( s_paintedtime < endtime ) {

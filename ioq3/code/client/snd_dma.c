@@ -441,6 +441,7 @@ void S_SpatializeOrigin (vec3_t origin, int master_vol, int *left_vol, int *righ
 	}
 	// the original pans a mono sound with equal power, .707 a side in the middle
 	a = (p + 1) * M_PI / 4;
+	if (d <= .5f) { *left_vol = *right_vol = master_vol * f; return; } // right on top of you: not panned
 	*left_vol = master_vol * f * cos(a) * (dma.channels == 1 ? 1.41f : 1);
 	*right_vol = master_vol * f * sin(a) * (dma.channels == 1 ? 1.41f : 1);
 }
@@ -891,11 +892,11 @@ void S_AddLoopSounds (void) {
 		// allocate a channel
 		ch = &loop_channels[numLoopChannels];
 		
-		if (left_total > 255) {
-			left_total = 255;
+		if (left_total > 160) {
+			left_total = 160;
 		}
-		if (right_total > 255) {
-			right_total = 255;
+		if (right_total > 160) {
+			right_total = 160;
 		}
 		
 		ch->master_vol = 127;

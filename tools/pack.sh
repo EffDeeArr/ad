@@ -10,7 +10,7 @@ python3 mkpaks.py pk2 $A
 make -C b-linux -j2 >/tmp/bl.log 2>&1 || { grep error /tmp/bl.log; exit 1; }; make -C b-win -j2 >/tmp/bw.log 2>&1 || { grep error /tmp/bw.log; exit 1; } # the engine itself
 cp b-linux/Release/arberia $O/arberia.x86_64; cp b-linux/Release/arberia-server $O/arberia-server.x86_64; cp b-linux/Release/*.so $O/
 cp b-win/Release/arberia.exe "$O/Arberia Deathmatch.exe"; cp b-win/Release/arberia-server.exe b-win/Release/SDL2.dll b-win/Release/renderer_opengl?.dll $O/; rm -f $O/arberia.exe
-x86_64-w64-mingw32-strip $O/*.exe $O/renderer*.dll; strip $O/*.x86_64 $O/*.so
+x86_64-w64-mingw32-strip -D $O/*.exe $O/renderer*.dll; strip $O/*.x86_64 $O/*.so
 echo $V > $O/version.txt
 (cd helper; export CGO_ENABLED=0; GOOS=linux go build -trimpath -ldflags "-s -w" -o $O/arberia-helper .; GOOS=windows go build -trimpath -ldflags "-s -w -H windowsgui" -o $O/arberia-helper.exe .)
 gcc -O2 -w steam/arberia-steam.c -o $O/steam/arberia-steam -ldl -lpthread; x86_64-w64-mingw32-windres --target=pe-x86-64 -i steam/icon.rc -I steam -O coff -o /tmp/sticon.o; x86_64-w64-mingw32-gcc -O2 -w -mwindows -s steam/arberia-steam.c /tmp/sticon.o -o $O/steam/arberia-steam.exe; cp /tmp/sw/steamworks.js/dist/win64/steam_api64.dll /tmp/swl/package/dist/linux64/libsteam_api.so $O/steam/

@@ -7,7 +7,7 @@ static int blEvT,blEvG;static float blEvO[3];
 typedef struct{entityState_t a,b;int inA,inB,evt,evNum,etype;vec3_t org;float yaw,phase,frameT;vec3_t last;int lastT,atkT,died,shots,warn;float sndT;}cent_t;
 static cent_t ce[MAX_GENTITIES];static snapshot_t sA,sB;static int IsPv(void);static int haveA,haveB,snapN,cmdN,myNum;static int ctime_,cft;static playerState_t pp;static refdef_t rd;static vec3_t vorg,vang;
 static qhandle_t mW[W_COUNT],mWR[W_COUNT],shWN[W_COUNT],shWRN[W_COUNT],mCh[CH_N],shChN[CH_N],mP[12],shK[9][3][6],shKn[9][3][6],shInk,shInkW,shInkB,shFlash,shGlow,shTrace,shBar,shHole,shBlob[4],shPool[3],shHeart,shPortal,shDust,shHeal,shOrb,shPlasma,shAcid,shSpark,shWell,shBomb,shMedk;
-static int lookG,lookH;static qhandle_t shRock;static qhandle_t uCard[3],uCardH[3],uLabel,uPanel,uTag,uMap,uHp,uHp0,uAm,uAm0,uBoss,uBoss0,uPanB,uTagB,uAbl,uSkull,uCoin,uGun,uDot,uVig,uScope,uStar,uTip,uB1,uB1h,uB3,uB3h,uW[W_COUNT],uPw[PW_COUNT],uArrow,uCur,uLogo;static sfxHandle_t sN[SN_COUNT],sG[W_COUNT][3],sFl,sGl;
+static int lookG,lookH;static qhandle_t shRock;static qhandle_t uCard[3],uCardH[3],uLabel,uPanel,uTag,uMap,uHp,uHp0,uAm,uAm0,uBoss,uBoss0,uPanB,uTagB,uAbl,uSkull,uCoin,uGun,uDot,uVig,uScope,uStar,uTip,uB1,uB1h,uB3,uB3h,uW[W_COUNT],uPw[PW_COUNT],uArrow,uCur,uLogo;static sfxHandle_t sN[SN_COUNT],sG[W_COUNT][6],sFl,sGl;
 enum{MP_CHEST,MP_TB,MP_TH,MP_SB,MP_SH,MP_MED,MP_DSP,MP_SHOP,MP_VESP,MP_VHAL,MP_WARD,MP_PORT};
 static vmCvar_t cNum,cFps,cInk,cBody,cGunP,cQ3,cFov,cSens,cDraw,cAuto,cGunX,cBob,cMap;static int noir,kindC,floorC;static int cursX=640,cursY=360;
 static byte*nav;static byte navB[256*256];static int navN;static float navS=64;
@@ -35,7 +35,7 @@ static int decAll;static void DecCheck(void){static int at;int k,i,n=decAll>0?30
 static void Msg(const char*s){Q_strncpyz(msgs[nmsg%6].s,s,160);msgs[nmsg++%6].t=ctime_;}
 static qhandle_t sV[SX_N][2];static struct{int t,n,g;vec3_t o;}sLat[8];
 static void Play(int n,const vec3_t o){qhandle_t h;float r=4;if(n<0||n>=SN_COUNT)return;h=sN[n];
-	if(n>=SN_EXTRA){int i=n-SN_EXTRA,k=SNDV[i]>1?rand()%SNDV[i]:0;if(k)h=sV[i][k-1];r=SNDR[i];if(!r)o=NULL;}else if(n==SN_PLANT||n==SN_DEFUSE)r=14;else if(n>=SN_EPISTOL&&n<=SN_SPIT)r=9;if(n==SQ_HSMG||n==SQ_HTUR||n==SQ_IMPBALL||n==SQ_CIJUG||n==SQ_CIKNIFE||n==SQ_CIBARREL||n==SQ_CIFIRE)r=9;
+	if(n>=SN_EXTRA){int i=n-SN_EXTRA,k=SNDV[i]>1?rand()%SNDV[i]:0;if(k)h=sV[i][k-1];r=SNDR[i];if(!r)o=NULL;}else if(n==SN_PLANT||n==SN_DEFUSE)r=14;else if(n>=SN_EPISTOL&&n<=SN_SPIT)r=16;if(n==SQ_HSMG||n==SQ_HTUR||n==SQ_IMPBALL||n==SQ_CIJUG||n==SQ_CIKNIFE||n==SQ_CIBARREL||n==SQ_CIFIRE)r=9;
 	if(o){vec3_t p;VectorSubtract(o,vorg,p);VectorMA(vorg,4/r,p,p);trap_S_StartSound(p,ENTITYNUM_WORLD,CHAN_AUTO,h);}else trap_S_StartLocalSound(h,CHAN_LOCAL_SOUND);}
 static void PlayIn(int n,const vec3_t o,int ms){int i;for(i=0;i<8;i++)if(!sLat[i].t){sLat[i].t=ctime_+ms;sLat[i].n=n;sLat[i].g=!o;if(o)VectorCopy(o,sLat[i].o);return;}}
 static void PlayStep(void){int i;for(i=0;i<8;i++)if(sLat[i].t&&(ctime_>=sLat[i].t||ctime_<sLat[i].t-5000)){sLat[i].t=0;Play(sLat[i].n,sLat[i].g?NULL:sLat[i].o);}}
@@ -116,9 +116,9 @@ static void Event(entityState_t*s){vec3_t o,v,n;int i,own=s->clientNum==myNum;Ve
 	case EV_STOMP:{ring_t*r=&ri_[nri++%12];float rr=s->eventParm*TILE;VectorCopy(o,r->o);r->o[2]+=5;r->t=ctime_;r->r=rr;for(i=0;i<22;i++){float a=i*.2856f;VectorSet(v,cos(a)*rr*1.3f,sin(a)*rr*1.3f,24);Part(o,v,20,.6f,24,shDust,190,175,170,210)->gs=.5f;}break;}
 	case EV_TELE:for(i=0;i<22;i++){VectorSet(v,RC(60),RC(60),RC(120));Part(o,v,0,.5f+R1()*.3f,14*(s->eventParm?3:1),shGlow,170,110,255,255);}break;
 	case EV_FLAME:{vec3_t m;MuzzleOf(own,o,m);for(i=0;i<2;i++){VectorScale(s->origin2,430+R1()*80,v);v[0]+=RC(45);v[1]+=RC(45);v[2]+=RC(35);Part(m,v,-30,.42f+R1()*.2f,9,shGlow,255,130+R1()*70,30,255)->gs=3.4f;}break;}
-	case EV_SHOT:{int w=s->eventParm%W_COUNT;if(own)FeShot(w);sfxHandle_t f=w==W_FLAMETHROWER||w==W_GRENADELAUNCHER?0:sG[w][rand()%3];if(w==W_FLAMETHROWER)Play(SQ_FLAME,own?NULL:o);else if(w==W_GRENADELAUNCHER)Play(SQ_GLFIRE,own?NULL:o);if(f){if(own)trap_S_StartSound(NULL,myNum,CHAN_WEAPON,f);else trap_S_StartSound(o,ENTITYNUM_WORLD,CHAN_AUTO,f);}if(!own)trap_R_AddLightToScene(o,140,1,.8f,.4f);break;}
+	case EV_SHOT:{int w=s->eventParm%W_COUNT;if(own)FeShot(w);sfxHandle_t f=w==W_FLAMETHROWER||w==W_GRENADELAUNCHER?0:sG[w][rand()%6];if(w==W_FLAMETHROWER)Play(SQ_FLAME,own?NULL:o);else if(w==W_GRENADELAUNCHER)Play(SQ_GLFIRE,own?NULL:o);if(f){if(own)trap_S_StartSound(NULL,myNum,CHAN_AUTO,f);else trap_S_StartSound(o,ENTITYNUM_WORLD,CHAN_AUTO,f);}if(!own)trap_R_AddLightToScene(o,140,1,.8f,.4f);break;}
 	case EV_CRATE:CrateBits(s,o);break;
-	case EV_SWING:{int w=s->eventParm;Play(w==W_REAPERAXE?SN_AXE:w==W_QUAKEHAMMER?SN_HAMMER:w==W_TWINDAGGERS?SN_DAGGER:SN_SWORD,o);break;}}}
+	case EV_SWING:{int w=s->eventParm&31;/* SN_AXE is the bare hands, SN_SWORD the axe */Play(w==W_REAPERAXE?SN_SWORD:w==W_QUAKEHAMMER?SN_HAMMER:w==W_TWINDAGGERS?SN_DAGGER:w==W_NINJASWORD?s->eventParm&32?SQ_NSWING2:SQ_NSWING1:SN_AXE,s->clientNum==myNum?NULL:o);break;}}}
 static const char*LookName(int s);static int LookOf(int kind);static float GunParts(const signed char*d,const vec3_t o,vec3_t ax[3],int L,float sc);static int LookTint(int s,byte*c);static const signed char*LookDz(int s);
 static qhandle_t mSk[W_COUNT];static qhandle_t shGhost,shMag;static void AddClone(cent_t*c,entityState_t*s);static float exArm;static short cosPM[128];static void AddFlag(cent_t*c,entityState_t*s);static void AddItem(cent_t*c,entityState_t*s);static void AddBrChest(cent_t*c,entityState_t*s);static void PvPlayer(cent_t*c,entityState_t*s);static void DrawFists(float dt);static float Dist2C(const vec3_t a,const vec3_t b){return sqrt(Square(a[0]-b[0])+Square(a[1]-b[1]));}
 static float mv_(cent_t*c){float d=Distance(c->org,c->last);VectorCopy(c->org,c->last);return d;}

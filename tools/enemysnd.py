@@ -1,3 +1,4 @@
+raise SystemExit("not any more: the guns are at the original level now, so the enemies are too")
 # enemy shots: the original's sounds, brought up to the level they have next to the recorded guns
 import wave,numpy as np
 for n,p in dict(enemy_pistol_shot=.44,enemy_rifle_shot=.48,enemy_shotgun_shot=.5,acid_spit=.4).items()|{'x/hsmg':.38,'x/htur':.38,'x/impball':.4,'x/cijug':.36,'x/ciknife':.36,'x/cibarrel':.42,'x/cifire':.38}.items():

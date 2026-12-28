@@ -577,10 +577,10 @@ index 5ab1202..ee528a4 100644
  
  // Codec functions
 diff --git a/code/client/snd_dma.c b/code/client/snd_dma.c
-index fd2a786..1ad21b7 100644
+index fd2a786..f808cf1 100644
 --- a/code/client/snd_dma.c
 +++ b/code/client/snd_dma.c
-@@ -422,55 +422,27 @@ Used for spatializing s_channels
+@@ -422,55 +422,28 @@ Used for spatializing s_channels
  =================
  */
  void S_SpatializeOrigin (vec3_t origin, int master_vol, int *left_vol, int *right_vol)
@@ -652,11 +652,28 @@ index fd2a786..1ad21b7 100644
 +	}
 +	// the original pans a mono sound with equal power, .707 a side in the middle
 +	a = (p + 1) * M_PI / 4;
++	if (d <= .5f) { *left_vol = *right_vol = master_vol * f; return; } // right on top of you: not panned
 +	*left_vol = master_vol * f * cos(a) * (dma.channels == 1 ? 1.41f : 1);
 +	*right_vol = master_vol * f * sin(a) * (dma.channels == 1 ? 1.41f : 1);
  }
  
  // =======================================================================
+@@ -919,11 +892,11 @@ void S_AddLoopSounds (void) {
+ 		// allocate a channel
+ 		ch = &loop_channels[numLoopChannels];
+ 		
+-		if (left_total > 255) {
+-			left_total = 255;
++		if (left_total > 160) {
++			left_total = 160;
+ 		}
+-		if (right_total > 255) {
+-			right_total = 255;
++		if (right_total > 160) {
++			right_total = 160;
+ 		}
+ 		
+ 		ch->master_vol = 127;
 diff --git a/code/client/snd_main.c b/code/client/snd_main.c
 index 456cbb9..ca05100 100644
 --- a/code/client/snd_main.c
@@ -670,6 +687,55 @@ index 456cbb9..ca05100 100644
  		if( cv->integer ) {
  			//OpenAL
  			started = S_AL_Init( &si );
+diff --git a/code/client/snd_mix.c b/code/client/snd_mix.c
+index dce5ef9..2d614f6 100644
+--- a/code/client/snd_mix.c
++++ b/code/client/snd_mix.c
+@@ -144,6 +144,26 @@ S_TransferPaintBuffer
+ 
+ ===================
+ */
++/*
++Nothing clips however much is going on: a limiter like the one at the end of the original's mix
++*/
++static void S_Limit( int n ) {
++	static float	env;
++	const float		top = 0.56f * 32767 * 256, rel = exp( -1.0 / ( 0.14 * dma.speed ) );
++	int				i;
++
++	for ( i = 0; i < n; i++ ) {
++		float l = abs( paintbuffer[i].left ), r = abs( paintbuffer[i].right ), p = l > r ? l : r, g;
++
++		env = p > env ? p : p + ( env - p ) * rel;
++		if ( env > top ) {
++			g = ( top + ( env - top ) / 16 ) / env;
++			paintbuffer[i].left *= g;
++			paintbuffer[i].right *= g;
++		}
++	}
++}
++
+ void S_TransferPaintBuffer(int endtime)
+ {
+ 	int 	out_idx;
+@@ -165,6 +185,8 @@ void S_TransferPaintBuffer(int endtime)
+ 	}
+ 
+ 
++	S_Limit( endtime - s_paintedtime );
++
+ 	if (dma.samplebits == 16 && dma.channels == 2)
+ 	{	// optimized case
+ 		S_TransferStereo16 (pbuf, endtime);
+@@ -520,7 +542,7 @@ void S_PaintChannels( int endtime ) {
+ 	if(s_muted->integer)
+ 		snd_vol = 0;
+ 	else
+-		snd_vol = s_volume->value*255;
++		snd_vol = s_volume->value*390; // 0.8 is the original game's 100%
+ 
+ //Com_Printf ("%i to %i\n", s_paintedtime, endtime);
+ 	while ( s_paintedtime < endtime ) {
 diff --git a/code/gen/gen.c b/code/gen/gen.c
 new file mode 100644
 index 0000000..60849d1
