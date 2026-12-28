@@ -81,6 +81,8 @@ static long generateHashValue( const char *fname ) {
 	return hash;
 }
 
+#include "../renderercommon/tr_keep.h"
+
 /*
 ===============
 GL_TextureMode
@@ -2542,6 +2544,17 @@ image_t	*R_FindImageFile( const char *name, imgType_t type, imgFlags_t flags )
 		}
 	}
 
+	if ( ( image = KeepUse( name, type, flags ) ) != NULL ) {
+		if ( flags & IMGFLAG_GENNORMALMAP ) {
+			// the bumps worked out from it
+			char n[MAX_QPATH];
+			COM_StripExtension( name, n, MAX_QPATH );
+			Q_strcat( n, MAX_QPATH, "_n" );
+			KeepUse( n, IMGTYPE_NORMAL, ( flags & ~IMGFLAG_GENNORMALMAP ) | IMGFLAG_NOLIGHTSCALE );
+		}
+		return image;
+	}
+
 	//
 	// load the pic from disk
 	//
@@ -2651,7 +2664,10 @@ image_t	*R_FindImageFile( const char *name, imgType_t type, imgFlags_t flags )
 			}
 #endif
 
-			R_CreateImage( normalName, normalPic, normalWidth, normalHeight, IMGTYPE_NORMAL, normalFlags, 0 );
+			normalImage = R_CreateImage( normalName, normalPic, normalWidth, normalHeight, IMGTYPE_NORMAL, normalFlags, 0 );
+			if ( KeepInPak( name ) ) {
+				KeepAdd( normalImage, normalFlags );
+			}
 			ri.Free( normalPic );	
 		}
 	}
@@ -2672,6 +2688,9 @@ image_t	*R_FindImageFile( const char *name, imgType_t type, imgFlags_t flags )
 
 	image = R_CreateImage2( ( char * ) name, pic, width, height, picFormat, picNumMips, type, flags, 0 );
 	ri.Free( pic );
+	if ( KeepInPak( name ) ) {
+		KeepAdd( image, flags );
+	}
 	return image;
 }
 
@@ -3046,12 +3065,22 @@ void	R_InitImages( void ) {
 R_DeleteTextures
 ===============
 */
+// the window goes: so does everything
+void R_DropKept( void ) {
+	KeepClear();
+}
+
 void R_DeleteTextures( void ) {
 	int		i;
 
+	KeepHas( 0 );
 	for ( i=0; i<tr.numImages ; i++ ) {
+		if ( KeepHas( tr.images[i]->texnum ) ) {
+			continue;	// stays on the card for the next floor
+		}
 		qglDeleteTextures( 1, &tr.images[i]->texnum );
 	}
+	KeepSweep();
 	Com_Memset( tr.images, 0, sizeof( tr.images ) );
 
 	tr.numImages = 0;

@@ -45,6 +45,24 @@ index e90934c..b49a4df 100644
  set(CONTACT_EMAIL "info@ioquake.org")
 -set(PROTOCOL_HANDLER_SCHEME quake3)
 +set(PROTOCOL_HANDLER_SCHEME arberia)
+diff --git a/cmake/renderer_common.cmake b/cmake/renderer_common.cmake
+index 277bf46..a77fcdd 100644
+--- a/cmake/renderer_common.cmake
++++ b/cmake/renderer_common.cmake
+@@ -9,7 +9,12 @@ set(RENDERER_COMMON_SOURCES
+     ${SOURCE_DIR}/renderercommon/tr_image_pvr.c
+     ${SOURCE_DIR}/renderercommon/tr_image_tga.c
+     ${SOURCE_DIR}/renderercommon/tr_noise.c
+-    ${SOURCE_DIR}/renderercommon/puff.c
++    ${SOURCE_DIR}/thirdparty/zlib-1.3.1/inflate.c
++    ${SOURCE_DIR}/thirdparty/zlib-1.3.1/inftrees.c
++    ${SOURCE_DIR}/thirdparty/zlib-1.3.1/inffast.c
++    ${SOURCE_DIR}/thirdparty/zlib-1.3.1/adler32.c
++    ${SOURCE_DIR}/thirdparty/zlib-1.3.1/crc32.c
++    ${SOURCE_DIR}/thirdparty/zlib-1.3.1/zutil.c
+ )
+ 
+ set(SDL_RENDERER_SOURCES
 diff --git a/cmake/shared_sources.cmake b/cmake/shared_sources.cmake
 index 89e893a..54ac237 100644
 --- a/cmake/shared_sources.cmake
@@ -750,10 +768,10 @@ index dce5ef9..2d614f6 100644
  	while ( s_paintedtime < endtime ) {
 diff --git a/code/gen/gen.c b/code/gen/gen.c
 new file mode 100644
-index 0000000..60849d1
+index 0000000..8d768b9
 --- /dev/null
 +++ b/code/gen/gen.c
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,51 @@
 +// See gen.h. The original game's own floor generator runs in QuickJS; mapc.c turns what it makes into a map. GPL v2 or later.
 +#include "gen.h"
 +#include "mapc.h"
@@ -770,7 +788,20 @@ index 0000000..60849d1
 +static const void*Arr(JSContext*c,JSValue o,const char*k,int*bytes){JSValue v=JS_GetPropertyStr(c,o,k),b;size_t off=0,len=0,bpe=0,sz=0;const unsigned char*p=NULL;if(bytes)*bytes=0;if(JS_IsObject(v)){b=JS_GetTypedArrayBuffer(c,v,&off,&len,&bpe);if(!JS_IsException(b)){p=JS_GetArrayBuffer(c,&sz,b);if(p)p+=off;if(bytes)*bytes=(int)len;JS_FreeValue(c,b);}}JS_FreeValue(c,v);return p;}
 +static void*Dup(const void*p,int n){void*d=malloc(n+1);if(n)memcpy(d,p,n);((char*)d)[n]=0;return d;}
 +static JSValue NoPrint(JSContext*c,JSValueConst t,int n,JSValueConst*a){(void)c;(void)t;(void)n;(void)a;return JS_UNDEFINED;}
-+int GenFloor(const unsigned char*data,int len,const char*kind,int floor,unsigned seed,genfloor_t*o){JSRuntime*rt;JSContext*c;JSValue g,v,a[3],f;int p=0,ok=0,n;double t0=Now(),t1;memset(o,0,sizeof*o);rt=JS_NewRuntime();if(!rt)return 0;JS_SetMaxStackSize(rt,8<<20);JS_SetGCThreshold(rt,64<<20);c=JS_NewContext(rt);g=JS_GetGlobalObject(c);JS_SetPropertyStr(c,g,"print",JS_NewCFunction(c,NoPrint,"print",1));
++/* the reach of a shape in eight directions */
++static JSValue NSup(JSContext*c,JSValueConst th,int n,JSValueConst*v){double D[8][2],s[8],x,z,d;int i,k,m;JSValue r,q,w;for(k=0;k<8;k++){q=JS_GetPropertyUint32(c,v[1],k);for(i=0;i<2;i++){w=JS_GetPropertyUint32(c,q,i);JS_ToFloat64(c,&D[k][i],w);JS_FreeValue(c,w);}JS_FreeValue(c,q);s[k]=-1e9;}
++	w=JS_GetPropertyStr(c,v[0],"length");JS_ToInt32(c,&m,w);JS_FreeValue(c,w);for(i=0;i<m;i++){q=JS_GetPropertyUint32(c,v[0],i);w=JS_GetPropertyUint32(c,q,0);JS_ToFloat64(c,&x,w);JS_FreeValue(c,w);w=JS_GetPropertyUint32(c,q,2);JS_ToFloat64(c,&z,w);JS_FreeValue(c,w);JS_FreeValue(c,q);for(k=0;k<8;k++){d=x*D[k][0]+z*D[k][1];if(d>s[k])s[k]=d;}}
++	r=JS_NewArray(c);for(k=0;k<8;k++)JS_SetPropertyUint32(c,r,k,JS_NewFloat64(c,s[k]));return r;}
++/* the small cells a prop fills, in the order they were first touched. One floor is made at a time */
++static double*clV;static int clN,clCap,*clH,clHN;
++static void ClHash(void){int i;clHN=clCap*2;clH=realloc(clH,clHN*sizeof(int));for(i=0;i<clHN;i++)clH[i]=-1;for(i=0;i<clN;i++){unsigned h=(unsigned)(long long)clV[i*7]*2654435761u%clHN;while(clH[h]>=0)h=(h+1)%clHN;clH[h]=i;}}
++static void ClMark(double X,double Y,double Z,double z0){double k,*o;unsigned h;if(Z<z0+.14||Z>z0+1.25)return;k=(floor(X/.125)+4096)*32768+floor(Y/.125)+4096;if(!clV){clCap=4096;clV=malloc(clCap*56);ClHash();}h=(unsigned)(long long)k*2654435761u%clHN;while(clH[h]>=0&&clV[clH[h]*7]!=k)h=(h+1)%clHN;
++	if(clH[h]<0){if(clN==clCap){clCap*=2;clV=realloc(clV,(size_t)clCap*56);ClHash();h=(unsigned)(long long)k*2654435761u%clHN;while(clH[h]>=0)h=(h+1)%clHN;}clH[h]=clN;o=clV+7*clN++;o[0]=k;o[1]=o[2]=Z;o[3]=o[4]=X;o[5]=o[6]=Y;return;}
++	o=clV+7*clH[h];if(Z<o[1])o[1]=Z;if(Z>o[2])o[2]=Z;if(X<o[3])o[3]=X;if(X>o[4])o[4]=X;if(Y<o[5])o[5]=Y;if(Y>o[6])o[6]=Y;}
++static JSValue CellT(JSContext*c,JSValueConst th,int argc,JSValueConst*v){double P[3][3],z0;int i,j,n,u,w;for(i=0;i<3;i++)for(j=0;j<3;j++){JSValue q=JS_GetPropertyUint32(c,v[i],j);JS_ToFloat64(c,&P[i][j],q);JS_FreeValue(c,q);}JS_ToInt32(c,&n,v[3]);JS_ToFloat64(c,&z0,v[4]);
++	for(u=0;u<=n;u++)for(w=0;u+w<=n;w++){double a=(double)u/n,b=(double)w/n;ClMark(P[0][0]+(P[1][0]-P[0][0])*a+(P[2][0]-P[0][0])*b,P[0][1]+(P[1][1]-P[0][1])*a+(P[2][1]-P[0][1])*b,P[0][2]+(P[1][2]-P[0][2])*a+(P[2][2]-P[0][2])*b,z0);}return JS_UNDEFINED;}
++static JSValue CellG(JSContext*c,JSValueConst th,int argc,JSValueConst*v){JSValue r=JS_NewArray(c);int i;for(i=0;i<clN*7;i++)JS_SetPropertyUint32(c,r,i,JS_NewFloat64(c,clV[i]));clN=0;if(clV)ClHash();return r;}
++int GenFloor(const unsigned char*data,int len,const char*kind,int floor,unsigned seed,genfloor_t*o){JSRuntime*rt;JSContext*c;JSValue g,v,a[3],f;int p=0,ok=0,n;double t0=Now(),t1;memset(o,0,sizeof*o);rt=JS_NewRuntime();if(!rt)return 0;JS_SetMaxStackSize(rt,8<<20);JS_SetGCThreshold(rt,64<<20);c=JS_NewContext(rt);g=JS_GetGlobalObject(c);JS_SetPropertyStr(c,g,"print",JS_NewCFunction(c,NoPrint,"print",1));JS_SetPropertyStr(c,g,"NSUP",JS_NewCFunction(c,NSup,"NSUP",2));JS_SetPropertyStr(c,g,"CELLT",JS_NewCFunction(c,CellT,"CELLT",5));JS_SetPropertyStr(c,g,"CELLG",JS_NewCFunction(c,CellG,"CELLG",0));if(clV){clN=0;ClHash();}
 +	while(p+28<len){char nm[25];unsigned sz;memcpy(nm,data+p,24);nm[24]=0;memcpy(&sz,data+p+24,4);p+=28;if(sz>(unsigned)(len-p))break;
 +		if(nm[0]=='*')JS_SetPropertyStr(c,g,"INBIN",JS_NewArrayBufferCopy(c,data+p,sz));else{v=JS_Eval(c,(const char*)data+p,sz,nm,JS_EVAL_TYPE_GLOBAL);if(JS_IsException(v)){Err(c,o,nm);if(!strcmp(nm,"glue")||!strcmp(nm,"env")||!strcmp(nm,"data")||!strcmp(nm,"label")||!strcmp(nm,"fire"))goto done;}JS_FreeValue(c,v);}p+=sz+1;}
 +	o->err[0]=0;t1=Now();o->ms[0]=(int)(t1-t0);f=JS_GetPropertyStr(c,g,"genFloor");a[0]=JS_NewString(c,kind);a[1]=JS_NewInt32(c,floor);a[2]=JS_NewInt32(c,(int)(seed&0x7fffffff));v=JS_Call(c,f,g,3,a);JS_FreeValue(c,f);JS_FreeValue(c,a[0]);if(JS_IsException(v)){Err(c,o,"genFloor");goto done;}t0=Now();o->ms[1]=(int)(t0-t1);
@@ -95241,6 +95272,237 @@ index 512cdef..c8930a5 100644
  	GLE(void, AlphaFunc, GLenum func, GLclampf ref) \
  	GLE(void, Color4f, GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha) \
  	GLE(void, ColorPointer, GLint size, GLenum type, GLsizei stride, const GLvoid *ptr) \
+diff --git a/code/renderercommon/tr_image_png.c b/code/renderercommon/tr_image_png.c
+index f956c5f..04ebb8b 100644
+--- a/code/renderercommon/tr_image_png.c
++++ b/code/renderercommon/tr_image_png.c
+@@ -21,7 +21,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+ 
+ #include "tr_common.h"
+ 
+-#include "puff.h"
++#include "../thirdparty/zlib-1.3.1/zlib.h"
+ 
+ // we could limit the png size to a lower value here
+ #ifndef INT_MAX
+@@ -520,11 +520,7 @@ static uint32_t DecompressIDATs(struct BufferedFile *BF, uint8_t **Buffer)
+ 
+ 	int BytesToRewind;
+ 
+-	int32_t   puffResult;
+-	uint8_t  *puffDest;
+ 	uint32_t  puffDestLen;
+-	uint8_t  *puffSrc;
+-	uint32_t  puffSrcLen;
+ 
+ 	/*
+ 	 *  input verification
+@@ -696,72 +692,32 @@ static uint32_t DecompressIDATs(struct BufferedFile *BF, uint8_t **Buffer)
+ 	}
+ 
+ 	/*
+-	 *  Let puff() calculate the decompressed data length.
++	 *  Arberia: zlib instead of puff, in one go: the header says how much there can be.
+ 	 */
+-
+-	puffDest    = NULL;
+-	puffDestLen = 0;
+-
+-	/*
+-	 *  The zlib header and checkvalue don't belong to the compressed data.
+-	 */
+-
+-	puffSrc    = CompressedData + PNG_ZlibHeader_Size;
+-	puffSrcLen = CompressedDataLength - PNG_ZlibHeader_Size - PNG_ZlibCheckValue_Size;
+-
+-	/*
+-	 *  first puff() to calculate the size of the uncompressed data
+-	 */
+-
+-	puffResult = puff(puffDest, &puffDestLen, puffSrc, &puffSrcLen);
+-	if(!((puffResult == 0) && (puffDestLen > 0)))
+ 	{
+-		ri.Free(CompressedData);
+-
+-		return((uint32_t)-1);
+-	}
+-
+-	/*
+-	 *  Allocate the buffer for the uncompressed data.
+-	 */
+-
+-	DecompressedData = ri.Malloc(puffDestLen);
+-	if(!DecompressedData)
+-	{
+-		ri.Free(CompressedData);
+-
+-		return((uint32_t)-1);
+-	}
+-
+-	/*
+-	 *  Set the input again in case something was changed by the last puff() .
+-	 */
+-
+-	puffDest   = DecompressedData;
+-	puffSrc    = CompressedData + PNG_ZlibHeader_Size;
+-	puffSrcLen = CompressedDataLength - PNG_ZlibHeader_Size - PNG_ZlibCheckValue_Size;
+-
+-	/*
+-	 *  decompression puff()
+-	 */
+-
+-	puffResult = puff(puffDest, &puffDestLen, puffSrc, &puffSrcLen);
+-
+-	/*
+-	 *  The compressed data is not needed anymore.
+-	 */
+-
+-	ri.Free(CompressedData);
+-
+-	/*
+-	 *  Check if the last puff() was successful.
+-	 */
+-
+-	if(!((puffResult == 0) && (puffDestLen > 0)))
+-	{
+-		ri.Free(DecompressedData);
+-
+-		return((uint32_t)-1);
++		const uint8_t *h = BF->Buffer + 16;
++		uint32_t w = ( h[0] << 24 ) | ( h[1] << 16 ) | ( h[2] << 8 ) | h[3], ht = ( h[4] << 24 ) | ( h[5] << 16 ) | ( h[6] << 8 ) | h[7];
++		uint32_t ch = h[9] == 2 ? 3 : h[9] == 4 ? 2 : h[9] == 6 ? 4 : 1;
++		uint64_t row = ( (uint64_t)w * ch * h[8] + 7 ) / 8 + 1, cap = row * ht;
++		z_stream z;
++		int r;
++
++		if ( h[12] ) cap = cap * 2 + 16 * (uint64_t)( w + ht ) + 1024;	// interlaced: small passes with rows of their own
++		if ( w > 16384 || ht > 16384 || !cap || cap > 0x40000000 || !( DecompressedData = ri.Malloc( (int)cap ) ) ) {
++			ri.Free( CompressedData );
++			return (uint32_t)-1;
++		}
++		memset( &z, 0, sizeof z );
++		z.next_in = CompressedData; z.avail_in = CompressedDataLength;
++		z.next_out = DecompressedData; z.avail_out = (uInt)cap;
++		r = inflateInit( &z );
++		if ( r == Z_OK ) { r = inflate( &z, Z_FINISH ); inflateEnd( &z ); }
++		ri.Free( CompressedData );
++		if ( r != Z_STREAM_END || !z.total_out ) {
++			ri.Free( DecompressedData );
++			return (uint32_t)-1;
++		}
++		puffDestLen = (uint32_t)z.total_out;
+ 	}
+ 
+ 	/*
+diff --git a/code/renderercommon/tr_keep.h b/code/renderercommon/tr_keep.h
+new file mode 100644
+index 0000000..bf74495
+--- /dev/null
++++ b/code/renderercommon/tr_keep.h
+@@ -0,0 +1,103 @@
++/* Arberia: pictures out of the paks stay on the graphics card from one floor to the next, so a new floor only reads what it doesn't have yet.
++   Included by both renderers' tr_image.c. GPL v2 or later. */
++#define KEEP_MAX 6144
++#define KEEP_AGE 6					// floors a picture may go unused
++#define KEEP_BYTES 268435456.0		// and what the unused ones may take up
++typedef struct { image_t im; int age, next; } keep_t;
++static keep_t	*keep;
++static int		keepN, keepHash[1024], keepAge;
++static float	keepKey[8];
++
++static unsigned KeepSlot( const char *n ) { unsigned h = 0; while ( *n ) h = h * 31 + (unsigned char)*n++; return h & 1023; }
++
++static void KeepRehash( void ) {
++	int i, n = 0;
++	for ( i = 0; i < 1024; i++ ) keepHash[i] = -1;
++	for ( i = 0; i < keepN; i++ ) {
++		unsigned h;
++		if ( !keep[i].im.texnum ) continue;
++		if ( n != i ) keep[n] = keep[i];
++		h = KeepSlot( keep[n].im.imgName ); keep[n].next = keepHash[h]; keepHash[h] = n++;
++	}
++	keepN = n;
++}
++
++static void KeepClear( void ) {
++	int i;
++	for ( i = 0; i < keepN; i++ ) if ( keep[i].im.texnum ) { qglDeleteTextures( 1, &keep[i].im.texnum ); keep[i].im.texnum = 0; }
++	keepN = 0; KeepRehash();
++}
++
++// what goes into a picture besides its file: a change means reading everything again
++static void KeepCheck( void ) {
++	float k[8];
++	memset( k, 0, sizeof k );
++	k[0] = r_picmip->value; k[1] = r_roundImagesDown->value; k[2] = r_texturebits->value; k[3] = r_greyscale->value + 2 * gl_filter_min;
++	k[4] = r_intensity->value; k[5] = glConfig.deviceSupportsGamma ? -1 : r_gamma->value; k[6] = tr.overbrightBits; k[7] = r_simpleMipMaps->value + 2 * r_colorMipLevels->value;
++	if ( memcmp( k, keepKey, sizeof k ) ) {
++		int i;
++		// ones in use on this floor belong to tr.images as well: leave those alone and just forget them
++		for ( i = 0; i < keepN; i++ ) if ( keep[i].im.texnum && keep[i].age != keepAge ) qglDeleteTextures( 1, &keep[i].im.texnum );
++		for ( i = 0; i < keepN; i++ ) keep[i].im.texnum = 0;
++		KeepRehash(); memcpy( keepKey, k, sizeof k );
++	}
++}
++
++static qboolean KeepInPak( const char *name ) {
++	static const char *const E[3] = { "png", "jpg", "tga" };
++	char b[MAX_QPATH]; int i;
++	if ( ri.FS_FileIsInPAK( name, NULL ) == 1 ) return qtrue;
++	COM_StripExtension( name, b, sizeof b );
++	for ( i = 0; i < 3; i++ ) if ( ri.FS_FileIsInPAK( va( "%s.%s", b, E[i] ), NULL ) == 1 ) return qtrue;
++	return qfalse;
++}
++
++static keep_t *KeepFind( const char *name, imgType_t type, imgFlags_t flags ) {
++	int i;
++	if ( !keep ) return NULL;
++	for ( i = keepHash[KeepSlot( name )]; i >= 0; i = keep[i].next )
++		if ( keep[i].im.texnum && keep[i].im.type == type && keep[i].im.flags == flags && !strcmp( keep[i].im.imgName, name ) ) return &keep[i];
++	return NULL;
++}
++
++static image_t *KeepUse( const char *name, imgType_t type, imgFlags_t flags ) {
++	keep_t *k; image_t *im; long hash;
++	KeepCheck();
++	k = KeepFind( name, type, flags );
++	if ( !k || tr.numImages == MAX_DRAWIMAGES ) return NULL;
++	k->age = keepAge;
++	im = tr.images[tr.numImages++] = ri.Hunk_Alloc( sizeof( image_t ), h_low );
++	*im = k->im; im->frameUsed = 0;
++	hash = generateHashValue( name ); im->next = hashTable[hash]; hashTable[hash] = im;
++	return im;
++}
++
++static void KeepAdd( const image_t *im, imgFlags_t asked ) {
++	keep_t *k; unsigned h;
++	if ( !keep ) { keep = calloc( KEEP_MAX, sizeof *keep ); if ( !keep ) return; keepN = 0; KeepRehash(); }
++	if ( keepN >= KEEP_MAX || im->flags != asked || KeepFind( im->imgName, im->type, im->flags ) ) return;
++	k = &keep[keepN]; k->im = *im; k->age = keepAge;
++	h = KeepSlot( im->imgName ); k->next = keepHash[h]; keepHash[h] = keepN++;
++}
++
++static qboolean KeepHas( GLuint tex ) {
++	static byte bits[8192]; static int at = -1; int i;
++	if ( tex == 0 ) { at = -1; return qfalse; }
++	if ( at != keepAge ) { at = keepAge; memset( bits, 0, sizeof bits ); for ( i = 0; i < keepN; i++ ) if ( keep[i].im.texnum < 65536 ) bits[keep[i].im.texnum >> 3] |= 1 << ( keep[i].im.texnum & 7 ); }
++	if ( tex < 65536 ) return ( bits[tex >> 3] >> ( tex & 7 ) ) & 1;
++	for ( i = 0; i < keepN; i++ ) if ( keep[i].im.texnum == tex ) return qtrue;
++	return qfalse;
++}
++
++// a floor is over: what hasn't been needed for a while goes
++static void KeepSweep( void ) {
++	int i, a; double sum = 0;
++	for ( a = 0; a <= KEEP_AGE; a++ ) for ( i = 0; i < keepN; i++ ) {
++		if ( !keep[i].im.texnum || keepAge - keep[i].age != a ) continue;
++		sum += keep[i].im.uploadWidth * (double)keep[i].im.uploadHeight * 5.34;
++		if ( a > 0 && sum > KEEP_BYTES ) { qglDeleteTextures( 1, &keep[i].im.texnum ); keep[i].im.texnum = 0; }
++	}
++	for ( i = 0; i < keepN; i++ ) if ( keep[i].im.texnum && keepAge - keep[i].age > KEEP_AGE ) { qglDeleteTextures( 1, &keep[i].im.texnum ); keep[i].im.texnum = 0; }
++	KeepRehash(); keepAge++;
++}
++
 diff --git a/code/renderercommon/tr_public.h b/code/renderercommon/tr_public.h
 index 21739f9..4199212 100644
 --- a/code/renderercommon/tr_public.h
@@ -95352,10 +95614,19 @@ index a1c3f71..472df01 100644
 +	}
 +}
 diff --git a/code/renderergl1/tr_image.c b/code/renderergl1/tr_image.c
-index 2cc2c74..b1c9adb 100644
+index 2cc2c74..a36cea6 100644
 --- a/code/renderergl1/tr_image.c
 +++ b/code/renderergl1/tr_image.c
-@@ -575,6 +575,11 @@ static void Upload32( unsigned *data,
+@@ -79,6 +79,8 @@ static long generateHashValue( const char *fname ) {
+ 	return hash;
+ }
+ 
++#include "../renderercommon/tr_keep.h"
++
+ /*
+ ===============
+ GL_TextureMode
+@@ -575,6 +577,11 @@ static void Upload32( unsigned *data,
  		;
  	for (scaled_height = 1 ; scaled_height < height ; scaled_height<<=1)
  		;
@@ -95367,8 +95638,52 @@ index 2cc2c74..b1c9adb 100644
  	if ( r_roundImagesDown->integer && scaled_width > width )
  		scaled_width >>= 1;
  	if ( r_roundImagesDown->integer && scaled_height > height )
+@@ -1051,6 +1058,10 @@ image_t	*R_FindImageFile( const char *name, imgType_t type, imgFlags_t flags )
+ 		}
+ 	}
+ 
++	if ( ( image = KeepUse( name, type, flags ) ) != NULL ) {
++		return image;
++	}
++
+ 	//
+ 	// load the pic from disk
+ 	//
+@@ -1061,6 +1072,9 @@ image_t	*R_FindImageFile( const char *name, imgType_t type, imgFlags_t flags )
+ 
+ 	image = R_CreateImage( ( char * ) name, pic, width, height, type, flags, 0 );
+ 	ri.Free( pic );
++	if ( KeepInPak( name ) ) {
++		KeepAdd( image, flags );
++	}
+ 	return image;
+ }
+ 
+@@ -1361,12 +1375,22 @@ void	R_InitImages( void ) {
+ R_DeleteTextures
+ ===============
+ */
++// the window goes: so does everything
++void R_DropKept( void ) {
++	KeepClear();
++}
++
+ void R_DeleteTextures( void ) {
+ 	int		i;
+ 
++	KeepHas( 0 );
+ 	for ( i=0; i<tr.numImages ; i++ ) {
++		if ( KeepHas( tr.images[i]->texnum ) ) {
++			continue;	// stays on the card for the next floor
++		}
+ 		qglDeleteTextures( 1, &tr.images[i]->texnum );
+ 	}
++	KeepSweep();
+ 	Com_Memset( tr.images, 0, sizeof( tr.images ) );
+ 
+ 	tr.numImages = 0;
 diff --git a/code/renderergl1/tr_init.c b/code/renderergl1/tr_init.c
-index b2bc990..1ae7b56 100644
+index b2bc990..26e89c4 100644
 --- a/code/renderergl1/tr_init.c
 +++ b/code/renderergl1/tr_init.c
 @@ -1149,8 +1149,8 @@ void R_Register( void )
@@ -95382,7 +95697,16 @@ index b2bc990..1ae7b56 100644
  
  	// make sure all the commands added here are also
  	// removed in R_Shutdown
-@@ -1374,6 +1374,7 @@ refexport_t *GetRefAPI ( int apiVersion, refimport_t *rimp ) {
+@@ -1290,6 +1290,8 @@ void RE_Shutdown( qboolean destroyWindow ) {
+ 
+ 	// shut down platform specific OpenGL stuff
+ 	if ( destroyWindow ) {
++		extern void R_DropKept( void );
++		R_DropKept();
+ 		GLimp_Shutdown();
+ 
+ 		Com_Memset( &glConfig, 0, sizeof( glConfig ) );
+@@ -1374,6 +1376,7 @@ refexport_t *GetRefAPI ( int apiVersion, refimport_t *rimp ) {
  
  	re.SetColor = RE_SetColor;
  	re.DrawStretchPic = RE_StretchPic;
@@ -95390,7 +95714,7 @@ index b2bc990..1ae7b56 100644
  	re.DrawStretchRaw = RE_StretchRaw;
  	re.UploadCinematic = RE_UploadCinematic;
  
-@@ -1382,6 +1383,9 @@ refexport_t *GetRefAPI ( int apiVersion, refimport_t *rimp ) {
+@@ -1382,6 +1385,9 @@ refexport_t *GetRefAPI ( int apiVersion, refimport_t *rimp ) {
  	re.GetEntityToken = R_GetEntityToken;
  	re.inPVS = R_inPVS;
  
@@ -95670,6 +95994,40 @@ index 9d1fdc8..98948ab 100644
  
  	//
  	// draw debugging stuff
+diff --git a/code/renderergl1/tr_shader.c b/code/renderergl1/tr_shader.c
+index 109a0ed..b93ee1f 100644
+--- a/code/renderergl1/tr_shader.c
++++ b/code/renderergl1/tr_shader.c
+@@ -2416,28 +2416,7 @@ static char *FindShaderInShaderText( const char *shadername ) {
+ 		}
+ 	}
+ 
+-	p = s_shaderText;
+-
+-	if ( !p ) {
+-		return NULL;
+-	}
+-
+-	// look for label
+-	while ( 1 ) {
+-		token = COM_ParseExt( &p, qtrue );
+-		if ( token[0] == 0 ) {
+-			break;
+-		}
+-
+-		if ( !Q_stricmp( token, shadername ) ) {
+-			return p;
+-		}
+-		else {
+-			// skip the definition
+-			SkipBracedSection( &p, 0 );
+-		}
+-	}
+-
++	// Arberia: every shader is in the table above, so going through the whole text again for names that have none only costs time
+ 	return NULL;
+ }
+ 
 diff --git a/code/renderergl1/tr_surface.c b/code/renderergl1/tr_surface.c
 index 41e7273..d6eee9b 100644
 --- a/code/renderergl1/tr_surface.c
@@ -95796,8 +96154,84 @@ index 94a7271..6957774 100644
 +		Com_Memcpy( cmd->v, v, sizeof( cmd->v ) );
 +	}
 +}
+diff --git a/code/renderergl2/tr_image.c b/code/renderergl2/tr_image.c
+index a1a1be7..42e94f6 100644
+--- a/code/renderergl2/tr_image.c
++++ b/code/renderergl2/tr_image.c
+@@ -81,6 +81,8 @@ static long generateHashValue( const char *fname ) {
+ 	return hash;
+ }
+ 
++#include "../renderercommon/tr_keep.h"
++
+ /*
+ ===============
+ GL_TextureMode
+@@ -2542,6 +2544,17 @@ image_t	*R_FindImageFile( const char *name, imgType_t type, imgFlags_t flags )
+ 		}
+ 	}
+ 
++	if ( ( image = KeepUse( name, type, flags ) ) != NULL ) {
++		if ( flags & IMGFLAG_GENNORMALMAP ) {
++			// the bumps worked out from it
++			char n[MAX_QPATH];
++			COM_StripExtension( name, n, MAX_QPATH );
++			Q_strcat( n, MAX_QPATH, "_n" );
++			KeepUse( n, IMGTYPE_NORMAL, ( flags & ~IMGFLAG_GENNORMALMAP ) | IMGFLAG_NOLIGHTSCALE );
++		}
++		return image;
++	}
++
+ 	//
+ 	// load the pic from disk
+ 	//
+@@ -2651,7 +2664,10 @@ image_t	*R_FindImageFile( const char *name, imgType_t type, imgFlags_t flags )
+ 			}
+ #endif
+ 
+-			R_CreateImage( normalName, normalPic, normalWidth, normalHeight, IMGTYPE_NORMAL, normalFlags, 0 );
++			normalImage = R_CreateImage( normalName, normalPic, normalWidth, normalHeight, IMGTYPE_NORMAL, normalFlags, 0 );
++			if ( KeepInPak( name ) ) {
++				KeepAdd( normalImage, normalFlags );
++			}
+ 			ri.Free( normalPic );	
+ 		}
+ 	}
+@@ -2672,6 +2688,9 @@ image_t	*R_FindImageFile( const char *name, imgType_t type, imgFlags_t flags )
+ 
+ 	image = R_CreateImage2( ( char * ) name, pic, width, height, picFormat, picNumMips, type, flags, 0 );
+ 	ri.Free( pic );
++	if ( KeepInPak( name ) ) {
++		KeepAdd( image, flags );
++	}
+ 	return image;
+ }
+ 
+@@ -3046,12 +3065,22 @@ void	R_InitImages( void ) {
+ R_DeleteTextures
+ ===============
+ */
++// the window goes: so does everything
++void R_DropKept( void ) {
++	KeepClear();
++}
++
+ void R_DeleteTextures( void ) {
+ 	int		i;
+ 
++	KeepHas( 0 );
+ 	for ( i=0; i<tr.numImages ; i++ ) {
++		if ( KeepHas( tr.images[i]->texnum ) ) {
++			continue;	// stays on the card for the next floor
++		}
+ 		qglDeleteTextures( 1, &tr.images[i]->texnum );
+ 	}
++	KeepSweep();
+ 	Com_Memset( tr.images, 0, sizeof( tr.images ) );
+ 
+ 	tr.numImages = 0;
 diff --git a/code/renderergl2/tr_init.c b/code/renderergl2/tr_init.c
-index 5389d09..ca293f9 100644
+index 5389d09..59d50bf 100644
 --- a/code/renderergl2/tr_init.c
 +++ b/code/renderergl2/tr_init.c
 @@ -1440,8 +1440,8 @@ void R_Register( void )
@@ -95811,7 +96245,16 @@ index 5389d09..ca293f9 100644
  
  	// make sure all the commands added here are also
  	// removed in R_Shutdown
-@@ -1702,6 +1702,7 @@ refexport_t *GetRefAPI ( int apiVersion, refimport_t *rimp ) {
+@@ -1617,6 +1617,8 @@ void RE_Shutdown( qboolean destroyWindow ) {
+ 
+ 	// shut down platform specific OpenGL stuff
+ 	if ( destroyWindow ) {
++		extern void R_DropKept( void );
++		R_DropKept();
+ 		GLimp_Shutdown();
+ 
+ 		Com_Memset( &glConfig, 0, sizeof( glConfig ) );
+@@ -1702,6 +1704,7 @@ refexport_t *GetRefAPI ( int apiVersion, refimport_t *rimp ) {
  
  	re.SetColor = RE_SetColor;
  	re.DrawStretchPic = RE_StretchPic;
@@ -95819,7 +96262,7 @@ index 5389d09..ca293f9 100644
  	re.DrawStretchRaw = RE_StretchRaw;
  	re.UploadCinematic = RE_UploadCinematic;
  
-@@ -1710,6 +1711,9 @@ refexport_t *GetRefAPI ( int apiVersion, refimport_t *rimp ) {
+@@ -1710,6 +1713,9 @@ refexport_t *GetRefAPI ( int apiVersion, refimport_t *rimp ) {
  	re.GetEntityToken = R_GetEntityToken;
  	re.inPVS = R_inPVS;
  
@@ -96034,6 +96477,40 @@ index aea153e..75d9ee5 100644
  		poly->verts = &backEndData->polyVerts[r_numpolyverts];
  		
  		Com_Memcpy( poly->verts, &verts[numVerts*j], numVerts * sizeof( *verts ) );
+diff --git a/code/renderergl2/tr_shader.c b/code/renderergl2/tr_shader.c
+index 14b5951..26e6c06 100644
+--- a/code/renderergl2/tr_shader.c
++++ b/code/renderergl2/tr_shader.c
+@@ -3272,28 +3272,7 @@ static char *FindShaderInShaderText( const char *shadername ) {
+ 		}
+ 	}
+ 
+-	p = s_shaderText;
+-
+-	if ( !p ) {
+-		return NULL;
+-	}
+-
+-	// look for label
+-	while ( 1 ) {
+-		token = COM_ParseExt( &p, qtrue );
+-		if ( token[0] == 0 ) {
+-			break;
+-		}
+-
+-		if ( !Q_stricmp( token, shadername ) ) {
+-			return p;
+-		}
+-		else {
+-			// skip the definition
+-			SkipBracedSection( &p, 0 );
+-		}
+-	}
+-
++	// Arberia: every shader is in the table above, so going through the whole text again for names that have none only costs time
+ 	return NULL;
+ }
+ 
 diff --git a/code/renderergl2/tr_surface.c b/code/renderergl2/tr_surface.c
 index 50e04cb..9622d56 100644
 --- a/code/renderergl2/tr_surface.c

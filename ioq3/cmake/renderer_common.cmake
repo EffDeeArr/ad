@@ -9,7 +9,12 @@ set(RENDERER_COMMON_SOURCES
     ${SOURCE_DIR}/renderercommon/tr_image_pvr.c
     ${SOURCE_DIR}/renderercommon/tr_image_tga.c
     ${SOURCE_DIR}/renderercommon/tr_noise.c
-    ${SOURCE_DIR}/renderercommon/puff.c
+    ${SOURCE_DIR}/thirdparty/zlib-1.3.1/inflate.c
+    ${SOURCE_DIR}/thirdparty/zlib-1.3.1/inftrees.c
+    ${SOURCE_DIR}/thirdparty/zlib-1.3.1/inffast.c
+    ${SOURCE_DIR}/thirdparty/zlib-1.3.1/adler32.c
+    ${SOURCE_DIR}/thirdparty/zlib-1.3.1/crc32.c
+    ${SOURCE_DIR}/thirdparty/zlib-1.3.1/zutil.c
 )
 
 set(SDL_RENDERER_SOURCES

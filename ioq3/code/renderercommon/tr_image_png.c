@@ -21,7 +21,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #include "tr_common.h"
 
-#include "puff.h"
+#include "../thirdparty/zlib-1.3.1/zlib.h"
 
 // we could limit the png size to a lower value here
 #ifndef INT_MAX
@@ -520,11 +520,7 @@ static uint32_t DecompressIDATs(struct BufferedFile *BF, uint8_t **Buffer)
 
 	int BytesToRewind;
 
-	int32_t   puffResult;
-	uint8_t  *puffDest;
 	uint32_t  puffDestLen;
-	uint8_t  *puffSrc;
-	uint32_t  puffSrcLen;
 
 	/*
 	 *  input verification
@@ -696,72 +692,32 @@ static uint32_t DecompressIDATs(struct BufferedFile *BF, uint8_t **Buffer)
 	}
 
 	/*
-	 *  Let puff() calculate the decompressed data length.
+	 *  Arberia: zlib instead of puff, in one go: the header says how much there can be.
 	 */
-
-	puffDest    = NULL;
-	puffDestLen = 0;
-
-	/*
-	 *  The zlib header and checkvalue don't belong to the compressed data.
-	 */
-
-	puffSrc    = CompressedData + PNG_ZlibHeader_Size;
-	puffSrcLen = CompressedDataLength - PNG_ZlibHeader_Size - PNG_ZlibCheckValue_Size;
-
-	/*
-	 *  first puff() to calculate the size of the uncompressed data
-	 */
-
-	puffResult = puff(puffDest, &puffDestLen, puffSrc, &puffSrcLen);
-	if(!((puffResult == 0) && (puffDestLen > 0)))
 	{
-		ri.Free(CompressedData);
+		const uint8_t *h = BF->Buffer + 16;
+		uint32_t w = ( h[0] << 24 ) | ( h[1] << 16 ) | ( h[2] << 8 ) | h[3], ht = ( h[4] << 24 ) | ( h[5] << 16 ) | ( h[6] << 8 ) | h[7];
+		uint32_t ch = h[9] == 2 ? 3 : h[9] == 4 ? 2 : h[9] == 6 ? 4 : 1;
+		uint64_t row = ( (uint64_t)w * ch * h[8] + 7 ) / 8 + 1, cap = row * ht;
+		z_stream z;
+		int r;
 
-		return((uint32_t)-1);
-	}
-
-	/*
-	 *  Allocate the buffer for the uncompressed data.
-	 */
-
-	DecompressedData = ri.Malloc(puffDestLen);
-	if(!DecompressedData)
-	{
-		ri.Free(CompressedData);
-
-		return((uint32_t)-1);
-	}
-
-	/*
-	 *  Set the input again in case something was changed by the last puff() .
-	 */
-
-	puffDest   = DecompressedData;
-	puffSrc    = CompressedData + PNG_ZlibHeader_Size;
-	puffSrcLen = CompressedDataLength - PNG_ZlibHeader_Size - PNG_ZlibCheckValue_Size;
-
-	/*
-	 *  decompression puff()
-	 */
-
-	puffResult = puff(puffDest, &puffDestLen, puffSrc, &puffSrcLen);
-
-	/*
-	 *  The compressed data is not needed anymore.
-	 */
-
-	ri.Free(CompressedData);
-
-	/*
-	 *  Check if the last puff() was successful.
-	 */
-
-	if(!((puffResult == 0) && (puffDestLen > 0)))
-	{
-		ri.Free(DecompressedData);
-
-		return((uint32_t)-1);
+		if ( h[12] ) cap = cap * 2 + 16 * (uint64_t)( w + ht ) + 1024;	// interlaced: small passes with rows of their own
+		if ( w > 16384 || ht > 16384 || !cap || cap > 0x40000000 || !( DecompressedData = ri.Malloc( (int)cap ) ) ) {
+			ri.Free( CompressedData );
+			return (uint32_t)-1;
+		}
+		memset( &z, 0, sizeof z );
+		z.next_in = CompressedData; z.avail_in = CompressedDataLength;
+		z.next_out = DecompressedData; z.avail_out = (uInt)cap;
+		r = inflateInit( &z );
+		if ( r == Z_OK ) { r = inflate( &z, Z_FINISH ); inflateEnd( &z ); }
+		ri.Free( CompressedData );
+		if ( r != Z_STREAM_END || !z.total_out ) {
+			ri.Free( DecompressedData );
+			return (uint32_t)-1;
+		}
+		puffDestLen = (uint32_t)z.total_out;
 	}
 
 	/*

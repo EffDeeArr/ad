@@ -79,6 +79,8 @@ static long generateHashValue( const char *fname ) {
 	return hash;
 }
 
+#include "../renderercommon/tr_keep.h"
+
 /*
 ===============
 GL_TextureMode
@@ -1056,6 +1058,10 @@ image_t	*R_FindImageFile( const char *name, imgType_t type, imgFlags_t flags )
 		}
 	}
 
+	if ( ( image = KeepUse( name, type, flags ) ) != NULL ) {
+		return image;
+	}
+
 	//
 	// load the pic from disk
 	//
@@ -1066,6 +1072,9 @@ image_t	*R_FindImageFile( const char *name, imgType_t type, imgFlags_t flags )
 
 	image = R_CreateImage( ( char * ) name, pic, width, height, type, flags, 0 );
 	ri.Free( pic );
+	if ( KeepInPak( name ) ) {
+		KeepAdd( image, flags );
+	}
 	return image;
 }
 
@@ -1366,12 +1375,22 @@ void	R_InitImages( void ) {
 R_DeleteTextures
 ===============
 */
+// the window goes: so does everything
+void R_DropKept( void ) {
+	KeepClear();
+}
+
 void R_DeleteTextures( void ) {
 	int		i;
 
+	KeepHas( 0 );
 	for ( i=0; i<tr.numImages ; i++ ) {
+		if ( KeepHas( tr.images[i]->texnum ) ) {
+			continue;	// stays on the card for the next floor
+		}
 		qglDeleteTextures( 1, &tr.images[i]->texnum );
 	}
+	KeepSweep();
 	Com_Memset( tr.images, 0, sizeof( tr.images ) );
 
 	tr.numImages = 0;

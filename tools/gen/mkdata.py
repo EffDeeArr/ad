@@ -52,4 +52,4 @@ def part(n,s):
 part('env','globalThis.GLR_FORCE=1;globalThis.VXOFF=0;'+rd('env.js'))
 for n,b in P:part(n[:23],b)
 part('fire',"__fire();newRun('');\n"+rd('dumpq.js'));part('label',rd('label.js'));part('data',js);part('glue',rd('glue.js'));part('*rooms',blob)
-open(O+'gen/floors.dat','wb').write(o);print('sets',{k:len(v) for k,v in ST.items()},'pictures',len(names),'new',new,'size',len(o)>>10,'KB')
+open(O+'gen/floors.dat','wb').write(o);__import__('subprocess').run(['python3','/home/claude/q3/genfast.py',O+'gen/floors.dat',O+'gen/floors.dat'],check=True);print('sets',{k:len(v) for k,v in ST.items()},'pictures',len(names),'new',new,'size',len(o)>>10,'KB')
