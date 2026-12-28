@@ -138,6 +138,9 @@ func updCheck() {
 	updMu.Lock()
 	updList = l
 	updMu.Unlock()
+	if b, err := os.ReadFile(filepath.Join(gameDir(), ".update", "failed.txt")); err == nil {
+		setv("upderr", "Last time it couldn't be put in: %s", strings.TrimSpace(string(b)))
+	}
 	setv("update", "%s", l.Version)
 }
 func hashOf(p string) string {
@@ -275,7 +278,12 @@ func one(f upFile, p string, step func(int64)) error {
 }
 
 // the game has closed: put the new files in and start it again
-func updLaunch() { apply(updReady, gameDir()); start(gameExe()) }
+func updLaunch() {
+	if err := apply(updReady, gameDir()); err != nil {
+		os.WriteFile(filepath.Join(updReady, "failed.txt"), []byte(err.Error()), 0644)
+	}
+	start(gameExe())
+}
 func applyMain(a []string) {
 	if len(a) > 1 {
 		if err := apply(a[0], a[1]); err != nil {
@@ -307,20 +315,20 @@ func apply(tmp, dir string) error {
 			return errors.New("the update isn't complete")
 		}
 	}
-	type moved struct{ dst, old string }
+	type moved struct{ src, dst, old string }
 	var done []moved
+	limit := time.Now().Add(30 * time.Second)
 	mv := func(a, b string) (err error) { // the game may need a moment to let go of its files
-		for i := 0; i < 60; i++ {
-			if err = os.Rename(a, b); err == nil || errors.Is(err, os.ErrNotExist) {
+		for {
+			if err = os.Rename(a, b); err == nil || errors.Is(err, os.ErrNotExist) || time.Now().After(limit) {
 				return
 			}
-			time.Sleep(500 * time.Millisecond)
+			time.Sleep(200 * time.Millisecond)
 		}
-		return
 	}
 	undo := func() {
 		for i := len(done) - 1; i >= 0; i-- {
-			os.Remove(done[i].dst)
+			os.Rename(done[i].dst, done[i].src) // kept, so it needn't come down again
 			if done[i].old != "" {
 				os.Rename(done[i].old, done[i].dst)
 			}
@@ -340,8 +348,9 @@ func apply(tmp, dir string) error {
 				return err
 			}
 		}
-		done = append(done, moved{dst, old})
-		if err := mv(filepath.Join(tmp, filepath.FromSlash(f.Path)), dst); err != nil {
+		src := filepath.Join(tmp, filepath.FromSlash(f.Path))
+		done = append(done, moved{src, dst, old})
+		if err := mv(src, dst); err != nil {
 			undo()
 			return err
 		}

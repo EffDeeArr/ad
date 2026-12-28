@@ -88,6 +88,12 @@ voidpf ZCALLBACK fopen_file_func (opaque, filename, mode)
 
     if ((filename!=NULL) && (mode_fopen != NULL))
         file = fopen(filename, mode_fopen);
+#ifdef _WIN32
+    {
+        extern FILE *Sys_Private( FILE *f );
+        file = Sys_Private( file );
+    }
+#endif
     return file;
 }
 

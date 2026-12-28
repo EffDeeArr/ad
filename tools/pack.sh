@@ -6,7 +6,8 @@ cd /home/claude/q3; set -e; N=$1; V=$(cat VERSION)
 sed -i "s/#define ARB_VERSION.*/#define ARB_VERSION \"$V\"/" src/arb.h
 O=/home/claude/q3/dist/ArberiaDeathmatch-Quake3; A=$O/arberia; R=$O/release; mkdir -p $A $R/mac $R/mover $O/steam
 rm -f /home/claude/q3/dist/ArberiaDeathmatch-Quake3/arberia/*; ./mk.sh linux $A; ./mk.sh win $A
-(cd pk2; zip -q -r -6 $A/pak0.pk3 maps; zip -q -r -6 $A/pak1.pk3 textures env; zip -q -r -6 $A/pak2.pk3 models; zip -q -r -1 $A/pak3.pk3 sound music video; zip -q -r -6 $A/pak4.pk3 . -x 'maps/*' 'textures/*' 'env/*' 'models/*' 'sound/*' 'music/*' 'video/*')
+python3 mkpaks.py pk2 $A
+make -C b-linux -j2 >/tmp/bl.log 2>&1 || { grep error /tmp/bl.log; exit 1; }; make -C b-win -j2 >/tmp/bw.log 2>&1 || { grep error /tmp/bw.log; exit 1; } # the engine itself
 cp b-linux/Release/arberia $O/arberia.x86_64; cp b-linux/Release/arberia-server $O/arberia-server.x86_64; cp b-linux/Release/*.so $O/
 cp b-win/Release/arberia.exe "$O/Arberia Deathmatch.exe"; cp b-win/Release/arberia-server.exe b-win/Release/SDL2.dll b-win/Release/renderer_opengl?.dll $O/; rm -f $O/arberia.exe
 x86_64-w64-mingw32-strip $O/*.exe $O/renderer*.dll; strip $O/*.x86_64 $O/*.so

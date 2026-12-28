@@ -2,11 +2,16 @@
    updates (see helper/main.go). It is started with the game and closes with it. GPL v2 or later. */
 #include "client.h"
 #ifdef _WIN32
+#undef _WIN32_WINNT
+#define _WIN32_WINNT 0x0601
 #include <windows.h>
 static HANDLE hIn,hOut;
-static qboolean Spawn(const char*exe,const char*dir){SECURITY_ATTRIBUTES sa={sizeof sa,NULL,TRUE};HANDLE r,w;STARTUPINFOA si;PROCESS_INFORMATION pi;char cmd[MAX_OSPATH+4];Com_sprintf(cmd,sizeof cmd,"\"%s\"",exe);
+static qboolean Spawn(const char*exe,const char*dir){SECURITY_ATTRIBUTES sa={sizeof sa,NULL,TRUE};HANDLE r,w;PROCESS_INFORMATION pi;char cmd[MAX_OSPATH+4];Com_sprintf(cmd,sizeof cmd,"\"%s\"",exe);
 	if(!CreatePipe(&r,&hIn,&sa,0))return qfalse;if(!CreatePipe(&hOut,&w,&sa,0)){CloseHandle(r);CloseHandle(hIn);return qfalse;}SetHandleInformation(hIn,HANDLE_FLAG_INHERIT,0);SetHandleInformation(hOut,HANDLE_FLAG_INHERIT,0);
-	memset(&si,0,sizeof si);si.cb=sizeof si;si.dwFlags=STARTF_USESTDHANDLES;si.hStdInput=r;si.hStdOutput=w;si.hStdError=w;if(!CreateProcessA(exe,cmd,NULL,NULL,TRUE,CREATE_NO_WINDOW,NULL,dir,&si,&pi)){CloseHandle(r);CloseHandle(w);CloseHandle(hIn);CloseHandle(hOut);return qfalse;}
+	/* only these two handles go along. With plain inheritance the helper also holds every pak the game has open, and then can't replace them */
+	{HANDLE h[2];SIZE_T z=0;LPPROC_THREAD_ATTRIBUTE_LIST l;STARTUPINFOEXA sx;BOOL ok=FALSE;h[0]=r;h[1]=w;memset(&sx,0,sizeof sx);sx.StartupInfo.cb=sizeof sx;sx.StartupInfo.dwFlags=STARTF_USESTDHANDLES;sx.StartupInfo.hStdInput=r;sx.StartupInfo.hStdOutput=w;sx.StartupInfo.hStdError=w;
+	InitializeProcThreadAttributeList(NULL,1,0,&z);l=malloc(z?z:1);if(l&&InitializeProcThreadAttributeList(l,1,0,&z)){if(UpdateProcThreadAttribute(l,0,PROC_THREAD_ATTRIBUTE_HANDLE_LIST,h,sizeof h,NULL,NULL)){sx.lpAttributeList=l;ok=CreateProcessA(exe,cmd,NULL,NULL,TRUE,CREATE_NO_WINDOW|EXTENDED_STARTUPINFO_PRESENT,NULL,dir,&sx.StartupInfo,&pi);}DeleteProcThreadAttributeList(l);}free(l);
+	if(!ok){CloseHandle(r);CloseHandle(w);CloseHandle(hIn);CloseHandle(hOut);return qfalse;}}
 	CloseHandle(r);CloseHandle(w);CloseHandle(pi.hThread);CloseHandle(pi.hProcess);return qtrue;}
 static int Rd(char*b,int n){DWORD a=0,g=0;if(!PeekNamedPipe(hOut,NULL,0,NULL,&a,NULL))return-1;if(!a)return 0;return ReadFile(hOut,b,a<(DWORD)n?a:(DWORD)n,&g,NULL)?(int)g:-1;}
 static void Wr(const char*b,int n){DWORD g;WriteFile(hIn,b,n,&g,NULL);}
@@ -43,7 +48,9 @@ static void Upd_f(void){Tell("update");}static void Steam_f(void){char b[40];int
 void CL_HelperInit(void){static const char*const N[]={"code","net","players","join","update","updp","upderr","steam","via","frn"};int i;char exe[MAX_OSPATH*2];for(i=0;i<(int)ARRAY_LEN(N);i++)HSet(N[i],"");Cvar_Get("ui_joining","0",CVAR_TEMP);Cmd_AddCommand("net_host",Host_f);Cmd_AddCommand("net_join",Join_f);Cmd_AddCommand("net_leave",Leave_f);Cmd_AddCommand("net_copy",Copy_f);Cmd_AddCommand("upd_get",Upd_f);Cmd_AddCommand("steam_invite",Steam_f);
 	if(on||com_dedicated->integer||!Cvar_Get("net_helper","1",CVAR_ARCHIVE)->integer)return;Com_sprintf(exe,sizeof exe,"%s%c%s",Sys_BinaryPath(),PATH_SEP,HNAME);on=Spawn(exe,Sys_BinaryPath());len=0;if(on)Tell("check");else Com_Printf("%s isn't there: no invites or updates\n",HNAME);}
 void CL_HelperFrame(void){static int t;int n,now=Sys_Milliseconds();qboolean want;if(!on)return;for(;;){char*e;n=Rd(buf+len,sizeof buf-1-len);if(n<0){on=hosting=qfalse;Shut();return;}if(!n)break;len+=n;buf[len]=0;while((e=strchr(buf,'\n'))){*e=0;if(e>buf&&e[-1]=='\r')e[-1]=0;Line(buf);len-=e+1-buf;memmove(buf,e+1,len+1);}if(len>=(int)sizeof buf-1)len=0;}
-	if(now-t<500&&now>=t)return;t=now;want=com_sv_running&&com_sv_running->integer&&Cvar_VariableIntegerValue("sv_maxclients")>1;if(want&&!hosting)Host_f();else if(!want&&hosting){hosting=qfalse;Tell("unhost");}
+	if(now-t<500&&now>=t)return;t=now;
+	{static int q;if(atoi(Cvar_VariableString("hlp_updp"))>=100){if(++q>6){Cbuf_ExecuteText(EXEC_NOW,"quit");return;}}else q=0;} /* the update is ready: close whatever else is going on */
+	want=com_sv_running&&com_sv_running->integer&&Cvar_VariableIntegerValue("sv_maxclients")>1;if(want&&!hosting)Host_f();else if(!want&&hosting){hosting=qfalse;Tell("unhost");}
 	if(clc.state==CA_ACTIVE&&Cvar_VariableIntegerValue("ui_joining")){Cvar_Set("ui_joining","0");}
 	/* the way to the host closes when the player leaves */
 	{static qboolean was;qboolean is=clc.state>=CA_CONNECTED&&Cvar_VariableString("hlp_via")[0]&&!Q_stricmp(clc.servername,Cvar_VariableString("hlp_via"));if(was&&clc.state==CA_DISCONNECTED){Tell("leave");HSet("via","");is=qfalse;}was=is||(was&&clc.state!=CA_DISCONNECTED);}}

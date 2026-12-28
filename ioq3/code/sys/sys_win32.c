@@ -381,6 +381,24 @@ const char *Sys_Dirname( char *path )
 
 /*
 ==============
+Sys_Private
+
+A file the game has open must not go along to the programs it starts (the helper couldn't replace it in an update)
+==============
+*/
+FILE *Sys_Private( FILE *f ) {
+	if ( f ) {
+		HANDLE h = (HANDLE)_get_osfhandle( _fileno( f ) );
+
+		if ( h != INVALID_HANDLE_VALUE ) {
+			SetHandleInformation( h, HANDLE_FLAG_INHERIT, 0 );
+		}
+	}
+	return f;
+}
+
+/*
+==============
 Sys_FOpen
 ==============
 */
@@ -393,7 +411,7 @@ FILE *Sys_FOpen( const char *ospath, const char *mode ) {
 		return NULL;
 	}
 
-	return fopen( ospath, mode );
+	return Sys_Private( fopen( ospath, mode ) );
 }
 
 /*

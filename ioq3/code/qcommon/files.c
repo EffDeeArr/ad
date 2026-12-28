@@ -2880,6 +2880,56 @@ Sets fs_gamedir, adds the directory to the head of the path,
 then loads the zip headers
 ================
 */
+/*
+================
+FS_StalePak
+
+arberia/paks.txt lists the paks of this version. An update brings changed paks under new names, because Windows won't let go of the
+ones that are open; what the list doesn't name any more is left over and goes.
+================
+*/
+static qboolean FS_StalePak( const char *curpath, const char *name ) {
+	static char	list[1024];
+	char		ospath[MAX_OSPATH * 2], *e, *l;
+	int			n, any = 0;
+	FILE		*f;
+
+	if ( Q_stricmpn( name, "pak", 3 ) || !isdigit( (byte)name[3] ) || ( name[4] != '-' && name[4] != '.' ) ) {
+		return qfalse;
+	}
+	Com_sprintf( ospath, sizeof( ospath ), "%s%cpaks.txt", curpath, PATH_SEP );
+	f = Sys_FOpen( ospath, "rb" );
+	if ( !f ) {
+		return qfalse;
+	}
+	n = fread( list, 1, sizeof( list ) - 1, f );
+	fclose( f );
+	list[n] = 0;
+	for ( l = list; *l; l = e ) {
+		while ( *l == '\r' || *l == '\n' ) l++;
+		for ( e = l; *e && *e != '\r' && *e != '\n'; e++ ) ;
+		if ( e == l ) break;
+		if ( *e ) *e++ = 0;
+		if ( !Q_stricmp( l, name ) ) {
+			return qfalse;
+		}
+		// the new ones have to be there before an old one goes
+		Com_sprintf( ospath, sizeof( ospath ), "%s%c%s", curpath, PATH_SEP, l );
+		f = Sys_FOpen( ospath, "rb" );
+		if ( !f ) {
+			return qfalse;
+		}
+		fclose( f );
+		any = 1;
+	}
+	if ( !any ) {
+		return qfalse;
+	}
+	Com_sprintf( ospath, sizeof( ospath ), "%s%c%s", curpath, PATH_SEP, name );
+	remove( ospath );
+	return qtrue;
+}
+
 static void FS_AddGameDirectory( const char *path, const char *dir ) {
 	searchpath_t	*sp;
 	searchpath_t	*search;
@@ -2950,6 +3000,10 @@ static void FS_AddGameDirectory( const char *path, const char *dir ) {
 
 		if (pakwhich) {
 			// The next .pk3 file is before the next .pk3dir
+			if ( FS_StalePak( curpath, pakfiles[pakfilesi] ) ) {
+				pakfilesi++;
+				continue;
+			}
 			pakfile = FS_BuildOSPath(path, dir, pakfiles[pakfilesi]);
 			if ((pak = FS_LoadZipFile(pakfile, pakfiles[pakfilesi])) == 0) {
 				// This isn't a .pk3! Next!
