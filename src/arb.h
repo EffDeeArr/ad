@@ -7,7 +7,7 @@
 #include "arb_mods.h"
 #include "arb_props.h"
 #define TILE 64.0f
-#define ARB_VERSION "1.0.11"
+#define ARB_VERSION "1.0.12"
 enum{BT_ATK=1,BT_USE=4,BT_RELOAD=8,BT_AB1=32,BT_AB2=64,BT_AB3=128,BT_AB4=256,BT_NADE=512,BT_SPRINT=1024,BT_PUNCH=2048,BT_SWAP=4096,BT_ALT=8192};
 #define CT_SOLID 1
 #define CT_BOX 0x2000000 // the engine marks every box-shaped thing with this one, so masks that should meet things need it
@@ -55,6 +55,7 @@ extern const char*const ADJN[15];
 extern const char*const MINORN[5];
 const char*WpnName(const wpn_t*w);
 void WpnDesc(const wpn_t*w,char*out,int n);
+extern int powMode;const char*PowStack(int id,int have);
 void PowDesc(int id,int v,char*out,int n);
 typedef void (*tracef_t)(trace_t*,const vec3_t,const vec3_t,const vec3_t,const vec3_t,int,int);
 void PM_UpdateViewAnglesArb(playerState_t*ps,const usercmd_t*c);

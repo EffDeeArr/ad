@@ -294,7 +294,7 @@ rescan:
 		// https://zerowing.idsoftware.com/bugzilla/show_bug.cgi?id=552
 		// allow server to indicate why they were disconnected
 		if ( argc >= 2 )
-			Com_Error( ERR_SERVERDISCONNECT, "Server disconnected - %s", Cmd_Argv( 1 ) );
+			Com_Error( ERR_SERVERDISCONNECT, !Q_stricmpn( Cmd_Argv( 1 ), "The host", 8 ) ? "%s" : "Server disconnected - %s", Cmd_Argv( 1 ) );
 		else
 			Com_Error( ERR_SERVERDISCONNECT, "Server disconnected" );
 	}

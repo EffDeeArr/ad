@@ -429,7 +429,7 @@ func (n *node) tick() {
 				if st != nil && time.Since(started) > steamAfter {
 					n.send(l, 'k', nil, st)
 				}
-			} else if time.Since(heard) > 40*time.Second {
+			} else if time.Since(heard) > 15*time.Second {
 				n.drop(l, false)
 			} else if time.Since(sent) > time.Second {
 				n.send(l, 'p', nil, a)
@@ -603,8 +603,8 @@ func hostStop() {
 	setv("net", "")
 	setv("players", "0")
 	steamCode("")
+	h.n.close() // the players first: they are told right away
 	h.m.close()
-	h.n.close()
 }
 
 /* ---------- joining ---------- */
@@ -663,6 +663,7 @@ func joinStart(s string) {
 		joinMu.Unlock()
 		if mine && l.addr != nil {
 			setv("join", "The host has gone")
+			say("x lost") // the game takes the player back to the menu
 		}
 	}
 	n.recv = func(_ *link, p []byte) {

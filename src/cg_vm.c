@@ -12,6 +12,8 @@ static int IsBld(int w){return w==W_REAPERAXE||w==W_TWINDAGGERS||w==W_QUAKEHAMME
 static qhandle_t shInkWm;
 typedef struct{int shots,sw,wpn,relE,cue,fcue,track,nc,hits,hit,sd,fsN,insOn;float fs,kick,flash,ins,mse,msd,hst,drA,drT,mgA,spin,ru,z,vz,p,vp,r,vr,x,vx,y,vy;}vsl_t;static vsl_t vsl[2];
 static struct{float a,l,f,air,vz,la,t,bob,ox,oy,oz,or_,oyw,ly,lp,ld;int init,g;}vfl;static float vBlk,vIr,vSp,vBs,vSl,vFov,vLines;static vec3_t flTipV;static int flTipOn;static float flCx,flCy,flTilt=.9f;
+static int wat;
+#define FL_TV (wat?1:flTilt)
 static float flHx[2];
 static const char*vR;static int VI(void){int v;memcpy(&v,vR,4);vR+=4;return v;}static float VF(void){float v;memcpy(&v,vR,4);vR+=4;return v;}
 static qhandle_t VmBlM(const char*n){fileHandle_t f=0;int l=trap_FS_FOpenFile(n,&f,FS_READ);if(f)trap_FS_FCloseFile(f);return l>0?trap_R_RegisterModel(n):0;}
@@ -72,7 +74,7 @@ static void VmGun(int sl,int w,int dw,int look,int L,float dt,int fl){vsl_t*s=&v
 	// guns kick, everything sways
 	if(!ml){b[2]+=s->z;b[0]+=MAX(-.09f,MIN(.09f,s->x));b[1]+=MAX(-.06f,MIN(.06f,s->y));b[3]+=s->p;b[5]+=s->r;}
 	if(vIr>.01f&&!ml&&!dw){float q=vIr;b[0]*=1-q;b[1]+=((w==W_MARKSMAN?-.0905f:-.11f)-b[1])*q;b[2]+=((w==W_MARKSMAN?.74f:.66f)-b[2])*q;b[3]*=1-q;b[4]*=1-q;}
-	if(w==W_CHAINFLAIL){float r=(1+flCy)/2,sT=sin(flTilt),gz=.62f+r*.75f,hw=.73f*gz,hh=.41f*gz,x=.06f+flCx*.74f*hw,y=-.3f+(1-r)*.24f*sT-r*.16f*sT;b[0]+=MAX(-.8f*hw,MIN(.8f*hw,x))-vmw[w].base[0][0];b[1]+=MAX(-.9f*hh,MIN(.2f*hh,y))-vmw[w].base[0][1];b[2]+=gz-vmw[w].base[0][2];b[3]+=-.3f-(1-r)*.3f*sT-vmw[w].base[0][3];b[5]+=-flCx*.4f-vmw[w].base[0][5];}
+	if(w==W_CHAINFLAIL){float r=(1+flCy)/2,sT=sin(FL_TV),gz=.62f+r*.75f,hw=.73f*gz,hh=.41f*gz,x=.06f+flCx*.74f*hw,y=-.3f+(1-r)*.24f*sT-r*.16f*sT;b[0]+=MAX(-.8f*hw,MIN(.8f*hw,x))-vmw[w].base[0][0];b[1]+=MAX(-.9f*hh,MIN(.2f*hh,y))-vmw[w].base[0][1];b[2]+=gz-vmw[w].base[0][2];b[3]+=-.3f-(1-r)*.3f*sT-vmw[w].base[0][3];b[5]+=-flCx*.4f-vmw[w].base[0][5];}
 	if(ml&&vBlk>.001f&&w!=W_TWINDAGGERS){float e=vBlk*vBlk*(3-2*vBlk);static const float T[3][6]={{.1f,-.3f,.84f,-.2f,0,-1},{.05f,-.08f,.78f,-.2f,0,-1.1f},{-.24f,-.15f,.62f,-.12f,1.12f,0}};const float*t=w==W_CHAINFLAIL?T[2]:w==W_NINJASWORD?T[1]:T[0];for(k=0;k<6;k++)b[k]+=(t[k]-b[k])*e;}
 	{float q=(1-vIr)*(1-vBlk);b[0]+=vfl.ox*q;b[1]+=vfl.oy*q;b[2]+=vfl.oz*q;b[5]+=vfl.or_*q;b[4]+=vfl.oyw*q;}
 	if(vSp+vBs+vSl>.01f){float ph=ctime_*.0135f,sw=sin(ph),bb=fabs(cos(ph)),z=b[2]/242;b[0]+=(vSp*(10+5*sw)+vBs*(-26+3*sw)-vSl*4)*z;b[1]-=(vSp*(22+5*bb)+vBs*(-6+4*bb)+vSl*9)*z;b[5]+=vSp*(.32f-.035f*sw)-vBs*(.42f+.03f*sw)+vSl*.08f;}

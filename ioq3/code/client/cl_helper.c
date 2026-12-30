@@ -37,9 +37,10 @@ static qboolean on,hosting;static char buf[1024];static int len;
 static void Tell(const char*s){char b[256];if(!on)return;Com_sprintf(b,sizeof b,"%s\n",s);Wr(b,strlen(b));}
 static void HSet(const char*k,const char*v){char n[40];Com_sprintf(n,sizeof n,"hlp_%s",k);Cvar_Get(n,"",CVAR_TEMP);Cvar_Set(n,v);}
 static void CodeOf(const char*s,char*o,int n){int i=0;for(;*s&&i<n-1;s++)if(isalnum((byte)*s)||*s=='-'||*s=='/'||*s==':')o[i++]=*s;o[i]=0;}
+static qboolean lost;/* the way to the host is gone */
 static void Line(char*s){if(s[0]=='v'&&s[1]==' '){char*k=s+2,*v=strchr(k,' ');if(v)*v++=0;HSet(k,v?v:"");return;}
 	if(!strncmp(s,"x connect ",10)){char b[64];int i,j=0;for(i=10;s[i]&&j<60;i++)if(isdigit((byte)s[i])||s[i]=='.'||s[i]==':')b[j++]=s[i];b[j]=0;HSet("via",b);Cbuf_AddText(va("connect %s\n",b));}
-	else if(!strncmp(s,"x join ",7)){char b[32];CodeOf(s+7,b,sizeof b);Cbuf_AddText(va("net_join %s\n",b));}else if(!strcmp(s,"x quit"))Cbuf_AddText("quit\n");else Com_DPrintf("helper: %s\n",s);}
+	else if(!strncmp(s,"x join ",7)){char b[32];CodeOf(s+7,b,sizeof b);Cbuf_AddText(va("net_join %s\n",b));}else if(!strcmp(s,"x lost")){if(clc.state>=CA_CONNECTED&&Cvar_VariableString("hlp_via")[0]&&!Q_stricmp(clc.servername,Cvar_VariableString("hlp_via")))lost=qtrue;}else if(!strcmp(s,"x quit"))Cbuf_AddText("quit\n");else Com_DPrintf("helper: %s\n",s);}
 static void Host_f(void){if(on){Tell(va("host %d",Cvar_VariableIntegerValue("net_port")));hosting=qtrue;}}
 static void Join_f(void){char b[64];CodeOf(Cmd_Argv(1),b,sizeof b);if(!on){HSet("join","Invites need arberia-helper, which is missing");return;}Cvar_Set("ui_joining","1");Tell(va("join %s",b));}
 static void Leave_f(void){Tell("leave");HSet("join","");Cvar_Set("ui_joining","0");}
@@ -49,6 +50,7 @@ void CL_HelperInit(void){static const char*const N[]={"code","net","players","jo
 	if(on||com_dedicated->integer||!Cvar_Get("net_helper","1",CVAR_ARCHIVE)->integer)return;Com_sprintf(exe,sizeof exe,"%s%c%s",Sys_BinaryPath(),PATH_SEP,HNAME);on=Spawn(exe,Sys_BinaryPath());len=0;if(on)Tell("check");else Com_Printf("%s isn't there: no invites or updates\n",HNAME);}
 void CL_ChatLine(void);
 void CL_HelperFrame(void){static int t;int n,now=Sys_Milliseconds();qboolean want;CL_ChatLine();if(!on)return;for(;;){char*e;n=Rd(buf+len,sizeof buf-1-len);if(n<0){on=hosting=qfalse;Shut();return;}if(!n)break;len+=n;buf[len]=0;while((e=strchr(buf,'\n'))){*e=0;if(e>buf&&e[-1]=='\r')e[-1]=0;Line(buf);len-=e+1-buf;memmove(buf,e+1,len+1);}if(len>=(int)sizeof buf-1)len=0;}
+	if(lost){lost=qfalse;Com_Error(ERR_SERVERDISCONNECT,"The host left");}
 	if(now-t<500&&now>=t)return;t=now;
 	{static int q;if(atoi(Cvar_VariableString("hlp_updp"))>=100){if(++q>6){Cbuf_ExecuteText(EXEC_NOW,"quit");return;}}else q=0;} /* the update is ready: close whatever else is going on */
 	want=com_sv_running&&com_sv_running->integer&&Cvar_VariableIntegerValue("sv_maxclients")>1;if(want&&!hosting)Host_f();else if(!want&&hosting){hosting=qfalse;Tell("unhost");}

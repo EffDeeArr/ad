@@ -14,6 +14,8 @@ gentity_t ge[MAX_GENTITIES];gclient_t gc[MAX_CLIENTS];
 static int now,nents,frozen,stage,flr,kindF,nleft,openX,overT,nextT,newRun,bossEnt,coop,wave,waveQ,vic;static float dt_,waveT,scaleP;static vec3_t startP,exitP;static float startA,zminW;static unsigned rs;
 static vmCvar_t cvNew,cvFloor,cvBot,cvGod,cvKind,cvFox;
 enum{SG_START,SG_PLAY,SG_NEXT,SG_OVER};
+static int knT[MAX_GENTITIES];// thrown by a hit or a blast: only then can a monster go over an edge. Crowding never pushes one in
+#define KNOCK(e) (knT[(e)->s.number]=now+900)
 // ------------------------------------------------------------------ little helpers
 static float R(void){rs=rs*1664525u+1013904223u;return((rs>>8)&0xffffff)/16777216.0f;}
 static float rr(float a,float b){return a+(b-a)*R();}
@@ -174,7 +176,7 @@ static void LedSend(int cn,int res){gclient_t*c=&gc[cn];char w[200]="",p[700]=""
 	{plog_t*l=&plg[cn];char q[900]="";int n[PW_COUNT],j;memset(n,0,sizeof n);for(i=0;i<l->pn;i++){n[l->p[i]]++;Q_strcat(q,900,va("%d %d ",l->p[i],l->f[i]));}for(i=0;i<PW_COUNT;i++)for(j=n[i];j<c->k.pw[i]&&strlen(q)<880;j++)Q_strcat(q,900,va("%d %d ",i,c->k.pwf[i]));trap_SendServerCommand(cn,va("ledp \"%s\"",q));for(i=0;i<l->wn;i++)trap_SendServerCommand(cn,va("ledw %d %d \"%s\"",l->wk[i],l->wf[i],l->ws[i]));}
 	for(i=0;i<c->k.nw;i++)Q_strcat(w,200,va(i?", %s":"%s",WpnName(&c->k.w[i])));for(i=0;i<PW_COUNT;i++)if(c->k.pw[i])Q_strcat(p,250,va(c->k.pw[i]>1?"%s%s x%d":"%s%s",p[0]?", ":"",POW[i].n,c->k.pw[i]));trap_SendServerCommand(cn,va("led %d %d %d %d %d \"%s\" \"%s\" %d \"%s\" %d %d",res,flr,c->k.kills,(int)c->k.secs,(int)c->k.dealt,w,p,(int)(c->k.best+.5f),c->k.bestw,c->k.sf,c->k.sh));}
 static int noDown;static void Die(int cn){gclient_t*c=&gc[cn];int i,al=0;vec3_t o;if(c->k.dead)return;PMid(cn,o);if(!pv.on&&ModsDie(cn))return;
-	if(PW(c,PHOENIX)){c->k.pw[PW_PHOENIX]=0;c->k.hp=c->k.mhp*.5f;c->inv=2.5f;Boom(o,5);if(pv.on)Splash(o,3,120*c->k.dm,cn,NULL,1);else for(i=MAX_CLIENTS;i<nents;i++){gentity_t*e=&ge[i];vec3_t q;float l;if(!e->inuse||e->et!=ET_ENEMY||e->dead||e->peace)continue;Center(e,q);l=Dist2(q,o);if(l>5*gS)continue;l=MAX(1,l);e->vel[0]+=(q[0]-o[0])/l*(e->boss?.3f:2.5f)*448;e->vel[1]+=(q[1]-o[1])/l*(e->boss?.3f:2.5f)*448;DamageE(e,60,cn,NULL,2,NULL,1);}Snd(SN_PHOENIX,o);Say(cn,"Phoenix Heart");return;}
+	if(PW(c,PHOENIX)){c->k.pw[PW_PHOENIX]=0;c->k.hp=c->k.mhp*.5f;c->inv=2.5f;Boom(o,5);if(pv.on)Splash(o,3,120*c->k.dm,cn,NULL,1);else for(i=MAX_CLIENTS;i<nents;i++){gentity_t*e=&ge[i];vec3_t q;float l;if(!e->inuse||e->et!=ET_ENEMY||e->dead||e->peace)continue;Center(e,q);l=Dist2(q,o);if(l>5*gS)continue;l=MAX(1,l);KNOCK(e);e->vel[0]+=(q[0]-o[0])/l*(e->boss?.3f:2.5f)*448;e->vel[1]+=(q[1]-o[1])/l*(e->boss?.3f:2.5f)*448;DamageE(e,60,cn,NULL,2,NULL,1);}Snd(SN_PHOENIX,o);Say(cn,"Phoenix Heart");return;}
 	if(pv.on){PvDie(cn);return;}
 	if(PW(c,DOWNED)&&coop>1&&c->down<=0&&!noDown){for(i=0;i<MAXP;i++)if(i!=cn&&ALIVE(i)&&gc[i].down<=0)al=1;if(al){c->down=1;c->inv=2;c->k.hp=1;c->revive=0;SndTo(cn,SQ_DOWNED);Say(-1,va("%s is down",c->k.name));return;}}
 	c->k.dead=1;c->k.hp=0;c->down=0;Snd(SN_DEATH,o);{gentity_t*e=Ev(EV_HDIE,c->ps.origin,3);if(e){e->s.modelindex=0;e->org[2]-=FEET;Place(e);}}
@@ -239,7 +241,7 @@ static void DamageE(gentity_t*e,float a,int cn,const wpn_t*w,int zone,const vec3
 		if(PW(c,EXEC)&&!e->boss&&e->hp-a<e->mhp*.15f*PW(c,EXEC))a=e->hp+1;}
 	else if(c)c->ps.persistant[PE_HITS]++;
 	if(part)VbHurt(part,a);if(e->boss==BS_VESP&&e->hp-a<=0){if(vb.st!=VS_DIE){vb.st=VS_DIE;vb.tm=0;Snd(SQ_CTROAR,vb.C);e->hp=1;VectorClear(e->vel);{int z;for(z=MAX_CLIENTS;z<nents;z++)if(ge[z].inuse&&ge[z].et==ET_HAZ)Free(&ge[z]);}Say(-1,"THE CANTOR FALLS SILENT");}return;}
-	if(dir){e->ldx=dir[0];e->ldy=dir[1];}else{e->ldx=o[0]-(c?c->ps.origin[0]:0);e->ldy=o[1]-(c?c->ps.origin[1]:0);}e->lw=w&&!(flags&1)?w->kind:(flags&1)&&dir?-2:-1;e->lwT=now;e->lzn=zone;e->lsw=c?c->swN:0;if(c&&a>c->k.best){c->k.best=a;Q_strncpyz(c->k.bestw,w&&!(flags&1)?w->nm[0]?w->nm:WT[w->kind].n:"a power",24);}if(c)c->k.dealt+=MIN(a,MAX(0,e->hp));e->hp-=a;if(e->hum&&e->hp>0)KdHit(e,a,w&&WT[w->kind].melee,c?c->ps.origin:NULL);if(dir&&!e->boss&&!e->tur){float k=(w&&WT[w->kind].melee)?w->kb*3:e->sgc>0?0:.5f;if(k>0){if(e->sgc<=0)e->stg=MAX(e->stg,.2f);e->sgc=.65f;e->vel[0]+=dir[0]*k*150;e->vel[1]+=dir[1]*k*150;}}
+	if(dir){e->ldx=dir[0];e->ldy=dir[1];}else{e->ldx=o[0]-(c?c->ps.origin[0]:0);e->ldy=o[1]-(c?c->ps.origin[1]:0);}e->lw=w&&!(flags&1)?w->kind:(flags&1)&&dir?-2:-1;e->lwT=now;e->lzn=zone;e->lsw=c?c->swN:0;if(c&&a>c->k.best){c->k.best=a;Q_strncpyz(c->k.bestw,w&&!(flags&1)?w->nm[0]?w->nm:WT[w->kind].n:"a power",24);}if(c)c->k.dealt+=MIN(a,MAX(0,e->hp));e->hp-=a;if(e->hum&&e->hp>0)KdHit(e,a,w&&WT[w->kind].melee,c?c->ps.origin:NULL);if(dir&&!e->boss&&!e->tur){float k=(w&&WT[w->kind].melee)?w->kb*3:e->sgc>0?0:.5f;if(k>0){if(e->sgc<=0)e->stg=MAX(e->stg,.2f);e->sgc=.65f;if(k>.4f)KNOCK(e);e->vel[0]+=dir[0]*k*150;e->vel[1]+=dir[1]*k*150;}}
 	{gentity_t*b=Ev(EV_BLOOD,o,(e->tur||(e->boss==BS_WARD))?1:GoreOk(e)?5:0);if(b&&dir)VectorCopy(dir,b->s.origin2);if(b&&e->hum&&!e->boss&&e->hp>0){float q=MAX(.25f,MIN(2.4f,a/34));if(!dir)VectorSet(b->s.origin2,e->ldx,e->ldy,0);b->s.otherEntityNum=e->s.number;b->s.legsAnim=zone;b->s.frame=(int)MIN(200,a);if(zone==1&&!(flags&1))e->limp=MAX(e->limp,.45f+q*.35f);if(zone==3&&q>.6f)e->stg=MAX(e->stg,.12f+q*.08f);}}
 	if(c)e->lcn=cn+1;if(e->hp<=0){if(c)c->ps.persistant[PE_HITKIND]|=4;KillE(e,cn);}if(c&&w&&!(flags&1)&&RMON(ARAM))ModsAfter(e,a,cn,w,hp0_,eo_);}
 static void Splitter(gentity_t*e){int i;for(i=0;i<2;i++){vec3_t p;gentity_t*m;VectorCopy(e->org,p);p[0]+=rr(-20,20);p[1]+=rr(-20,20);if(!DropTo(p,10,8))VectorCopy(e->org,p);m=MkMonster(p,flr,e->kind,0);if(!m)return;m->hp=m->mhp=e->mhp*.3f;m->sc=e->sc*.6f;m->rad*=.6f;m->h*=.6f;m->s.origin2[0]=m->sc;m->s.origin2[1]=m->h;VectorSet(m->r.mins,-m->rad,-m->rad,0);VectorSet(m->r.maxs,m->rad,m->rad,m->h);m->aggro=1;m->mini=1;}}
@@ -265,7 +267,12 @@ static void HumanFire(gentity_t*e,int cn){int i;if(e->circ&&CircFire(e,cn,Dist2(
 static int edgeB; // the last move stopped at a ledge
 // something put them inside a wall or a prop: the nearest free spot takes them
 static void Unstick(gentity_t*e,const vec3_t mn,const vec3_t mx){int r,a,k,c;trace_t t;vec3_t p;for(r=0;r<=104;r+=8)for(a=0;a<(r?12:1);a++)for(k=0;k<3;k++){p[0]=e->org[0]+cos(a*.5236f)*r;p[1]=e->org[1]+sin(a*.5236f)*r;c=CellOf(p);if(c>=0&&(gG[c]&3))continue;p[2]=e->org[2]+k*11;if(c>=0&&p[2]<gH[c]*gS+1&&gH[c]*gS-p[2]<70)p[2]=gH[c]*gS+1;trap_Trace(&t,p,mn,mx,p,e->s.number,MASK_MOVE_E);if(!t.allsolid&&!t.startsolid){VectorCopy(p,e->org);return;}}}
-static void EMove_(gentity_t*e,float vx,float vy,float dt){vec3_t mn,mx,v,o;trace_t t;float r=MIN(e->rad,e->boss?26:18),h=MIN(e->h,e->boss?70:46);if(e->boss==BS_VESP)return;if(e->limp>0){e->limp-=dt;vx*=.5f;vy*=.5f;}VectorSet(mn,-r,-r,0);VectorSet(mx,r,r,h);
+static int PitCell(const vec3_t o){int c=CellOf(o);return c>=0&&(gG[c]&2)&&gH[c]<=-.3f;}
+// a hop or a pounce of their own never carries them out over a drop
+static int DropAt(gentity_t*e,float x,float y){vec3_t a,b;trace_t t;VectorSet(a,x,y,e->org[2]+10);if(PitCell(a))return 1;VectorCopy(a,b);b[2]-=190;trap_Trace(&t,a,NULL,NULL,b,e->s.number,MASK_MOVE_E);return t.fraction==1;}
+static void EMove__(gentity_t*e,float vx,float vy,float dt);
+static void EMove_(gentity_t*e,float vx,float vy,float dt){vec3_t o;int own,n=e->s.number;own=!e->boss&&!e->fly&&(now>=knT[n]||now<knT[n]-900);VectorCopy(e->org,o);if(own&&e->vel[2]!=0&&(vx||vy)){float s=sqrt(vx*vx+vy*vy),r=MIN(e->rad,18)+6;if(DropAt(e,o[0]+vx/s*r,o[1]+vy/s*r))vx=vy=0;}EMove__(e,vx,vy,dt);if(own&&PitCell(e->org)&&!PitCell(o)){e->org[0]=o[0];e->org[1]=o[1];e->vel[0]=e->vel[1]=0;edgeB=1;}}
+static void EMove__(gentity_t*e,float vx,float vy,float dt){vec3_t mn,mx,v,o;trace_t t;float r=MIN(e->rad,e->boss?26:18),h=MIN(e->h,e->boss?70:46);if(e->boss==BS_VESP)return;if(e->limp>0){e->limp-=dt;vx*=.5f;vy*=.5f;}VectorSet(mn,-r,-r,0);VectorSet(mx,r,r,h);
 	if(fabs(e->vel[0])+fabs(e->vel[1])>4){float k=exp(-7*dt);vx+=e->vel[0];vy+=e->vel[1];e->vel[0]*=k;e->vel[1]*=k;}else e->vel[0]=e->vel[1]=0;
 	if(e->fly){VectorSet(v,vx,vy,e->vel[2]);trap_Trace(&t,e->org,mn,mx,e->org,e->s.number,MASK_MOVE_E);if(t.allsolid||t.startsolid){Unstick(e,mn,mx);return;}StepSlide(e->org,v,mn,mx,dt,22,e->s.number,MASK_MOVE_E,trap_Trace,0);return;}
 	VectorCopy(e->org,o);o[2]-=1;trap_Trace(&t,e->org,mn,mx,o,e->s.number,MASK_MOVE_E);if(t.allsolid){Unstick(e,mn,mx);return;}
@@ -282,6 +289,7 @@ static void Stomp(gentity_t*e,float rad,float dm){int i;gentity_t*v=Ev(EV_STOMP,
 static void Teleport(gentity_t*e,int cn){int i;vec3_t p,o;for(i=0;i<20;i++){float a=rr(0,6.283f),r=2.5f*gS;VectorCopy(gc[cn].ps.origin,p);p[0]+=cos(a)*r;p[1]+=sin(a)*r;i=i;{int c=CellOf(p);if(c<0||gG[c])continue;}if(!DropTo(p,16,10)||fabs(p[2]-gc[cn].ps.origin[2]+FEET)>70)continue;Center(e,o);Ev(EV_TELE,o,0);VectorCopy(p,e->org);Center(e,o);Ev(EV_TELE,o,0);Snd(SN_TELE,o);return;}}
 static float Yaw2(const vec3_t a,const vec3_t b){return atan2(b[1]-a[1],b[0]-a[0])*57.29578f;}
 static void Cine(int id,float secs,const char*args);
+#define MUS2 trap_SendServerCommand(-1,"mus2") /* the second half of the fight has its own music */
 #include "g_boss.c"
 static gentity_t*Spr(int n,const vec3_t at);static void SolidBox(gentity_t*e,float hx,float hy,float hz);
 #include "g_kn.c"
@@ -296,8 +304,16 @@ static void EThink_(gentity_t*e,float rdt);static int clampi(int a,int b,int c){
 // pits kill. Fliers go back to where they last hovered, bosses to where they last stood
 static int PitFall(gentity_t*e){int c=CellOf(e->org),i,cn;if(e->tur||e->peace||e->dorm||e->boss==BS_VESP||e->boss>=BS_LORD||e->rise>0)return 0;if(c<0||!(gG[c]&2)||gH[c]>-.3f){VectorCopy(e->org,e->lgo);e->lgk=1;return 0;}
 	if(e->fly&&e->lgk){if(e->org[2]<e->lgo[2]-.2f*gS){VectorCopy(e->lgo,e->org);e->vel[2]=0;Place(e);}return 0;}if(e->org[2]>(gH[c]+.35f)*gS)return 0;if(e->boss){if(e->lgk){VectorCopy(e->lgo,e->org);VectorClear(e->vel);Place(e);}return 0;}
-	cn=e->lcn-1;if(cn<0||!ALIVE(cn))for(cn=-1,i=0;i<MAXP&&cn<0;i++)if(ALIVE(i))cn=i;e->rev=e->rb=0;e->tr&=~(T_SPLIT|T_VOLATILE);e->hp=0;KillE(e,cn);return 1;}
-static void EThink(gentity_t*e,float dt){if(PitFall(e))return;if(e->circ&&CircThink(e,dt))return;if(!e->inuse)return;float k=ModsDmg(e);if(e->stg>0&&!e->boss){e->stg-=dt;dt*=.25f;}if(e->rab<=0)e->pup=0;e->dmg*=k;EThink_(e,dt);if(e->inuse&&e->et==ET_ENEMY)e->dmg/=k;}
+	cn=e->lcn-1;if(cn<0||!ALIVE(cn))for(cn=-1,i=0;i<MAXP&&cn<0;i++)if(ALIVE(i))cn=i;
+#ifdef ARB_TEST
+	Com_Printf("PITFALL %s kind %d hum %d vel %.0f %.0f %.0f\n",e->name,e->kind,e->hum,e->vel[0],e->vel[1],e->vel[2]);
+#endif
+	e->rev=e->rb=0;e->tr&=~(T_SPLIT|T_VOLATILE);e->hp=0;KillE(e,cn);return 1;}
+static void EThink(gentity_t*e,float dt){
+#ifdef ARB_TEST
+	static vec3_t po[MAX_GENTITIES];{int n=e->s.number;if(!e->fly&&PitCell(e->org)&&!PitCell(po[n]))Com_Printf("INTOPIT %d %s k%d %.0f %.0f %.0f -> %.0f %.0f %.0f v %.0f %.0f %.0f kn %d\n",n,e->name,e->kind,po[n][0],po[n][1],po[n][2],e->org[0],e->org[1],e->org[2],e->vel[0],e->vel[1],e->vel[2],now-knT[n]);VectorCopy(e->org,po[n]);}
+#endif
+	if(PitFall(e))return;if(e->circ&&CircThink(e,dt))return;if(!e->inuse)return;float k=ModsDmg(e);if(e->stg>0&&!e->boss){e->stg-=dt;dt*=.25f;}if(e->rab<=0)e->pup=0;e->dmg*=k;EThink_(e,dt);if(e->inuse&&e->et==ET_ENEMY)e->dmg/=k;}
 static int dronT;static void EThink_(gentity_t*e,float rdt){if(dronT>now)dronT=0;int i,cn=-1,see=0,j;float d=1e9f,ts=1,dt,sp,cap;vec3_t u,c,p,w;gentity_t*foe=NULL;gclient_t*g;if(e->peace==2){e->fa=20*0;e->s.eFlags=EF_BOSS;for(i=0;i<MAXP;i++)if(ALIVE(i))e->fa=Yaw2(e->org,gc[i].ps.origin);e->s.angles2[YAW]=e->fa;Place(e);return;}if(e->zomb&&ZombThink(e,rdt))return;if(e->kdt>0&&KdThink(e,rdt))return;if(e->peace&&e->owr){OwPeace(e,rdt);return;}if(e->peace&&wf.on){WestPeace(e,rdt);return;}if(wf.on&&(wd.st||WestIdle(e)))return;
 	for(i=0;i<MAXP;i++)if(ALIVE(i)){if(gc[i].ps.powerups[PT_ZAWA]>now)ts=0;else if(gc[i].chrono>0)ts=MIN(ts,.25f);}
 	e->s.eFlags=(e->hp<e->mhp*.5f&&(e->hum||GoreOk(e)))?EF_BLEED:0;e->flash-=rdt;if(e->fly)e->s.eFlags|=EF_FLY;if(e->shd>0)e->s.eFlags|=EF_SHIELD;if(e->burn>0||e->burn2>0)e->s.eFlags|=EF_BURN;if(e->slow>0||e->snz>0||e->cig)e->s.eFlags|=EF_SLOW;if(e->rab>0)e->s.eFlags|=EF_ALLY;

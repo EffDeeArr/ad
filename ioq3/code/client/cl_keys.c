@@ -1306,7 +1306,7 @@ void CL_KeyDownEvent( int key, unsigned time )
 		}
 
 		// escape always gets out of CGAME stuff
-		if (Key_GetCatcher( ) & KEYCATCH_CGAME) {
+		if ( ( Key_GetCatcher( ) & KEYCATCH_CGAME ) && !( Key_GetCatcher( ) & KEYCATCH_UI ) ) { // the pause menu over a cgame menu closes first
 			Key_SetCatcher( Key_GetCatcher( ) & ~KEYCATCH_CGAME );
 			VM_Call (cgvm, CG_EVENT_HANDLING, CGAME_EVENT_NONE);
 			return;

@@ -16,9 +16,11 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -93,6 +95,7 @@ func main() {
 	go linkListen()
 	steamStart()
 	setv("ready", "1")
+	signal.Ignore(syscall.SIGPIPE) // a game that crashes takes the pipe with it: still tell everyone
 	in := bufio.NewScanner(os.Stdin)
 	for in.Scan() {
 		f := strings.Fields(in.Text())

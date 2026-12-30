@@ -85,7 +85,7 @@ static void Bolts(gentity_t*e,int n,float a0,float sp,float dm,float life){int i
 static void VhMove(gentity_t*e,float x,float y){x=clampf(x,39.8f*gS,60.2f*gS);y=clampf(y,-60.2f*gS,-39.8f*gS);e->org[0]=x;e->org[1]=y;}
 static void VhalThink(gentity_t*e,int cn,float d,int see,float dt,const vec3_t u){int i,s2=e->rev_,k=e->ak;float sp=MIN(3,1.35f*(s2?1.25f:1)*((e->slow>0||e->snz>0)?.5f:1))*gS*dt,ang=atan2(u[1],u[0]),t;vec3_t o,p,q;Center(e,o);
 	e->s.torsoAnim=e->s.legsAnim=0;if(s2)e->s.eFlags|=EF_RAGE;
-	if(!k){float w=d>8.5f?1:d<2.6f?-.7f:0,sg=sin(now*.0006f+e->org[0]/gS)>0?1:-1;e->eo=0;e->gcd-=dt*2;e->pcd-=dt*2;e->scd-=dt;if(!s2&&e->hp<e->mhp*.5f){e->rev_=1;e->ak=6;e->at=0;FIRED=0;Snd(SQ_VPHASE,o);return;}
+	if(!k){float w=d>8.5f?1:d<2.6f?-.7f:0,sg=sin(now*.0006f+e->org[0]/gS)>0?1:-1;e->eo=0;e->gcd-=dt*2;e->pcd-=dt*2;e->scd-=dt;if(!s2&&e->hp<e->mhp*.5f){e->rev_=1;e->ak=6;e->at=0;FIRED=0;Snd(SQ_VPHASE,o);MUS2;return;}
 		VhMove(e,e->org[0]+u[0]*sp*w-u[1]*sp*.45f*sg,e->org[1]+u[1]*sp*w+u[0]*sp*.45f*sg);
 		if(e->cd<=0&&see){k=2;if(e->scd<=0)k=7;else if(e->gcd<=0&&d<17)k=1;else if(s2&&e->pcd<=0&&d>2.5f)k=4;else if(d<3.8f)k=3;e->ak=k;e->at=0;FIRED=0;e->shv=0;Snd(k==1?SQ_VGAZE0:k==2?SQ_VVOL0:k==3?SQ_VSLAM0:k==4?SQ_VVORT0:SQ_VFIRE0,o);}return;}
 	e->at+=dt;t=e->at;e->s.torsoAnim=k;e->s.legsAnim=(int)MIN(255,t*50);

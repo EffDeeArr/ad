@@ -11,12 +11,12 @@ static int KnVis(int i,const vec3_t at){vec3_t p;PMid(i,p);return Dist2(p,at)<10
 #define KEACH for(i=0;i<MAXP;i++)if(ALIVE(i)&&fabs(gc[i].ps.origin[2]-FEET-e->org[2])<90)
 // ak: 1 overhead slam, 2 sweep, 3 charge, 4 throws a rock, 5 second phase (the Ashen Knight only). mv_ is set while that fight has a second phase
 static void KnightThink(gentity_t*e,int cn,float d,int lof,float dt,const vec3_t w){vec3_t o,p,f;int i,low=e->hp<e->mhp*.5f,s2=e->rev_,k=e->ak;float ang=atan2(w[1],w[0]),*P_=gc[cn].ps.origin,slow=(e->slow>0||e->snz>0)?.5f:1,sp=MIN(3,e->spd*(s2?1.25f:low?1.3f:1)*slow)*gS,t;Center(e,o);e->at+=dt;t=e->at;e->s.torsoAnim=KnV(k,t,(int)e->q[0]);if(s2)e->s.eFlags|=EF_RAGE;
-	if(low&&!e->s2&&!e->mv_){e->s2=1;Snd(SQ_KNPH,o);}
+	if(low&&!e->s2&&!e->mv_){e->s2=1;Snd(SQ_KNPH,o);MUS2;}
 	if(!k){if(e->mv_&&!s2&&low){e->rev_=0;e->ak=5;e->at=0;e->nshots=0;Snd(SQ_KNRISE,o);return;}if(e->gcd>0&&s2)e->gcd-=dt;e->fa=ang*57.29578f;if(d>1.9f){EMove(e,w[0]*sp,w[1]*sp,dt);e->stepT-=dt*sp/gS;if(e->stepT<0){e->stepT=1.3f;Snd(SN_BSTEP,e->org);}}else EMove(e,0,0,dt);
 		if(s2&&e->gcd<=0){int b=-1;float bd=1e9f;for(i=0;i<5;i++)if(rkP.e[i]&&rkP.e[i]->inuse){float q=Dist2(rkP.e[i]->org,e->org);if(q<bd){bd=q;b=i;}}if(b>=0){e->ak=4;e->q[0]=0;e->q[1]=b;e->at=0;e->nshots=0;return;}e->gcd=99;}
 		if(e->cd<=0&&lof){float q=R();int n=0;if(d<3.4f)n=q<.55f?2:1;else if(d<5.4f)n=q<.6f?1:0;else if(d<14)n=q<.5f?3:0;if(n){e->ak=n;e->at=0;e->nshots=0;VectorCopy(w,e->aim);Snd(SQ_KNWIND,o);}else e->cd=.25f;}return;}
 	EMove(e,0,0,dt);
-	if(k==5){e->fa=ang*57.29578f;if(!e->nshots&&t>=.9f){e->nshots=1;e->rev_=1;e->dmg*=1.1f;Snd(SQ_KNPH,o);Boom(o,3.2f);KEACH if(Dist2(gc[i].ps.origin,e->org)<4.5f*gS&&KnVis(i,o))KnHit(e,i,e->dmg*.4f,gc[i].ps.origin[0]-e->org[0],gc[i].ps.origin[1]-e->org[1],3.2f);}if(t>=1.9f){e->ak=0;e->cd=.5f;e->gcd=2.4f;}return;}
+	if(k==5){e->fa=ang*57.29578f;if(!e->nshots&&t>=.9f){e->nshots=1;e->rev_=1;e->dmg*=1.1f;Snd(SQ_KNPH,o);MUS2;Boom(o,3.2f);KEACH if(Dist2(gc[i].ps.origin,e->org)<4.5f*gS&&KnVis(i,o))KnHit(e,i,e->dmg*.4f,gc[i].ps.origin[0]-e->org[0],gc[i].ps.origin[1]-e->org[1],3.2f);}if(t>=1.9f){e->ak=0;e->cd=.5f;e->gcd=2.4f;}return;}
 	if(k==4){gentity_t*rk=rkP.e[(int)e->q[1]];int rs=(int)e->q[0];
 		if(rs==0){vec3_t v;float l;if(!rk||!rk->inuse||t>7){e->ak=0;e->gcd=3;return;}VectorSubtract(rk->org,e->org,v);v[2]=0;l=VectorNormalize(v);e->fa=vectoyaw_(v);if(l>1.15f*gS)EMove(e,v[0]*sp*1.15f,v[1]*sp*1.15f,dt);else{e->q[0]=1;e->at=0;}return;}
 		if(rs==1){if(rk&&rk->inuse)e->fa=Yaw2(e->org,rk->org);if(t>=.7f){if(rk){Snd(SQ_KNLIFT,rk->org);Free(rk);rkP.e[(int)e->q[1]]=NULL;}e->q[0]=2;e->at=0;}return;}

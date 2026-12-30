@@ -19,7 +19,18 @@ void WpnDesc(const wpn_t*w,char*out,int n){const wt_t*t=&WT[w->kind];static cons
 	else if(t->melee)Com_sprintf(out,n,"%d damage, %.1f swings/s%s. Reaches %.1f tiles. Hold right click to block half the damage.%s%s",(int)(w->dmg+.5f),w->rate,pk[w->perk],w->range,mn[w->minor],w->minor==MIN_ROOMY?" Minor: +20% reach and knockback.":"");
 	else{char pp[24]="",pi[24]="",sh[32];if(w->pel>1)Com_sprintf(pp,24,"x%d",w->pel);if(w->pi)Com_sprintf(pi,24,", pierces %d",w->pi);Com_sprintf(sh,32,"%.1f",w->rate);
 		Com_sprintf(out,n,"%d%s damage, %s shots/s, %d rounds, %.1fs reload%s%s. Damage falls off from %d tiles%s.%s%s",(int)(w->dmg+.5f),pp,sh,w->mag,w->rt,pi,pk[w->perk],(int)t->f0,t->f2<1?va(" to nothing at %d",(int)t->f1):"",mn[w->minor],w->minor==MIN_ROOMY?" Minor: +35% magazine, 15% faster reload.":"");}}
-void PowDesc(int id,int v,char*out,int n){const char*s=POW[id].d;int i=0;while(*s&&i<n-6){if(*s=='#'){Com_sprintf(out+i,n-i,"%d",v);i+=strlen(out+i);s++;}else out[i++]=*s++;}out[i]=0;}
+// what a power says where it differs from mode to mode: in a run alone, in a co-op run, in versus. the Encyclopedia tells all of it
+int powMode;static const struct{int id;const char*t[3];}PMT[]={
+	{PW_THORNS,{"Melee attackers take 100 damage.","Melee attackers take 100 damage.","Melee attackers take 50 damage."}},
+	{PW_WALL,{"Ability: a barrier you can shoot through but enemies cannot. Breaks after 12 hits. 7s cooldown.","Ability: a barrier you can shoot through but enemies cannot. Breaks after 12 hits. 7s cooldown.","Ability: a barrier you can shoot through but enemies cannot. Breaks after 150 damage. 7s cooldown."}},
+	{PW_MEDKIT,{"Ability: drop a medkit that heals you for 50 HP. 10s cooldown.","Ability: drop a medkit that heals you or a teammate for 50 HP. 10s cooldown.","Ability: drop a medkit that heals you or a teammate for 50 HP. 10s cooldown."}},
+	{PW_DSPN,{"Ability: a pylon that gives you 10 shield every 6s (max 50). Enemies can break it. 30s cooldown (15s if broken).","Ability: a pylon that gives you and teammates 10 shield every 6s (max 50). Enemies can break it. 30s cooldown (15s if broken).","Ability: a pylon that gives you and teammates 10 shield every 6s (max 50). Enemies can break it. 30s cooldown (15s if broken)."}},
+	{PW_FRAG,{"Grenade key: hold to cook, release to throw. Hurts you too. Up to 293 damage, doubled by a second copy. 14s cooldown.","Grenade key: hold to cook, release to throw. Hurts you too. Up to 195 damage. 14s cooldown.","Grenade key: hold to cook, release to throw. Hurts you too. Up to 195 damage. 14s cooldown."}},
+	{PW_ESHIELD,{"Start each floor with 50 shield, draining 1 per second. +25 per extra copy.","Start each floor with 50 shield, draining 1 per second. +25 per extra copy.","Start each life with 50 shield, draining 1 per second. +25 per extra copy."}},
+	{PW_DUO,{"Needs Second Weapon. Fire both guns: left click fires the second, right click the main. R reloads both. Guns only.",NULL,NULL}}};
+static const char*PowText(int id){int i;if(powMode)for(i=0;i<(int)(sizeof PMT/sizeof*PMT);i++)if(PMT[i].id==id&&PMT[i].t[powMode-1])return PMT[i].t[powMode-1];return POW[id].d;}
+const char*PowStack(int id,int have){const char*q=STKT[id][have>5?4:have<1?0:have-1];static char b[200];char*l;if(powMode!=1&&powMode!=2)return q;Q_strncpyz(b,q,sizeof b);l=strstr(b," each life");if(l){char r[100];Q_strncpyz(r,l+10,sizeof r);*l=0;Q_strcat(b,sizeof b," each floor");Q_strcat(b,sizeof b,r);}return b;}
+void PowDesc(int id,int v,char*out,int n){const char*s=PowText(id);int i=0;while(*s&&i<n-6){if(*s=='#'){Com_sprintf(out+i,n-i,"%d",v);i+=strlen(out+i);s++;}else out[i++]=*s++;}out[i]=0;}
 
 static void Clip(const vec3_t in,const vec3_t n,vec3_t out){float b=DotProduct(in,n);b=b<0?b*1.001f:b/1.001f;VectorMA(in,-b,n,out);}
 static int Slide(vec3_t o,vec3_t v,const vec3_t mn,const vec3_t mx,float dt,int num,int mask,tracef_t tr,int ground){

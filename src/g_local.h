@@ -23,7 +23,7 @@ enum{MN_NONE,MN_WEAPON,MN_POWER,MN_NEXT,MN_CHEST,MN_SHOP,MN_WEAPON2,MN_OVER,MN_S
 struct gclient_s{playerState_t ps;int tixP,tixW,tixC;int fo;float fk,ft,dvT,dvd[2];int conn,watch,wb,back,swN,swL;usercmd_t cmd;int oldb;keep_t k;
 	int menu,mid,nopt,spec;opt_t opt[8];
 	float acT,esd,cd[2],rel[2],relmax[2],spin[2],abcd[4],nadecd,adr,mom[1],psp,prf,ldE,ag,ifr,inv,hurtT,chrono,nano,mes,zoom,block,blockcd,dfOn,arch,archcd,copyT,down,revive,heat,zk,mvk,safeT,regen,fall,flashT,oshT;int copy;
-	float stuckx,stucky;vec3_t safe;vec3_t miss[40];int nmiss;int swing;float swingT;int swingW;int menuq,twin2,lastr2;int vxp,thrw,carry,dshp,nd;opt_t dopt[4];int wsd,lastr;float wsT;int hockF,tixN,hockT,dlg,tixK,rlH,rlH2;float cine,saidT,burnT,burnD,burnK;int shT,stT0,stT,ndN,ndS;int q3mv,noded,cp,pad,own_dummy;};
+	float stuckx,stucky;vec3_t safe;vec3_t miss[40];int nmiss;int swing;float swingT;int swingW;int menuq,twin2,lastr2;int vxp,thrw,carry,dshp,nd;opt_t dopt[4];int wsd,lastr;float wsT;int dogF,dogN;/* hot dogs: the floor they were bought on, how many */int hockF,tixN,hockT,dlg,tixK,rlH,rlH2;float cine,saidT,burnT,burnD,burnK;int shT,stT0,stT,ndN,ndS;int q3mv,noded,cp,pad,own_dummy;};
 struct gentity_s{entityState_t s;entityShared_t r;gclient_t*client;int inuse,freeT,et;
 	float hp,mhp,dmg,spd,cd,t0,sc,rad,h,life;vec3_t org,vel;
 	int hitC;int lw,lwT,lzn,lsw;float ldx,ldy,limp;int kind,var,hum,gun,tr,boss,shv,aggro,dead,own,fly,tur,mini,peace,cw;

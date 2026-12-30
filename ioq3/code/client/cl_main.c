@@ -1667,6 +1667,8 @@ void CL_Disconnect_f( void ) {
 	SCR_StopCinematic();
 	Cvar_Set("ui_singlePlayerActive", "0");
 	if ( clc.state != CA_DISCONNECTED && clc.state != CA_CINEMATIC ) {
+		// a host who leaves tells everyone first: once the error is under way the server can't
+		SV_Shutdown( "The host left" );
 		Com_Error (ERR_DISCONNECT, "Disconnected from server");
 	}
 }
@@ -2908,9 +2910,7 @@ void CL_CheckTimeout( void ) {
 		&& clc.state >= CA_CONNECTED && clc.state != CA_CINEMATIC
 	    && cls.realtime - clc.lastPacketTime > cl_timeout->value*1000) {
 		if (++cl.timeoutcount > 5) {	// timeoutcount saves debugger
-			Com_Printf ("\nServer connection timed out.\n");
-			CL_Disconnect( qtrue );
-			return;
+			Com_Error( ERR_SERVERDISCONNECT, "Lost the connection to the host" );
 		}
 	} else {
 		cl.timeoutcount = 0;
@@ -3573,7 +3573,7 @@ void CL_Init( void ) {
 	cl_motd = Cvar_Get ("cl_motd", "1", 0);
 #endif
 
-	cl_timeout = Cvar_Get ("cl_timeout", "200", 0);
+	cl_timeout = Cvar_Get ("cl_timeout", "45", 0);
 
 	cl_timeNudge = Cvar_Get ("cl_timeNudge", "0", CVAR_TEMP );
 	cl_shownet = Cvar_Get ("cl_shownet", "0", CVAR_TEMP );

@@ -28,7 +28,7 @@ static void HmChar(const hmx_t*x,const byte*c,const byte*team,int hatOff){int g=
 		if(hs==0&&c[HC_HAIR])HmPart(x,g,HP_HAIR+c[HC_HAIR],hr,ac,sk);else if(hs==1&&c[HC_HAIR])HmPart(x,g,HP_UNDER+HPHL[c[HC_HAIR]],hr,ac,sk);}}
 // what is in the hands. w = weapon number, -1 none
 typedef struct{signed char hold,stl,k;float fg,sc;}hmgun_t;
-static const hmgun_t HMG[W_COUNT]={{HH_PISTOL,0,-1,0,.60f},{HH_LONG,0,-1,19,.60f},{HH_SMG,0,-1,17,.62f},{HH_LONG,0,-1,18,.56f},{HH_PISTOL,0,-1,0,.55f},{HH_PISTOL,0,-1,0,.60f},{HH_PISTOL,0,-1,0,.60f},{HH_SMG,0,-1,15,.58f},{HH_LONG,0,-1,18,.60f},{HH_LONG,0,-1,19,.56f},{HH_SMG,0,-1,19,.60f},{HH_SMG,0,-1,17,.60f},{HH_SMG,0,-1,17,.60f},{HH_POLE,0,0,0,1},{HH_DAGGERS,0,3,0,1},{HH_POLE,1,1,0,1},{HH_SWORD,0,2,0,1},{HH_SWORD,0,-2,0,.7f},{HH_SMG,0,-1,15,.62f}};
+static const hmgun_t HMG[W_COUNT]={{HH_PISTOL,0,-1,0,.60f},{HH_LONG,0,-1,19,.60f},{HH_SMG,0,-1,17,.62f},{HH_LONG,0,-1,18,.56f},{HH_PISTOL,0,-1,0,.55f},{HH_PISTOL,0,-1,0,.60f},{HH_PISTOL,0,-1,0,.60f},{HH_SMG,0,-1,15,.58f},{HH_LONG,0,-1,18,.60f},{HH_LONG,0,-1,19,.56f},{HH_SMG,0,-1,19,.60f},{HH_SMG,0,-1,17,.60f},{HH_SMG,0,-1,17,.60f},{HH_POLE,0,0,0,1},{HH_DAGGERS,0,3,0,1},{HH_POLE,1,1,0,1},{HH_SWORD,0,2,0,1},{HH_FLAIL,0,-2,0,.7f},{HH_SMG,0,-1,15,.62f}};
 static void HmM2A(float m[3][3],vec3_t ax[3]){int i;for(i=0;i<3;i++)VectorSet(ax[i],m[0][i],m[1][i],m[2][i]);}
 static void HmWorld(const hmx_t*x,const float*p,vec3_t o){int k;for(k=0;k<3;k++)o[k]=x->o[k]+x->sc*(p[0]*x->ax[0][k]+p[1]*x->ax[1][k]+p[2]*x->ax[2][k]);}
 static void HmTurn(const hmx_t*x,vec3_t a[3],vec3_t o[3]){int i,k;for(i=0;i<3;i++)for(k=0;k<3;k++)o[i][k]=a[i][0]*x->ax[0][k]+a[i][1]*x->ax[1][k]+a[i][2]*x->ax[2][k];}
