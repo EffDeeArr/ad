@@ -14,6 +14,7 @@ set(CLIENT_SOURCES
     ${SOURCE_DIR}/client/cl_console.c
     ${SOURCE_DIR}/client/cl_import.c
     ${SOURCE_DIR}/client/cl_helper.c
+    ${SOURCE_DIR}/client/cl_runcard.c
     ${SOURCE_DIR}/client/cl_input.c
     ${SOURCE_DIR}/client/cl_keys.c
     ${SOURCE_DIR}/client/cl_main.c

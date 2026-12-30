@@ -8,7 +8,7 @@ int VxLoad(const char*map,int(*open)(const char*,fileHandle_t*,fsMode_t),void(*r
 	if(h[0]!=0x31415856&&memcmp(h,"VXA1",4)){cl(f);return 0;}if(n>VXN||h[2]>VXZ||h[4]>VXM){cl(f);return 0;}memset(VX.dmg,0,sizeof VX.dmg);memset(VX.keep,0,sizeof VX.keep);memset(VX.dirty,0,sizeof VX.dirty);
 	VX.NZ=h[2];VX.ceil=h[3];VX.nm=h[4];VX.shaped=h[5];memcpy(&VX.VZ,&h[9],4);memcpy(&VX.SPL,&h[10],4);memcpy(&VX.S,&h[11],4);VX.W=n*4;VX.q=VX.S/4;VX.vz=VX.VZ*VX.S;rd(VX.ctp,n*n,f);rd(VX.lo,n*n,f);rd(VX.hi,n*n,f);for(i=0;i<VX.nm;i++){rd(VX.mat[i],48,f);rd(VX.col[i],4,f);}cl(f);VX.n=n;
 	memset(VX.d,0,VX.W*VX.W*VX.NZ);for(i=0;i<n*n;i++){VX.cnt[i]=0;if(VX.ctp[i]!=2)continue;x=i%n*4;y=i/n*4;for(z=0;z<VX.NZ;z++){m=(z+.5f)*VX.VZ<VX.SPL?VX.lo[i]:VX.hi[i];if(!m)m=1;{int a,b;for(b=0;b<4;b++)for(a=0;a<4;a++)VXD(x+a,y+b,z)=m;}}VX.cnt[i]=16*VX.NZ;}
-	if(!decOk){for(i=0;i<64;i++)dec[(byte)B64C[i]]=i;decOk=1;}return 1;}
+	if(!decOk){for(i=0;i<64;i++)dec[(byte)B64C[i]]=i;decOk=1;}if(VX.shaped)for(i=0;i<n*n;i++)if(VX.ctp[i]==2)VxShape(i%n,i/n);return 1;} // the map leaves the hall pillars out: they are drawn from the blocks, on every client
 void VxShape(int x,int y){int c=y*VX.n+x,z,a,b;if(!VX.n||VX.ctp[c]!=2)return;for(z=2;z<VX.NZ-2;z++)for(b=0;b<4;b+=3)for(a=0;a<4;a+=3)if(VXD(x*4+a,y*4+b,z)){VXD(x*4+a,y*4+b,z)=0;VX.cnt[c]--;}VX.dmg[c]=1;VX.dirty[c]=1;VX.anyDirty=1;}
 int VxGet(int X,int Y,int Z){if(Z<0||Z>=VX.NZ||X<0||Y<0||X>=VX.W||Y>=VX.W||VX.ctp[(Y>>2)*VX.n+(X>>2)]!=2)return 0;return VXD(X,Y,Z);}
 int VxFill(int X,int Y,int Z){int t;if(Z<0)return 1;if(Z>=VX.NZ)return VX.ceil;if(X<0||Y<0||X>=VX.W||Y>=VX.W)return 1;t=VX.ctp[(Y>>2)*VX.n+(X>>2)];return t==1?1:t==0?0:VXD(X,Y,Z)!=0;}

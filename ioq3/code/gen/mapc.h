@@ -11,6 +11,7 @@ typedef struct{
 	int nBnav;                     // the map's own blocks, before the rooms off it
 	const char*ents;
 	const unsigned char*G,*pit;const float*FH;int nSec;const float*sec;float P[2],ex[2];int nCbNav;
+	const int*spp,*cbp,*bbp;       // for each triangle and box of the furniture, and each block of the map: the breakable piece it belongs to, from 1, or 0
 }mapin_t;
 typedef struct{unsigned char*bsp,*nav;int bspLen,navLen;char err[128];int exitOk;}mapout_t;
 int MapCompile(const mapin_t*in,mapout_t*out);

@@ -129,6 +129,23 @@ typedef struct {
 
 static cinematics_t		cin;
 static cin_cache		cinTable[MAX_VIDEO_HANDLES];
+
+// MPEG-1 films (video/*.mpg), for cutscenes at full size; their sound is played separately
+#define PL_MPEG_IMPLEMENTATION
+#define PLM_NO_STDIO
+#define PLM_MALLOC(sz) malloc(sz)
+#define PLM_FREE(p) free(p)
+#define PLM_REALLOC(p, sz) realloc(p, sz)
+#include "pl_mpeg.h"
+static struct { plm_buffer_t *b; plm_video_t *v; void *data; byte *pix; int h, n, w, ht; } mpv = { NULL, NULL, NULL, NULL, -1, 0, 0, 0 };
+
+static void MpvClose( void ) {
+	if ( mpv.v ) plm_video_destroy( mpv.v );	// the buffer goes with it
+	free( mpv.data );
+	free( mpv.pix );
+	Com_Memset( &mpv, 0, sizeof( mpv ) );
+	mpv.h = -1;
+}
 static int				currentHandle = -1;
 static int				CL_handle = -1;
 
@@ -1311,6 +1328,15 @@ e_status CIN_StopCinematic(int handle) {
 
 	Com_DPrintf("trFMV::stop(), closing %s\n", cinTable[currentHandle].fileName);
 
+	if ( mpv.v && handle == mpv.h ) {
+		MpvClose();
+		cinTable[handle].status = FMV_IDLE;
+		cinTable[handle].buf = NULL;
+		cinTable[handle].fileName[0] = 0;
+		currentHandle = -1;
+		return FMV_EOF;
+	}
+
 	if (!cinTable[currentHandle].buf) {
 		return FMV_EOF;
 	}
@@ -1341,6 +1367,22 @@ e_status CIN_RunCinematic (int handle)
 	int     thisTime = 0;
 
 	if (handle < 0 || handle>= MAX_VIDEO_HANDLES || cinTable[handle].status == FMV_EOF) return FMV_EOF;
+
+	if ( mpv.v && handle == mpv.h ) {
+		cin_cache *c = &cinTable[handle];
+		int want = ( CL_ScaledMilliseconds() - c->startTime ) * plm_video_get_framerate( mpv.v ) / 1000;
+		plm_frame_t *f = NULL, *g;
+		while ( mpv.n <= want && ( g = plm_video_decode( mpv.v ) ) != NULL ) {
+			f = g;
+			mpv.n++;
+		}
+		if ( f ) {	// the last picture stays up at the end
+			plm_frame_to_rgba( f, mpv.pix, mpv.w * 4 );
+			c->buf = mpv.pix;
+			c->dirty = qtrue;
+		}
+		return c->status;
+	}
 
 	if (cin.currentHandle != handle) {
 		currentHandle = handle;
@@ -1461,6 +1503,34 @@ int CIN_PlayCinematic( const char *arg, int x, int y, int w, int h, int systemBi
 		}
 	} else {
 		cinTable[currentHandle].playonwalls = cl_inGameVideo->integer;
+	}
+
+	i = strlen( name );
+	if ( i > 4 && !Q_stricmp( name + i - 4, ".mpg" ) ) {
+		cin_cache *c = &cinTable[currentHandle];
+		MpvClose();
+		mpv.data = malloc( c->ROQSize );
+		if ( mpv.data ) FS_Read( mpv.data, c->ROQSize, c->iFile );
+		FS_FCloseFile( c->iFile );
+		c->iFile = 0;
+		if ( mpv.data && ( mpv.b = plm_buffer_create_with_memory( mpv.data, c->ROQSize, 0 ) ) != NULL )
+			mpv.v = plm_video_create_with_buffer( mpv.b, 1 );
+		if ( !mpv.v || !plm_video_has_header( mpv.v ) ) {
+			MpvClose();
+			c->fileName[0] = 0;
+			return -1;
+		}
+		mpv.h = currentHandle;
+		mpv.w = plm_video_get_width( mpv.v );
+		mpv.ht = plm_video_get_height( mpv.v );
+		mpv.pix = malloc( mpv.w * mpv.ht * 4 );
+		memset( mpv.pix, 255, mpv.w * mpv.ht * 4 );
+		c->CIN_WIDTH = c->drawX = mpv.w;
+		c->CIN_HEIGHT = c->drawY = mpv.ht;
+		c->startTime = c->lastTime = CL_ScaledMilliseconds();
+		c->status = FMV_PLAY;
+		Con_Close();
+		return currentHandle;
 	}
 
 	initRoQ();

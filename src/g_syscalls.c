@@ -233,3 +233,7 @@ void trap_SnapVector( float *v ) {
 }
 
 
+
+void trap_CM_Break( int n ) {
+	syscall( 901, n );
+}

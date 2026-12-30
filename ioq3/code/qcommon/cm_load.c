@@ -840,3 +840,17 @@ void CM_ModelBounds( clipHandle_t model, vec3_t mins, vec3_t maxs ) {
 }
 
 
+
+/*
+CM_BreakProp
+The floor maker numbers the boxes of what can be broken in the upper bits of their surface flags
+*/
+void CM_BreakProp( int n ) {
+	int i;
+
+	for ( i = 0; n > 0 && i < cm.numBrushes; i++ ) {
+		if ( cm.brushes[i].numsides > 0 && ( cm.brushes[i].sides[0].surfaceFlags >> 20 ) == n ) {
+			cm.brushes[i].contents = 0;
+		}
+	}
+}

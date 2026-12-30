@@ -3,7 +3,8 @@ package main
 // Playing together without opening ports. The host gets a code. The code names a meeting place on public message brokers and is also
 // the key to everything said there, so the brokers only ever see scrambled bytes. Both sides learn their outside address (STUN), ask
 // their router for an open port (UPnP, NAT-PMP), swap addresses at the meeting place and knock on each other's doors until one opens.
-// From then on the game's own packets go straight from player to player, sealed with a key made for that pair.
+// From then on the game's own packets go straight from player to player, sealed with a key made for that pair. If no door opens within
+// a few seconds and both have Steam running, the same sealed packets go through Steam's relays instead (steam.go).
 
 import (
 	"crypto/aes"
@@ -174,6 +175,7 @@ type link struct { // one player on the other side
 	aead    cipher.AEAD
 	host    bool
 	mu      sync.Mutex
+	steam   *net.UDPAddr // the way through Steam, for when the direct one stays shut
 	cands   []*net.UDPAddr
 	addr    *net.UDPAddr // where they answered from
 	heard   time.Time
@@ -183,6 +185,8 @@ type link struct { // one player on the other side
 	local   *net.UDPConn // host: a connection to the game's server just for them
 	closed  bool
 }
+
+const steamAfter = 2500 * time.Millisecond // a direct connection answers faster, so it gets a head start
 
 type node struct {
 	c      *net.UDPConn
@@ -270,6 +274,7 @@ func (n *node) close() {
 	for _, l := range ls {
 		n.drop(l, true)
 	}
+	steamForget(n)
 	close(n.stop)
 	n.c.Close()
 	if un != nil {
@@ -297,7 +302,14 @@ func (n *node) send(l *link, kind byte, p []byte, to *net.UDPAddr) {
 	}
 	b := make([]byte, 14, 14+len(p)+16)
 	copy(b, h[:])
-	n.c.WriteToUDP(l.aead.Seal(b, nonce[:], p, h[:]), to)
+	n.write(l.aead.Seal(b, nonce[:], p, h[:]), to)
+}
+func (n *node) write(b []byte, to *net.UDPAddr) {
+	if id := steamOf(to); id != 0 {
+		steamSend(id, b)
+	} else {
+		n.c.WriteToUDP(b, to)
+	}
 }
 func (n *node) read() {
 	b := make([]byte, 65536)
@@ -319,8 +331,15 @@ func (n *node) read() {
 			n.mu.Unlock()
 			continue
 		}
-		if k < 30 || p[0] != 'A' {
-			continue
+		n.got(p, from)
+	}
+}
+
+// one packet, straight from the other player or by way of Steam
+func (n *node) got(p []byte, from *net.UDPAddr) {
+	{
+		if len(p) < 30 || p[0] != 'A' {
+			return
 		}
 		var id [4]byte
 		copy(id[:], p[2:6])
@@ -328,7 +347,7 @@ func (n *node) read() {
 		l := n.links[id]
 		n.mu.Unlock()
 		if l == nil {
-			continue
+			return
 		}
 		var nonce [12]byte
 		copy(nonce[4:], p[6:14])
@@ -337,7 +356,7 @@ func (n *node) read() {
 		}
 		d, err := l.aead.Open(nil, nonce[:], p[14:], p[:14])
 		if err != nil {
-			continue
+			return
 		}
 		l.mu.Lock()
 		l.heard = time.Now()
@@ -397,7 +416,7 @@ func (n *node) tick() {
 		n.mu.Unlock()
 		for _, l := range ls {
 			l.mu.Lock()
-			a, heard, sent, started, cs := l.addr, l.heard, l.sent, l.started, l.cands
+			a, heard, sent, started, cs, st := l.addr, l.heard, l.sent, l.started, l.cands, l.steam
 			l.mu.Unlock()
 			if a == nil {
 				if time.Since(started) > 25*time.Second {
@@ -406,6 +425,9 @@ func (n *node) tick() {
 				}
 				for _, c := range cs {
 					n.send(l, 'k', nil, c)
+				}
+				if st != nil && time.Since(started) > steamAfter {
+					n.send(l, 'k', nil, st)
 				}
 			} else if time.Since(heard) > 40*time.Second {
 				n.drop(l, false)
@@ -439,6 +461,7 @@ type note struct {
 	Id string   `json:"i"`
 	K  string   `json:"k,omitempty"` // the pair's key, made by the one who joins
 	A  []string `json:"a"`
+	S  string   `json:"s,omitempty"` // Steam id
 	V  string   `json:"v,omitempty"`
 	E  string   `json:"e,omitempty"`
 	T  int64    `json:"t"`
@@ -523,7 +546,7 @@ func hostStart(portS string) {
 		if l == nil {
 			return
 		}
-		r := note{Id: m.Id, A: n.addrs(), T: time.Now().Unix(), V: curVersion()}
+		r := note{Id: m.Id, A: n.addrs(), S: steamMe(), T: time.Now().Unix(), V: curVersion()}
 		if m.V != r.V {
 			r.E = "The host has version " + r.V + ", you have " + m.V + "."
 		} else {
@@ -531,12 +554,17 @@ func hostStart(portS string) {
 			old, full := n.links[l.id], len(n.links) >= 16
 			n.mu.Unlock()
 			if old != nil {
+				st := steamPeer(m.S, n)
 				old.mu.Lock()
 				old.cands = l.cands
+				if st != nil {
+					old.steam = st
+				}
 				old.mu.Unlock()
 			} else if full {
 				r.E = "The game is full."
 			} else {
+				l.steam = steamPeer(m.S, n)
 				n.add(l)
 			}
 		}
@@ -621,6 +649,7 @@ func joinStart(s string) {
 	var gmu sync.Mutex
 	var game *net.UDPAddr
 	bad := ""
+	steamBoth := false
 	found, opened := false, make(chan struct{}, 1)
 	n.open = func(*link) {
 		select {
@@ -655,8 +684,13 @@ func joinStart(s string) {
 			bad = m.E
 			return
 		}
+		st := steamPeer(m.S, n)
 		l.mu.Lock()
 		l.cands = toAddrs(m.A)
+		if st != nil {
+			l.steam = st
+		}
+		steamBoth = st != nil
 		l.mu.Unlock()
 		if !found {
 			found = true
@@ -707,7 +741,7 @@ func joinStart(s string) {
 			return
 		}
 		if t%4 == 1 || t == 0 {
-			me.A, me.T = n.addrs(), time.Now().Unix()
+			me.A, me.S, me.T = n.addrs(), steamMe(), time.Now().Unix()
 			b, _ := json.Marshal(me)
 			j.m.publish(k.topic+"/h", lock(k.aead, b))
 		}
@@ -716,8 +750,10 @@ func joinStart(s string) {
 				setv("join", "Couldn't reach the meeting place. Check your internet, or type the host's address")
 			} else if !f {
 				setv("join", "Nobody is hosting with that invite")
+			} else if !steamBoth {
+				setv("join", "One of your networks blocks direct connections. Start Steam on both computers, restart the game and try again")
 			} else {
-				setv("join", "One of your networks blocks direct connections. Try hosting from the other side, or type the host's address")
+				setv("join", "Couldn't connect, not even through Steam. Try hosting from the other side")
 			}
 			joinDrop(j)
 			return

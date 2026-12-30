@@ -693,6 +693,9 @@ intptr_t CL_CgameSystemCalls( intptr_t *args ) {
 */
 	case CG_GET_ENTITY_TOKEN:
 		return re.GetEntityToken( VMA(1), args[2] );
+	case CG_ARB_BREAK:
+		CM_BreakProp( args[1] );
+		return 0;
 	case CG_ARB_HIDECELL:
 		re.HideCell( args[1], args[2] );
 		return 0;

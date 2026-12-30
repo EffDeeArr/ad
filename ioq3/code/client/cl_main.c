@@ -3547,49 +3547,7 @@ void CL_Sayto_f( void ) {
 CL_Init
 ====================
 */
-/*
-==================
-CL_CopyImage_f
-
-copyimage <screenshot> <name>: puts screenshots/<screenshot>.tga on the clipboard. When that fails the picture
-stays as screenshots/<name>.jpg. arb_copied: 1 copied, 2 kept as a file, 3 neither
-==================
-*/
-static void CL_CopyImage_f( void ) {
-	char in[MAX_QPATH], out[MAX_QPATH];
-	byte *b = NULL;
-	int len, w, h, r = 3;
-	FILE *f;
-
-	if ( Cmd_Argc() != 3 )
-		return;
-	Com_sprintf( in, sizeof( in ), "screenshots/%s.tga", Cmd_Argv( 1 ) );
-	Com_sprintf( out, sizeof( out ), "screenshots/%s.jpg", Cmd_Argv( 2 ) );
-	len = 0;
-	// read directly: the file system hides loose files on a pure server
-	f = fopen( FS_BuildOSPath( Cvar_VariableString( "fs_homedatapath" ), "", in ), "rb" );
-	if ( f ) {
-		fseek( f, 0, SEEK_END );
-		len = ftell( f );
-		fseek( f, 0, SEEK_SET );
-		if ( len > 18 && ( b = malloc( len ) ) != NULL && fread( b, 1, len, f ) != (size_t)len )
-			len = 0;
-		fclose( f );
-	}
-	if ( b && len > 18 ) {
-		w = b[12] | b[13] << 8;
-		h = b[14] | b[15] << 8;
-		if ( b[2] == 2 && b[16] == 24 && w > 0 && h > 0 && len >= 18 + w * h * 3 ) {
-			r = Sys_SetClipboardImage( b + 18, w, h ) ? 1 : 2;
-		}
-	}
-	free( b );
-	FS_Remove_HomeData( in );
-	if ( r == 1 )
-		FS_Remove_HomeData( out );
-	Cvar_Set( "arb_copied", va( "%d", r ) );
-	Com_Printf( r == 1 ? "Picture copied\n" : r == 2 ? "Wrote %s\n" : "Could not copy the picture\n", out );
-}
+void CL_RunCard_f( void );
 
 void CL_Init( void ) {
 	Com_Printf( "----- Client Initialization -----\n" );
@@ -3765,7 +3723,7 @@ void CL_Init( void ) {
 	//
 	// register our commands
 	//
-	Cmd_AddCommand ("copyimage", CL_CopyImage_f);
+	Cmd_AddCommand ("runcard", CL_RunCard_f);
 	Cmd_AddCommand ("cmd", CL_ForwardToServer_f);
 	Cmd_AddCommand ("configstrings", CL_Configstrings_f);
 	Cmd_AddCommand ("clientinfo", CL_Clientinfo_f);
@@ -3783,7 +3741,7 @@ void CL_Init( void ) {
 	Cmd_AddCommand ("globalservers", CL_GlobalServers_f);
 	Cmd_AddCommand ("rcon", CL_Rcon_f);
 	Cmd_SetCommandCompletionFunc( "rcon", CL_CompleteRcon );
-	Cmd_AddCommand ("ping", CL_Ping_f );
+	Cmd_AddCommand ("pingserver", CL_Ping_f );
 	Cmd_AddCommand ("serverstatus", CL_ServerStatus_f );
 	Cmd_AddCommand ("showip", CL_ShowIP_f );
 	Cmd_AddCommand ("fs_openedList", CL_OpenedPK3List_f );
@@ -3861,7 +3819,7 @@ void CL_Shutdown(char *finalmsg, qboolean disconnect, qboolean quit)
 	Cmd_RemoveCommand ("localservers");
 	Cmd_RemoveCommand ("globalservers");
 	Cmd_RemoveCommand ("rcon");
-	Cmd_RemoveCommand ("ping");
+	Cmd_RemoveCommand ("pingserver");
 	Cmd_RemoveCommand ("serverstatus");
 	Cmd_RemoveCommand ("showip");
 	Cmd_RemoveCommand ("fs_openedList");

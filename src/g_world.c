@@ -14,7 +14,17 @@ static char vlog[VXLOG][7];static int nvlog;static float vxAcc[MAXP],vxSp[MAXP];
 static void VxLand(void){int c,n=VX.n;if(!VX.anyDirty)return;for(c=0;c<n*n;c++)if(VX.dirty[c]){VX.dirty[c]=0;if(gN==n&&(gG[c]&1)&&VX.ctp[c]==2&&VxCellOpen(c)){int i;gG[c]&=~1;for(i=0;i<MAXP;i++)flc[i]=-1;}}VX.anyDirty=0;}
 static int VxBite(const vec3_t at,float r){char o[8];if(!VX.n||nvlog>=VXLOG)return 0;VxPack(at[0]/VX.S,-at[1]/VX.S,MAX(0,at[2]/VX.S),r,o);if(!VxCarve((byte*)o,NULL))return 0;memcpy(vlog[nvlog++],o,7);VxLand();return 1;}
 static void VxShot(int cn,const vec3_t end,const vec3_t dir,const vec3_t n,float dmg,int melee,float*acc){vec3_t p;float r;if(!VX.n)return;if(!melee&&dmg<14&&acc){*acc+=dmg;if(*acc<14)return;dmg=*acc;*acc=0;}VectorMA(end,3,dir,p);VectorMA(p,-2,n,p);r=melee?MIN(.62f,.22f+dmg*.004f):MIN(.5f,.12f+dmg*.0035f);VxBite(p,r);}
-static void VxBlast(const vec3_t at,float r){vec3_t p;if(!VX.n)return;if(kindF==K_ARENA)r*=.72f;VectorCopy(at,p);p[2]=MAX(p[2],.2f*VX.S);VxBite(p,MIN(1.7f,.35f+r*.85f));}
+// ------------------------------------------------------------------ furniture and rubble that gives way
+static struct{vec3_t o;float hp,r,h;int m,c,on;}brk[512];static int nBrk;
+void trap_CM_Break(int n);
+static void BrkGone(int i,const vec3_t d){int k,c=brk[i].c;brk[i].on=0;trap_CM_Break(i);for(k=1;k<nBrk;k++)if(brk[k].on&&brk[k].c==c)break;if(k>=nBrk&&c>=0){gG[c]&=~4;if(gN<=300)gG0[c]&=~4;for(k=0;k<MAXP;k++)flc[k]=-1;}
+	trap_SendServerCommand(-1,va("prb %d %d %d %d %d %d %d %d %d",i,(int)brk[i].o[0],(int)brk[i].o[1],(int)brk[i].o[2],(int)brk[i].r,(int)brk[i].h,brk[i].m,d?(int)(d[0]*100):0,d?(int)(d[1]*100):0));}
+static void BrkHurt(int i,float a,const vec3_t d){vec3_t o;if(i<1||i>=nBrk||!brk[i].on)return;brk[i].hp-=MAX(1,a);if(brk[i].hp<=0){BrkGone(i,d);return;}VectorCopy(brk[i].o,o);o[2]+=brk[i].h*.5f;Snd(brk[i].m==6||brk[i].m>=14?SQ_CRHITM:SQ_CRHITW,o);}
+static void BrkSwing(const vec3_t eye,const vec3_t f,float rg,float a){int i;for(i=1;i<nBrk;i++){vec3_t d;float l,k;if(!brk[i].on||fabs(brk[i].o[2]+brk[i].h*.5f-eye[2])>90)continue;VectorSubtract(brk[i].o,eye,d);d[2]=0;l=sqrt(d[0]*d[0]+d[1]*d[1])+.01f;if(l-brk[i].r>(rg+.1f)*gS)continue;k=(d[0]*f[0]+d[1]*f[1])/l;if(k<.45f&&l>brk[i].r*2)continue;VectorScale(d,1/l,d);BrkHurt(i,a,d);}}
+static void BrkBlast(const vec3_t at,float r){int i;float full=200*clampf(r/1.6f,.5f,2);for(i=1;i<nBrk;i++){vec3_t d;float l;if(!brk[i].on||fabs(brk[i].o[2]-at[2])>r*gS+70)continue;VectorSubtract(brk[i].o,at,d);d[2]=0;l=VectorNormalize(d);if(l<r*gS+brk[i].r)BrkHurt(i,l<r*gS*.5f?full:full*.5f,d);}}
+// somebody who comes later sees what is already broken
+static void BrkSend(int cn){char b[900]="";int i,n=0;for(i=1;i<nBrk;i++)if(!brk[i].on){Q_strcat(b,900,va("%d ",i));if(++n>=200){trap_SendServerCommand(cn,va("prbl \"%s\"",b));b[0]=0;n=0;}}if(n)trap_SendServerCommand(cn,va("prbl \"%s\"",b));}
+static void VxBlast(const vec3_t at,float r){vec3_t p;BrkBlast(at,r);if(!VX.n)return;if(kindF==K_ARENA)r*=.72f;VectorCopy(at,p);p[2]=MAX(p[2],.2f*VX.S);VxBite(p,MIN(1.7f,.35f+r*.85f));}
 static void VxSend(void){int i;static char b[900];for(i=0;i<MAXP;i++)if(ACTIVE(i)&&gc[i].vxp<nvlog){gclient_t*c=&gc[i];int n=MIN(110,nvlog-c->vxp),live=nvlog-c->vxp<=24;memcpy(b,vlog[c->vxp],n*7);b[n*7]=0;trap_SendServerCommand(i,va("vx %d %s",live,b));c->vxp+=n;}}
 // ------------------------------------------------------------------ key doors and their puzzles
 enum{KZ_PLATES,KZ_TARGETS,KZ_LEVERS,KZ_WEIGHT,KZ_ORDER,KZ_RACE};
@@ -29,6 +39,19 @@ static void KzLight(int i){int k,n=0;static const char*const N[6]={"PLATE","CRYS
 // a shot or a swing that points at a crystal lights it
 static void KzRay(const vec3_t eye,const vec3_t dir,float maxd){int i,b=-1;float bd=maxd;if(!kz.on||kz.done||(kz.kind!=KZ_TARGETS&&kz.kind!=KZ_ORDER))return;for(i=0;i<kz.want;i++){vec3_t d,q;float t;if(kz.lit[i])continue;VectorSubtract(kz.p[i],eye,d);t=DotProduct(d,dir);if(t<4||t>bd)continue;VectorMA(eye,t,dir,q);if(Distance(q,kz.p[i])>17)continue;bd=t;b=i;}if(b>=0)KzLight(b);}
 static void KdOpen(int i){if(kd.st[i])return;kd.st[i]=1;Snd(SQ_KDOPEN,kd.dp[i]);(void)0;if(kd.cell[i]>=0){int k;gG[kd.cell[i]]&=~4;for(k=0;k<MAXP;k++)flc[k]=-1;}}
+// the caged key stands on flat ground that can be walked to; stairs, props and ledges are no place for it
+static int KdFlat(int c){int x=c%gN,y=c/gN,a,b;if(x<1||y<1||x>=gN-1||y>=gN-1||(gG[c]&~8))return 0;for(b=-1;b<=1;b++)for(a=-1;a<=1;a++){int k=(y+b)*gN+x+a;if(fabs(gH[k]-gH[c])>.03f&&!(gG[k]&1))return 0;if((gG[k]&2))return 0;}return 1;}
+static void KdSafe(void){static int q[300*300],di[300*300];int h=0,t=0,c,k,n,best=-1,far_=0,kc;float bd=1e9f;static const int D[4][2]={{1,0},{-1,0},{0,1},{0,-1}};vec3_t o,d;if(!kd.on||kd.got||!kd.key||gN>300||pv.on)return;
+#ifdef ARB_TEST
+	{trace_t t;vec3_t p,mn={-24,-24,0},mx={24,24,50};VectorCopy(kd.ko,p);p[2]+=3;trap_Trace(&t,p,mn,mx,p,kz.cage?kz.cage->s.number:-1,CT_SOLID);Com_Printf("KEYAT flr %d kz %d cell %d flat %d solid %d\n",flr,kz.on,CellOf(kd.ko),CellOf(kd.ko)>=0?gG[CellOf(kd.ko)]:-1,t.startsolid);}
+#endif
+	for(c=0;c<gN*gN;c++)di[c]=-1;c=CellOf(startP);if(c<0)return;di[c]=0;q[t++]=c;
+	while(h<t){c=q[h++];far_=di[c];for(k=0;k<4;k++){int x=c%gN+D[k][0],y=c/gN+D[k][1];if(x<1||y<1||x>=gN-1||y>=gN-1)continue;n=y*gN+x;if(di[n]>=0||(gG[n]&(1|2|4|16))||gH[n]-gH[c]>.45f)continue;di[n]=di[c]+1;q[t++]=n;}}
+	kc=CellOf(kd.ko);VectorCopy(kd.ko,o);if(kc>=0&&di[kc]>=0&&KdFlat(kc)&&Floor(o)&&Dist2(o,kd.ko)<4){if(fabs(o[2]-kd.ko[2])<3)return;}else{for(h=0;h<t;h++){float e;c=q[h];if(!KdFlat(c)||di[c]<far_*.25f)continue;VectorSet(d,(c%gN+.5f)*gS,-(c/gN+.5f)*gS,gH[c]*gS+2);for(k=MAX_CLIENTS;k<nents;k++)if(ge[k].inuse&&&ge[k]!=kd.key&&&ge[k]!=kz.cage&&(ge[k].et==ET_CHEST||ge[k].et==ET_PROP||ge[k].et==ET_CRATE)&&Dist2(ge[k].org,d)<50)break;if(k<nents)continue;for(k=0;kz.on&&k<kz.want;k++)if(Dist2(kz.p[k],d)<gS*1.2f)break;if(kz.on&&k<kz.want)continue;e=Dist2(d,kd.ko);if(e<bd){bd=e;best=c;VectorCopy(d,o);}}if(best<0||!Floor(o))return;}
+#ifdef ARB_TEST
+	{int x=kc%gN,y=kc/gN,a,b;vec3_t f;VectorCopy(kd.ko,f);Com_Printf("KEYWHY kz %d di %d flat %d g %d floor %d %.1f vs %.1f nb",kz.on,kc>=0?di[kc]:-2,KdFlat(kc),gG[kc],Floor(f),f[2],kd.ko[2]);for(b=-1;b<=1;b++)for(a=-1;a<=1;a++){int k=(y+b)*gN+x+a;Com_Printf(" %d/%.2f",gG[k],gH[k]);}Com_Printf("\n");}
+#endif
+	if(cvGod.integer)Com_Printf("KEY moved %.1f %.1f %.0f to %.1f %.1f %.0f\n",kd.ko[0]/gS,-kd.ko[1]/gS,kd.ko[2],o[0]/gS,-o[1]/gS,o[2]);VectorSubtract(o,kd.ko,d);VectorCopy(o,kd.ko);VectorAdd(kd.key->org,d,kd.key->org);Place(kd.key);if(kz.on){VectorAdd(kz.kp,d,kz.kp);if(kz.cage){VectorAdd(kz.cage->org,d,kz.cage->org);Place(kz.cage);}}}
 static void KdStep(float dt){int i,j;if(!kd.on)return;kd.bump-=dt;
 	for(i=0;i<kd.nd;i++)if(kd.st[i]&&kd.o[i]<1){gentity_t*e=kd.door[i];kd.o[i]=MIN(1,kd.o[i]+dt*.7f);e->org[2]=kd.dp[i][2]+kd.o[i]*kd.h*.97f;Place(e);if(kd.o[i]>=1){Free(e);kd.door[i]=NULL;}}
 	for(j=0;j<MAXP;j++){float*o=gc[j].ps.origin;if(!ALIVE(j)||gc[j].down>0)continue;
@@ -96,6 +119,7 @@ static void WorldEnt(const char*c,char kv[][2][128],int n,const vec3_t o_){vec3_
 	else if(!strcmp(c,"arb_puz")){kz.on=1;kz.kind=IV("kind");VectorCopy(o,kz.kp);sscanf(Val(kv,n,"seq"),"%d %d %d %d",&kz.seq[0],&kz.seq[1],&kz.seq[2],&kz.seq[3]);kz.cage=Prop(PM_cage,o,0);}
 	else if(!strcmp(c,"arb_puzit")){int i=IV("i")&3,wx=IV("wx"),wy=IV("wy");kz.want=MAX(kz.want,i+1);VectorCopy(o,kz.p[i]);if(kz.kind==KZ_TARGETS||kz.kind==KZ_ORDER)kz.p[i][2]+=.62f*gS;kz.it[i]=Prop(KzModel(i,0),kz.p[i],0);if(kz.kind==KZ_TARGETS||kz.kind==KZ_ORDER)kz.it[i]->s.generic1=GF_SPIN|GF_BOB;if(kz.kind==KZ_LEVERS){int q=CellOf(o)+wy*gN+wx;kz.it[i]->s.angles2[YAW]=atan2(-wx,wy)*57.29578f-90;if(VX.n&&q>=0)VX.keep[q]=1;}KzShow(i,0);}
 	else if(!strcmp(c,"arb_crate")){e=Crate(IV("kind")%7,o,FV("k"),FV("yaw"));if(IV("w"))e->hp=1e6f;}
+	else if(!strcmp(c,"arb_brk")){int i=IV("i");if(i>0&&i<512){nBrk=MAX(nBrk,i+1);VectorCopy(o,brk[i].o);brk[i].hp=FV("hp");brk[i].r=FV("r");brk[i].h=FV("h");brk[i].m=IV("m");brk[i].c=CellOf(o);brk[i].on=1;}}
 	else if(!strcmp(c,"arb_wreck")){float b[4];rz.on=1;rz.dx=IV("dx");rz.dy=IV("dy");VectorCopy(o,rz.o);sscanf(Val(kv,n,"box"),"%f %f %f %f",&b[0],&b[1],&b[2],&b[3]);sscanf(Val(kv,n,"ps"),"%f %f",&rz.ps[0],&rz.ps[1]);rz.ps[2]=o[2];RzBuild();{vec3_t p;VectorSet(p,(b[0]+b[2])/2,(b[1]+b[3])/2,o[2]);rz.block=Prop(-1,p,0);SolidBox(rz.block,(b[2]-b[0])/2,(b[3]-b[1])/2,400);{int x,y;for(y=CY(b[3]-1);y<=CY(b[1]+1);y++)for(x=CX(b[0]+1);x<=CX(b[2]-1);x++)if(x>=0&&y>=0&&x<gN&&y<gN)gG[y*gN+x]|=32;}}}
 	else if(!strcmp(c,"arb_dyn")){VectorCopy(o,rz.dyn);rz.d=Prop(PM_dyn,o,23);Glow(rz.d,255,115,51,110);}
 	else if(!strcmp(c,"arb_dshop")){vec3_t p;dsh.on=1;VectorCopy(o,dsh.k);VectorCopy(o,p);sscanf(Val(kv,n,"t"),"%f %f",&p[0],&p[1]);VectorCopy(p,dsh.t);e=Spr(0,o);SolidBox(e,22,22,60);e=Spr(1,p);SolidBox(e,26,26,30);sscanf(Val(kv,n,"f1"),"%f %f",&p[0],&p[1]);e=Spr(2,p);Glow(e,255,150,60,260);sscanf(Val(kv,n,"f2"),"%f %f",&p[0],&p[1]);e=Spr(2,p);Glow(e,255,150,60,260);}

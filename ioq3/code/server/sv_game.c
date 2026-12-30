@@ -425,6 +425,10 @@ intptr_t SV_GameSystemCalls( intptr_t *args ) {
 		return 0;
 	case G_REAL_TIME:
 		return Com_RealTime( VMA(1) );
+	case 901:	// Arberia: a piece of furniture is gone
+		CM_BreakProp( args[1] );
+		return 0;
+
 	case G_SNAPVECTOR:
 		Q_SnapVector(VMA(1));
 		return 0;

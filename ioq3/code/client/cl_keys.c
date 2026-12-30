@@ -755,6 +755,16 @@ Message_Key
 In game talk message
 ================
 */
+void CL_ChatLine( void ) {
+	static qboolean was;
+	qboolean on = ( Key_GetCatcher( ) & KEYCATCH_MESSAGE ) != 0;
+
+	if ( on || was ) {
+		Cvar_Set( "cl_chat", on ? va( "%c%s", chat_team ? 't' : 'a', chatField.buffer ) : "" );
+	}
+	was = on;
+}
+
 void Message_Key( int key ) {
 
 	char	buffer[MAX_STRING_CHARS];
@@ -763,6 +773,11 @@ void Message_Key( int key ) {
 	if (key == K_ESCAPE) {
 		Key_SetCatcher( Key_GetCatcher( ) & ~KEYCATCH_MESSAGE );
 		Field_Clear( &chatField );
+		return;
+	}
+
+	if ( key == K_TAB ) {
+		chat_team = !chat_team;
 		return;
 	}
 
@@ -1409,7 +1424,7 @@ void CL_CharEvent( int key ) {
 	}
 	else if ( Key_GetCatcher( ) & KEYCATCH_MESSAGE ) 
 	{
-		Field_CharEvent( &chatField, key );
+		if ( key < 32 || strlen( chatField.buffer ) < 100 ) Field_CharEvent( &chatField, key );
 	}
 	else if ( clc.state == CA_DISCONNECTED )
 	{

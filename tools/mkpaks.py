@@ -15,13 +15,14 @@ for d,ds,fs in os.walk(S):
         if have.get(n)==(len(b),zlib.crc32(b)):continue
         # files that change together share a pak: a folder of sounds, everything of one map, the scripts
         k=n.rsplit('.',1)[0] if n.startswith(('maps/','textures/','models/','music/','video/')) else os.path.dirname(n)
-        G.setdefault(int(hashlib.sha256(k.encode()).hexdigest(),16)%24,[]).append(n)
+        # each film is a pak of its own, so it is downloaded only once
+        G.setdefault(100+sorted(os.listdir(S+'/video')).index(f) if n.startswith('video/') else int(hashlib.sha256(k.encode()).hexdigest(),16)%24,[]).append(n)
 new=[]
 for g in sorted(G):
     t=O+'/tmp'
     with zipfile.ZipFile(t,'w') as z:
         for n in sorted(G[g]):
             q=zipfile.ZipInfo(n,(2026,1,1,0,0,0));q.external_attr=0o644<<16;q.create_system=3
-            z.writestr(q,open(S+'/'+n,'rb').read(),zipfile.ZIP_STORED if n.endswith(('.ogg','.roq','.png','.jpg')) else zipfile.ZIP_DEFLATED,9)
+            z.writestr(q,open(S+'/'+n,'rb').read(),zipfile.ZIP_STORED if n.endswith(('.ogg','.roq','.mpg','.png','.jpg')) else zipfile.ZIP_DEFLATED,9)
     n='pak9-%s.pk3'%hashlib.sha256(open(t,'rb').read()).hexdigest()[:8];os.replace(t,O+'/'+n);new.append(n);print(n,os.path.getsize(O+'/'+n)>>10,'KB',len(G[g]),'files',G[g][:3])
 open(O+'/paks.txt','w').write(''.join(n+'\n' for n in base+sorted(new)))

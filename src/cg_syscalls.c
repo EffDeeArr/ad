@@ -463,3 +463,7 @@ void trap_R_HideCell( int cell, int on ) {
 void trap_ArbQuads2D( int n, const float *v, qhandle_t sh ) {
 	syscall( CG_ARB_QUADS2D, n, v, sh );
 }
+
+void trap_CM_Break( int n ) {
+	syscall( CG_ARB_BREAK, n );
+}

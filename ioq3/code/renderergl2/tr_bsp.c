@@ -1772,6 +1772,7 @@ static	void R_LoadSurfaces( lump_t *surfs, lump_t *verts, lump_t *indexLump ) {
 			break;
 		case MST_TRIANGLE_SOUP:
 			ParseTriSurf( in, dv, hdrVertColors, out, indexes );
+			out->cell = LittleLong( in->patchWidth );
 			numTriSurfs++;
 			break;
 		case MST_PLANAR:

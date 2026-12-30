@@ -187,7 +187,8 @@ typedef enum {
 	CG_ARB_QUADS,
 	CG_ARB_FOG,
 	CG_ARB_HAND,
-	CG_ARB_QUADS2D
+	CG_ARB_QUADS2D,
+	CG_ARB_BREAK
 } cgameImport_t;
 
 

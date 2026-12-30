@@ -3,7 +3,11 @@ static void Push(int cn,float x,float y,float v){float l=sqrt(x*x+y*y);if(l<.001
 static int OnGr(int i){return gc[i].ps.groundEntityNum!=ENTITYNUM_NONE;}
 static float NearFloor(float x,float y,float z){trace_t t;vec3_t a,b;VectorSet(a,x,y,z+30);VectorSet(b,x,y,z-2000);trap_Trace(&t,a,NULL,NULL,b,ENTITYNUM_NONE,CT_SOLID);if(t.startsolid||t.fraction==1)return z;return t.endpos[2];}
 // marks on the floor: what they are, how long until they go off, and what comes then
-static gentity_t*Haz(int k,const vec3_t at,float r,float life,float dm,int col){gentity_t*e=Spawn(ET_HAZ);if(!e)return&ge[ENTITYNUM_WORLD];VectorCopy(at,e->org);e->kind=k;e->life=life;e->rad=r*gS;e->dmg=dm;e->s.modelindex=k;e->s.time=now;e->s.time2=(int)(life*1000);e->s.origin2[0]=r*gS;e->s.constantLight=col;e->r.svFlags=SVF_BROADCAST;e->own=-1;Place(e);return e;}
+static gentity_t*Haz(int k,const vec3_t at,float r,float life,float dm,int col){gentity_t*e;vec3_t o_;VectorCopy(at,o_);if(k==H_POOL&&!Floor(o_))return&ge[ENTITYNUM_WORLD];
+#ifdef ARB_TEST
+	if(k==H_POOL){trace_t t;vec3_t p,q;VectorCopy(o_,p);p[2]+=4;VectorCopy(p,q);q[2]-=40;trap_Trace(&t,p,NULL,NULL,q,-1,CT_SOLID);Com_Printf("POOLAT was %.0f now %.0f ground %.0f in %d\n",at[2],o_[2],t.endpos[2],t.startsolid);}
+#endif
+	e=Spawn(ET_HAZ);if(!e)return&ge[ENTITYNUM_WORLD];VectorCopy(o_,e->org);e->kind=k;e->life=life;e->rad=r*gS;e->dmg=dm;e->s.modelindex=k;e->s.time=now;e->s.time2=(int)(life*1000);e->s.origin2[0]=r*gS;e->s.constantLight=col;e->r.svFlags=SVF_BROADCAST;e->own=-1;Place(e);return e;}
 #define RGBC(r,g,b) ((r)|((g)<<8)|((b)<<16))
 static void Ring(const vec3_t at,float r0,float v,float w,float life,float dm,int col){gentity_t*e=Haz(H_RING,at,r0,life,dm,col);e->spd=v*gS;e->sc=w*gS;e->s.origin2[1]=v*gS;e->s.origin2[2]=w*gS;}
 static void Rock(const vec3_t from,const vec3_t to,float life,float s,float dm,int col,int pool,int fire,int straight){gentity_t*e=Haz(H_ROCK,from,s,life,dm,col);VectorCopy(to,e->aim);VectorCopy(from,e->vel);e->var=pool;e->fly=straight;e->s.modelindex2=fire;}
