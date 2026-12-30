@@ -39,6 +39,11 @@ static void Bg(void){refdef_t g;vec3_t a;float dt,L,tl,tI,tO,s,dx,dy;TfInit();if
 static int InGame(void){uiClientState_t c;trap_GetClientState(&c);return c.connState==CA_ACTIVE;}
 static int InLobby(void){char b[1024];if(!InGame())return 0;trap_GetConfigString(CS_SERVERINFO,b,sizeof b);return atoi(Info_ValueForKey(b,"arb_lobby"));}
 static void Refresh(int t){rt=t;uid=0;{int g=V("ui_go");if(g){trap_Cvar_Set("ui_go","0");pgY=0;if(g>=100){back=InGame()?PG_GAME:PG_MAIN;Go(PG_SET);stOpen=g>100?1<<(g-101):0;pgY=V("ui_gy");}else{Go(g);pgY=V("ui_gy");}}{int q=V("ui_gd");if(q){trap_Cvar_Set("ui_gd","0");dd.sc=q;}}}if(!(trap_Key_GetCatcher()&KEYCATCH_UI)||!page)return;
+#ifdef ARB_TEST
+	{int cs=V("ui_cs");if(cs){// every hat or cape on the real figure, for checking the fit: 1 hats, 2 capes, first one in ui_cf, angles in ui_ca, body in ui_cb
+		int i,n=0,sk=V("ui_cf"),cl=V("ui_cz")?6:8,rw=V("ui_cz")?2:cs==1?4:3;float w=vW/cl,h=720.f/rw,an=V("ui_ca");CosInit();ChLoad();CHex(0x6a7088,1);Box(0,0,vW,720);{char b[40];trap_Cvar_VariableStringBuffer("ui_cb",b,40);if(b[0])HcParse(b,chC);}
+		for(i=1;i<COS_N;i++)if(COS[i].k==cs-1){int j;if(sk-->0)continue;for(j=0;j<2;j++,n++)if(n<cl*rw)Figure2(n%cl*w,n/cl*h,w,h,cs==1?i:0,cs==2?i:0,an+j*V("ui_cd"),cs==1?2.5f:V("ui_cz")?1.7f:1.05f,cs==1?-57:V("ui_cz")?-38:-32,cs==2&&V("ui_cw")?W_RATTLER:-1);if(n<=cl*rw)TypeC((n-1)%cl*w,(n-1)/cl*h+h-18,13,COS[i].n,1,0);}return;}}
+#endif
 	if(!InGame()){Bg();if(page==PG_MAIN)Vignette();else Backdrop(0);}else if(page!=PG_GAME)Backdrop(page==PG_LOBBY||InLobby());
 	if(dd.id&&click){float H=MIN(dd.n,14)*dd.rh+8;(void)H;}
 	switch(page){case PG_MAIN:PMain();UpdCard();break;case PG_COOP:PNet(1);break;case PG_VS:PNet(0);break;case PG_LOBBY:PLobby();break;case PG_CHAR:PChar();break;case PG_SET:PSet();break;case PG_GAME:PGame();break;case PG_ENC:PEnc();break;case PG_PROF:PProfile();break;case PG_COS:PCosm();break;case PG_LOOT:PLoot();break;case PG_MODS:PMods();break;case PG_OW:POw();break;case PG_MSG:Col(1,1,1,1);Pic(vW/2-266,133,533,533*191/541.f,uLogo);Para(370,640,17,0xefe3c4,errs);if(UB(vW/2-60,480,120,50,1,"OK",18,FB_|FM_,-.6f))Go(PG_MAIN);break;}
